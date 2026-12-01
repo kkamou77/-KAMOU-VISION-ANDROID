@@ -1,0 +1,55 @@
+import json
+from dataclasses import replace
+from pathlib import Path
+import pytest
+from kamou_vision.collection.source_registry import (
+    ITALY_REGISTRY, RegistryEntry, export_registry, registry_report, validate_registry,
+)
+
+
+def test_italy_registry_contains_six_documented_sources_and_keeps_collection_off():
+    assert len(ITALY_REGISTRY) == 6
+    assert validate_registry() == ()
+    report = registry_report()
+    assert report["collection_globally_enabled"] is False
+    assert report["enabled_count"] == 0
+    assert all(not source["collection_enabled"] for source in report["sources"])
+
+
+def test_duplicate_source_ids_are_rejected():
+    entries = (ITALY_REGISTRY[0], ITALY_REGISTRY[0])
+    assert "Identifiant dupliqué: it_registro_imprese" in validate_registry(entries)
+
+
+def test_enabled_source_is_rejected_without_homologation():
+    enabled = replace(ITALY_REGISTRY[0], collection_enabled=True, feed_url="https://www.registroimprese.it/feed.xml")
+    assert any("Activation interdite" in error for error in validate_registry((enabled,)))
+
+
+def test_reference_must_match_official_domain():
+    with pytest.raises(ValueError, match="domaine officiel"):
+        replace(ITALY_REGISTRY[0], reference_url="https://example.org/fake")
+
+
+def test_export_is_valid_json_and_atomic(tmp_path: Path):
+    target = export_registry(tmp_path / "sources.json")
+    data = json.loads(target.read_text(encoding="utf-8"))
+    assert data["validated_count"] == 6
+    assert data["enabled_count"] == 0
+    assert not (tmp_path / "sources.json.tmp").exists()
+
+
+def test_feed_must_be_https_and_on_official_domain():
+    with pytest.raises(ValueError, match="HTTPS"):
+        replace(ITALY_REGISTRY[0], feed_url="http://www.registroimprese.it/feed")
+    with pytest.raises(ValueError, match="domaine officiel"):
+        replace(ITALY_REGISTRY[0], feed_url="https://evil.example/feed")
+
+
+def test_ministry_rss_endpoint_is_registered_as_candidate_but_not_enabled():
+    ministry = next(item for item in ITALY_REGISTRY if item.source_id == "it_min_lavoro_flussi")
+    assert ministry.feed_url == "https://www.lavoro.gov.it/_layouts/15/Lavoro.Web/AppPages/RSS"
+    assert ministry.collection_enabled is False
+    report = registry_report()
+    assert report["enabled_count"] == 0
+    assert validate_registry() == ()

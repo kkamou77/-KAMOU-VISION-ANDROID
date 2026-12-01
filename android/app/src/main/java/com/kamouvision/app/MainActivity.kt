@@ -1,0 +1,109 @@
+package com.kamouvision.app
+
+import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Context
+import android.content.pm.PackageManager
+import android.content.Intent
+import android.net.Uri
+import android.graphics.Typeface
+import android.os.Build
+import android.os.Bundle
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.*
+import androidx.work.*
+import java.util.concurrent.TimeUnit
+
+class MainActivity : Activity() {
+    private lateinit var root: LinearLayout
+    private lateinit var status: TextView
+    private lateinit var results: LinearLayout
+    private val prefs by lazy { getSharedPreferences("kamou", Context.MODE_PRIVATE) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        requestNotificationPermission()
+        scheduleSync()
+        buildUi()
+        refresh()
+    }
+
+    private fun buildUi() {
+        root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(28, 30, 28, 24); setBackgroundColor(0xFFF5F7F6.toInt()) }
+        val scroll = ScrollView(this)
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(TextView(this).apply { text = "KAMOU VISION"; textSize = 26f; setTextColor(0xFF0B3328.toInt()); typeface = Typeface.DEFAULT_BOLD })
+        content.addView(TextView(this).apply { text = "Radar européen de l'emploi et des voies légales"; textSize = 14f; setTextColor(0xFF52645D.toInt()); setPadding(0, 4, 0, 18) })
+        status = TextView(this).apply { textSize = 14f; setTextColor(0xFF8A4B08.toInt()); setPadding(16, 14, 16, 14); setBackgroundColor(0xFFFFF0D8.toInt()) }
+        content.addView(status)
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, 14, 0, 14) }
+        actions.addView(button("Actualiser", ::refresh), LinearLayout.LayoutParams(0, -2, 1f))
+        actions.addView(button("Serveur", ::configureServer), LinearLayout.LayoutParams(0, -2, 1f))
+        content.addView(actions)
+        content.addView(TextView(this).apply { text = "OPPORTUNITÉS DÉTECTÉES"; textSize = 13f; typeface = Typeface.DEFAULT_BOLD; setTextColor(0xFF0B3328.toInt()); setPadding(0, 8, 0, 12) })
+        results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(results)
+        content.addView(TextView(this).apply { text = "La surveillance en arrière-plan est programmée par Android. Pour des alertes réellement immédiates 24h/24, le serveur KAMOU devra être hébergé en ligne et envoyer des notifications push."; textSize = 12f; setTextColor(0xFF63736C.toInt()); setPadding(0, 22, 0, 12) })
+        scroll.addView(content); root.addView(scroll); setContentView(root)
+    }
+
+    private fun button(label: String, action: () -> Unit): Button = Button(this).apply { text = label; setOnClickListener { action() } }
+
+    private fun configureServer() {
+        val field = EditText(this).apply { hint = "https://votre-serveur.example"; setSingleLine(true); setText(prefs.getString("api_base", "")) }
+        AlertDialog.Builder(this).setTitle("Adresse du serveur KAMOU").setMessage("Adresse HTTPS de l'API. Le serveur distant doit être déployé avant de recevoir les offres.")
+            .setView(field).setNegativeButton("Annuler", null).setPositiveButton("Enregistrer") { _, _ ->
+                val value = field.text.toString().trim().trimEnd('/')
+                if (value.startsWith("https://")) { prefs.edit().putString("api_base", value).apply(); refresh() }
+                else status.text = "Adresse refusée : HTTPS obligatoire."
+            }.show()
+    }
+
+    private fun refresh() {
+        results.removeAllViews()
+        val base = prefs.getString("api_base", "") ?: ""
+        if (base.isBlank()) {
+            status.text = "Configuration requise : connecte l'adresse HTTPS du serveur. Le moteur de recherche existant n'est pas encore exposé en API."
+            results.addView(TextView(this).apply { text = "Aucune offre affichée : aucune donnée réelle n'est encore connectée."; textSize = 14f; setPadding(0, 12, 0, 12) })
+            return
+        }
+        status.text = "Connexion au serveur…"
+        Thread {
+            try {
+                val json = Api.get(base, "/api/v1/opportunities?limit=50")
+                val arr = json.optJSONArray("items") ?: org.json.JSONArray()
+                val rows = mutableListOf<Opportunity>()
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    rows.add(Opportunity(o.optString("id"), o.optString("title", "Poste non précisé"), o.optString("employer", "Employeur non précisé"), o.optString("country", "Pays non précisé"), o.optString("status", "À vérifier"), o.optString("url", ""), o.optString("summary", "")))
+                }
+                runOnUiThread {
+                    status.text = "Serveur connecté · ${rows.size} opportunité(s) reçue(s)"
+                    if (rows.isEmpty()) results.addView(TextView(this).apply { text = "Aucune opportunité dans le flux pour le moment."; setPadding(0, 12, 0, 12) })
+                    rows.forEach { row ->
+                        val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(16, 14, 16, 14); setBackgroundColor(0xFFFFFFFF.toInt()); val p = LinearLayout.LayoutParams(-1, -2); p.bottomMargin = 12; layoutParams = p }
+                        card.addView(TextView(this).apply { text = row.title; textSize = 17f; typeface = Typeface.DEFAULT_BOLD; setTextColor(0xFF173C30.toInt()) })
+                        card.addView(TextView(this).apply { text = "${row.employer} · ${row.country}\nStatut : ${row.status}"; textSize = 13f; setTextColor(0xFF52645D.toInt()); setPadding(0, 6, 0, 0) })
+                        if (row.summary.isNotBlank()) card.addView(TextView(this).apply { text = row.summary; textSize = 13f; setTextColor(0xFF34443D.toInt()); setPadding(0, 8, 0, 0) })
+                        card.addView(TextView(this).apply { text = if (row.url.isNotBlank()) "Ouvrir l'annonce ↗" else "Lien non disponible"; textSize = 13f; setTextColor(0xFF126B50.toInt()); setPadding(0, 10, 0, 0) })
+                        if (row.url.startsWith("https://") || row.url.startsWith("http://")) {
+                            card.setOnClickListener { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(row.url))) } catch (_: Exception) { Toast.makeText(this, "Impossible d'ouvrir ce lien", Toast.LENGTH_SHORT).show() } }
+                        }
+                        results.addView(card)
+                    }
+                }
+            } catch (e: Exception) { runOnUiThread { status.text = "Serveur indisponible : ${e.message ?: "erreur réseau"}" } }
+        }.start()
+    }
+
+    private fun scheduleSync() {
+        val request = PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES).setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork("kamou-background-sync", ExistingPeriodicWorkPolicy.UPDATE, request)
+    }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 501)
+    }
+}

@@ -1,0 +1,34 @@
+"""Commande de cycle unique du planificateur de collecte."""
+from __future__ import annotations
+import argparse
+import json
+from urllib.parse import urlsplit
+
+from kamou_vision.collection.feed_connector import FeedConnector
+from kamou_vision.collection.scheduler import CollectionScheduler, ScheduledSource, SchedulePolicy
+from kamou_vision.collection.source_registry import ITALY_REGISTRY
+from kamou_vision.collection.sources import Source
+from kamou_vision.collection.store import CollectionStore
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Cycle unique du planificateur KAMOU VISION")
+    parser.add_argument("--db", default="data/collection.sqlite3", help="Base SQLite")
+    parser.add_argument("--limit", type=int, default=10, help="Nombre maximal de sources par cycle")
+    args = parser.parse_args()
+    scheduled = []
+    for entry in ITALY_REGISTRY:
+        host = entry.official_domain
+        allowed_hosts = {host}
+        if entry.feed_url and urlsplit(entry.feed_url).hostname:
+            allowed_hosts.add(urlsplit(entry.feed_url).hostname)
+        source = Source(entry.source_id, entry.publisher,
+                        f"https://{host}/", frozenset(allowed_hosts), entry.source_kind)
+        scheduled.append(ScheduledSource(entry, source, SchedulePolicy()))
+    scheduler = CollectionScheduler(CollectionStore(args.db), FeedConnector())
+    print(json.dumps(scheduler.run_cycle(scheduled, args.limit), ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

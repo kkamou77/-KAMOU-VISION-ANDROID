@@ -1,0 +1,118 @@
+"""Registre documentaire auditable des sources italiennes.
+
+La validation documentaire d'un domaine n'active jamais automatiquement la collecte.
+Les connecteurs restent désactivés jusqu'à un test réseau et un contrôle des conditions d'accès.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from datetime import date
+import json
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from kamou_vision.collection.italy_catalog import ITALY_SOURCES
+from kamou_vision.verification.domains import normalize_hostname, host_is_within_domain
+
+
+@dataclass(frozen=True, slots=True)
+class RegistryEntry:
+    source_id: str
+    publisher: str
+    official_domain: str
+    reference_url: str
+    source_kind: str
+    documentary_status: str
+    checked_on: str
+    can_support: tuple[str, ...]
+    cannot_support: tuple[str, ...]
+    access_policy: str
+    collection_enabled: bool = False
+    feed_url: str | None = None
+
+    def __post_init__(self) -> None:
+        if not self.source_id or not self.publisher:
+            raise ValueError("source_id et publisher sont obligatoires")
+        parsed = urlsplit(self.reference_url)
+        if parsed.scheme != "https" or not parsed.hostname:
+            raise ValueError("La référence officielle doit être une URL HTTPS")
+        if not host_is_within_domain(self.reference_url, self.official_domain):
+            raise ValueError("La référence doit appartenir au domaine officiel déclaré")
+        date.fromisoformat(self.checked_on)
+        if self.documentary_status not in {"DOMAINE_ET_REFERENCE_VERIFIES", "A_REVERIFIER"}:
+            raise ValueError("Statut documentaire inconnu")
+        if self.collection_enabled and not self.feed_url:
+            raise ValueError("Une source activée doit fournir un flux explicitement validé")
+        if self.feed_url:
+            feed = urlsplit(self.feed_url)
+            if feed.scheme != "https" or not feed.hostname:
+                raise ValueError("Le flux doit être une URL HTTPS")
+            if not host_is_within_domain(self.feed_url, self.official_domain):
+                raise ValueError("Le flux doit rester sur le domaine officiel")
+
+
+# Contrôle documentaire effectué le 26-11-2026 à partir des références officielles
+# indiquées dans les sources citées dans docs/SOURCE_AUDIT_V014.md.
+# Aucun flux RSS/Atom public n'a été suffisamment confirmé pour activation.
+ITALY_REGISTRY: tuple[RegistryEntry, ...] = tuple(
+    RegistryEntry(
+        source_id=record.source.source_id,
+        publisher=record.source.label,
+        official_domain=normalize_hostname(record.source.base_url),
+        reference_url=record.official_url,
+        source_kind=record.source.source_kind,
+        documentary_status="DOMAINE_ET_REFERENCE_VERIFIES",
+        checked_on="2026-11-26",
+        can_support=tuple(claim.value for claim in record.supported_claims),
+        cannot_support=tuple(claim.value for claim in record.cannot_prove),
+        access_policy=record.access_note + " " + record.operational_note,
+        collection_enabled=False,
+        # Lien RSS découvert directement dans le pied de page officiel du Ministère.
+        # Candidat documentaire uniquement : le test réseau depuis cet environnement
+        # échoue avant HTTP (DNS sortant indisponible), donc aucune activation.
+        feed_url=(
+            "https://www.lavoro.gov.it/_layouts/15/Lavoro.Web/AppPages/RSS"
+            if record.source.source_id == "it_min_lavoro_flussi" else None
+        ),
+    )
+    for record in ITALY_SOURCES
+)
+
+
+def validate_registry(entries: tuple[RegistryEntry, ...] = ITALY_REGISTRY) -> tuple[str, ...]:
+    """Retourne les erreurs de cohérence; tuple vide signifie registre cohérent."""
+    errors: list[str] = []
+    ids: set[str] = set()
+    for entry in entries:
+        if entry.source_id in ids:
+            errors.append(f"Identifiant dupliqué: {entry.source_id}")
+        ids.add(entry.source_id)
+        if entry.collection_enabled:
+            errors.append(f"Activation interdite sans procédure d'homologation: {entry.source_id}")
+    return tuple(errors)
+
+
+def registry_report(entries: tuple[RegistryEntry, ...] = ITALY_REGISTRY) -> dict:
+    errors = validate_registry(entries)
+    return {
+        "schema_version": 1,
+        "generated_on": date.today().isoformat(),
+        "collection_globally_enabled": False,
+        "validated_count": len(entries),
+        "enabled_count": sum(item.collection_enabled for item in entries),
+        "registry_errors": list(errors),
+        "sources": [asdict(item) for item in entries],
+    }
+
+
+def export_registry(path: str | Path, entries: tuple[RegistryEntry, ...] = ITALY_REGISTRY) -> Path:
+    report = registry_report(entries)
+    if report["registry_errors"]:
+        raise ValueError("Registre invalide: " + "; ".join(report["registry_errors"]))
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_suffix(target.suffix + ".tmp")
+    temporary.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(target)
+    return target
+

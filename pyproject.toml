@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kamou-vision"
+version = "0.37.0"
+description = "Plateforme de recherche et de vérification d'opportunités professionnelles internationales"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary - project owner" }
+authors = [{ name = "KAMOU VISION" }]
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[project.scripts]
+kamou-dashboard = "kamou_vision.dashboard_cli:main"
+kamou-applications = "kamou_vision.applications_cli:main"
+kamou-sources = "kamou_vision.collection.source_registry_cli:main"
+kamou-feed-check = "kamou_vision.collection.feed_connector_cli:main"
+kamou-collection-report = "kamou_vision.collection.store_cli:main"
+kamou-scheduler = "kamou_vision.collection.scheduler_cli:main"
+kamou-verify-company = "kamou_vision.verification.cli:main"
+kamou-official-probe = "kamou_vision.collection.official_probe_cli:main"
+kamou-import-offers = "kamou_vision.opportunities.intake_cli:main"
+kamou-build-dossiers = "kamou_vision.dossiers.batch_cli:main"
+kamou-feed-review = "kamou_vision.collection.review_queue_cli:main"
+kamou-qualify-review = "kamou_vision.qualification.cli:main"
+kamou-employer-research = "kamou_vision.employer_research.cli:main"
+kamou-company-cards = "kamou_vision.employer_research.cards_cli:main"
