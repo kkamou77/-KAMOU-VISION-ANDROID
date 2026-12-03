@@ -35,6 +35,7 @@ class MainActivity : Activity() {
     private lateinit var content: LinearLayout
     private lateinit var status: TextView
     private lateinit var results: LinearLayout
+    private lateinit var dashboardStats: LinearLayout
     private lateinit var searchField: EditText
     private var opportunities: List<Opportunity> = emptyList()
     private var favoriteIds: Set<String> = emptySet()
@@ -195,17 +196,9 @@ class MainActivity : Activity() {
         dashboardHeading.addView(text("EN UN COUP D'ŒIL", 9f, MUTED, true))
         content.addView(dashboardHeading, params().apply { bottomMargin = dp(10) })
 
-        val stats = horizontalRow()
-        val offersCount = opportunities.size
-        val trackedCount = applicationStatuses.size
-        val alertsCount = opportunities.count {
-            it.status.contains("VERIF", true) || it.status.contains("A_VERIFIER", true)
-        }
-        stats.addView(statCard(offersCount.toString(), "Offres", "▣", NAVY), LinearLayout.LayoutParams(0, -2, 1f))
-        stats.addView(statCard(favoriteIds.size.toString(), "Favoris", "♥", GOLD.toInt()), LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(7) })
-        stats.addView(statCard(trackedCount.toString(), "Suivis", "▤", NAVY), LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(7) })
-        stats.addView(statCard(alertsCount.toString(), "À vérifier", "!", GOLD.toInt()), LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(7) })
-        content.addView(stats, params().apply { bottomMargin = dp(20) })
+        dashboardStats = horizontalRow()
+        renderDashboardStats()
+        content.addView(dashboardStats, params().apply { bottomMargin = dp(20) })
 
         content.addView(text("Accès rapide", 18f, NAVY, true).apply {
             setPadding(0, 0, 0, dp(10))
@@ -318,6 +311,24 @@ class MainActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         androidx.core.view.ViewCompat.requestApplyInsets(root)
+    }
+
+    private fun renderDashboardStats() {
+        if (!::dashboardStats.isInitialized) return
+        dashboardStats.removeAllViews()
+        val offersCount = opportunities.size
+        val trackedCount = applicationStatuses.size
+        val alertsCount = opportunities.count {
+            it.status.contains("VERIF", true) || it.status.contains("A_VERIFIER", true)
+        }
+        dashboardStats.addView(statCard(offersCount.toString(), "Offres", "▣", NAVY),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        dashboardStats.addView(statCard(favoriteIds.size.toString(), "Favoris", "♥", GOLD),
+            LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(7) })
+        dashboardStats.addView(statCard(trackedCount.toString(), "Suivis", "▤", NAVY),
+            LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(7) })
+        dashboardStats.addView(statCard(alertsCount.toString(), "À vérifier", "!", GOLD),
+            LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(7) })
     }
 
     private fun statCard(value: String, label: String, symbol: String, accent: Int): LinearLayout =
@@ -614,6 +625,7 @@ class MainActivity : Activity() {
                 }
                 runOnUiThread {
                     opportunities = rows
+                    renderDashboardStats()
                     val apiStatus = json.optString("status", "")
                     status.text = when {
                         rows.isEmpty() -> "Serveur connecté · aucune annonce collectée"
@@ -735,6 +747,7 @@ class MainActivity : Activity() {
                 val saved = org.json.JSONObject()
                 applicationStatuses.forEach { (key, value) -> saved.put(key, value) }
                 prefs.edit().putString("application_statuses", saved.toString()).apply()
+                renderDashboardStats()
                 dialog.dismiss()
                 renderOpportunities()
             }
@@ -747,6 +760,7 @@ class MainActivity : Activity() {
         if (!updated.add(id)) updated.remove(id)
         favoriteIds = updated.toSet()
         prefs.edit().putStringSet("favorite_ids", favoriteIds).apply()
+        renderDashboardStats()
         renderOpportunities()
     }
 
