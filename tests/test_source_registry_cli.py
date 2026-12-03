@@ -2,12 +2,12 @@ import json
 from kamou_vision.collection.source_registry_cli import main
 
 
-def test_cli_exports_european_registry_by_default(tmp_path, monkeypatch):
+def test_cli_exports_complete_multicountry_registry_by_default(tmp_path, monkeypatch):
     target = tmp_path / "registry.json"
     monkeypatch.setattr("sys.argv", ["kamou-sources", "--output", str(target)])
     assert main() == 0
     data = json.loads(target.read_text(encoding="utf-8"))
-    assert data["validated_count"] == 10
+    assert data["validated_count"] == 15
     assert data["enabled_count"] == 0
 
 
