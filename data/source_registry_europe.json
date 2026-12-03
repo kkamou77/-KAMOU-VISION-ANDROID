@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "generated_on": "2026-12-01",
+  "generated_on": "2026-12-03",
   "collection_globally_enabled": false,
-  "validated_count": 10,
+  "validated_count": 15,
   "enabled_count": 0,
   "registry_errors": [],
   "sources": [
@@ -28,7 +28,8 @@
       ],
       "access_policy": "Recherche publique disponible; visure, bilans et dossiers détaillés peuvent être payants ou soumis à accès. Comparer dénomination, numéro REA/partita IVA, siège, statut et date de mise à jour. Une simple homonymie ne suffit pas.",
       "collection_enabled": false,
-      "feed_url": null
+      "feed_url": null,
+      "publisher_reference_url": null
     },
     {
       "source_id": "it_unioncamere",
@@ -52,7 +53,8 @@
       ],
       "access_policy": "Page institutionnelle explicative; les données détaillées renvoient au Registro Imprese. Source de cadrage institutionnel, pas une source d'offres ni de recrutement.",
       "collection_enabled": false,
-      "feed_url": null
+      "feed_url": null,
+      "publisher_reference_url": null
     },
     {
       "source_id": "it_min_lavoro_flussi",
@@ -76,7 +78,8 @@
       ],
       "access_policy": "Pages publiques officielles; les textes et circulaires doivent être datés et contrôlés. Prouve le cadre, les quotas et les échéances générales; ne prouve ni une place disponible pour un candidat précis ni l'engagement d'un employeur.",
       "collection_enabled": false,
-      "feed_url": "https://www.lavoro.gov.it/_layouts/15/Lavoro.Web/AppPages/RSS"
+      "feed_url": null,
+      "publisher_reference_url": null
     },
     {
       "source_id": "it_portale_ali",
@@ -100,7 +103,8 @@
       ],
       "access_policy": "Portail administratif nécessitant une authentification pour les démarches; aucune automatisation de connexion prévue. Utiliser les pages publiques du ministère pour documenter la procédure. Ne pas tenter de contourner l'authentification, les CAPTCHA ou les contrôles d'accès.",
       "collection_enabled": false,
-      "feed_url": null
+      "feed_url": null,
+      "publisher_reference_url": null
     },
     {
       "source_id": "it_esteri",
@@ -124,7 +128,8 @@
       ],
       "access_policy": "Informations publiques; le portail Visa for Italy permet de sélectionner nationalité, résidence et motif. Les modalités applicables doivent être vérifiées pour la résidence au Sénégal et le motif exact. Une page générale ne confirme pas l'éligibilité individuelle.",
       "collection_enabled": false,
-      "feed_url": null
+      "feed_url": null,
+      "publisher_reference_url": null
     },
     {
       "source_id": "it_lavoro_per_te",
@@ -147,96 +152,217 @@
       ],
       "access_policy": "Portail régional officiel; consultation de certaines offres ou services peut demander une inscription. Une offre doit être encore active et conserver son identifiant, sa date, l'employeur et les modalités de candidature. La présence sur le portail ne prouve pas le recrutement hors UE.",
       "collection_enabled": false,
-      "feed_url": null
+      "feed_url": null,
+      "publisher_reference_url": null
     },
     {
-      "source_id": "eu_eures_jobs",
-      "publisher": "EURES - portail européen de l'emploi",
-      "official_domain": "eures.europa.eu",
-      "reference_url": "https://eures.europa.eu/",
-      "source_kind": "international_job_board",
+      "source_id": "es_sepe_construction",
+      "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
+      "official_domain": "bnde.sistemanacionalempleo.es",
+      "reference_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
+      "source_kind": "job_board",
       "documentary_status": "DOMAINE_ET_REFERENCE_VERIFIES",
-      "checked_on": "2026-12-01",
+      "checked_on": "2026-12-03",
       "can_support": [
-        "existence_du_portail_emploi",
-        "publication_d_une_offre_sur_eures",
-        "informations_de_candidature_si_affichees"
+        "published_offer"
       ],
       "cannot_support": [
-        "recrutement_depuis_le_senegal",
-        "visa_ou_permis_pour_un_candidat_precis",
-        "authenticite_independante_de_tout_employeur"
+        "legal_existence",
+        "employer_contact",
+        "non_eu_recruitment",
+        "senegal_candidate",
+        "work_authorization"
       ],
-      "access_policy": "Consultation publique. Les conditions EURES interdisent le screen scraping et l'extraction automatisée/réutilisation des offres; l'accès API est réservé aux organisations partenaires reconnues. Aucune collecte automatisée n'est activée.",
+      "access_policy": "Le SEPE publie une page officielle décrivant ces flux RSS comme des canaux d'abonnement aux offres du portail public. Le flux doit encore être testé depuis le runner, inspecté et contrôlé avant activation. Une offre publiée ne prouve pas l'acceptation d'une candidature depuis le Sénégal ni le visa.",
       "collection_enabled": false,
-      "feed_url": null
+      "feed_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
+      "publisher_reference_url": "https://sede.sepe.gob.es/portalSede/en/informacion/canales-RSS"
     },
     {
-      "source_id": "eu_public_employment_services_directory",
-      "publisher": "Commission européenne - annuaire des services publics de l'emploi",
-      "official_domain": "employment-social-affairs.ec.europa.eu",
-      "reference_url": "https://employment-social-affairs.ec.europa.eu/policies-and-activities/coordination-employment-and-social-policies/european-network-public-employment-services-pes-network/public-employment-services_en",
-      "source_kind": "government_directory",
+      "source_id": "es_sepe_agriculture",
+      "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
+      "official_domain": "bnde.sistemanacionalempleo.es",
+      "reference_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
+      "source_kind": "job_board",
       "documentary_status": "DOMAINE_ET_REFERENCE_VERIFIES",
-      "checked_on": "2026-12-01",
+      "checked_on": "2026-12-03",
       "can_support": [
-        "identification_du_service_public_national_de_l_emploi",
-        "orientation_vers_un_portail_national"
+        "published_offer"
       ],
       "cannot_support": [
-        "offre_active",
-        "recrutement_depuis_le_senegal",
-        "visa_ou_permis_individuel"
+        "legal_existence",
+        "employer_contact",
+        "non_eu_recruitment",
+        "senegal_candidate",
+        "work_authorization"
       ],
-      "access_policy": "Page institutionnelle consultable publiquement; les conditions d'accès des portails nationaux doivent être auditées séparément.",
+      "access_policy": "Le SEPE publie une page officielle décrivant ces flux RSS comme des canaux d'abonnement aux offres du portail public. Le flux doit encore être testé depuis le runner, inspecté et contrôlé avant activation. Une offre publiée ne prouve pas l'acceptation d'une candidature depuis le Sénégal ni le visa.",
       "collection_enabled": false,
-      "feed_url": null
+      "feed_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Agricultura_Jardineria_Alimentacion.xml",
+      "publisher_reference_url": "https://sede.sepe.gob.es/portalSede/en/informacion/canales-RSS"
     },
     {
-      "source_id": "eu_immigration_portal_routes",
-      "publisher": "Commission européenne - EU Immigration Portal",
-      "official_domain": "home-affairs.ec.europa.eu",
-      "reference_url": "https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/what-category-do-i-fit_en",
-      "source_kind": "government_immigration",
+      "source_id": "es_sepe_warehouses",
+      "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
+      "official_domain": "bnde.sistemanacionalempleo.es",
+      "reference_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
+      "source_kind": "job_board",
       "documentary_status": "DOMAINE_ET_REFERENCE_VERIFIES",
-      "checked_on": "2026-12-01",
+      "checked_on": "2026-12-03",
       "can_support": [
-        "existence_de_categories_de_migration_legale",
-        "orientation_vers_regles_nationales",
-        "conditions_generales_des_voies_de_sejour"
+        "published_offer"
       ],
       "cannot_support": [
-        "eligibilite_individuelle_confirmee",
-        "decision_de_visa",
-        "offre_d_emploi",
-        "engagement_d_un_employeur"
+        "legal_existence",
+        "employer_contact",
+        "non_eu_recruitment",
+        "senegal_candidate",
+        "work_authorization"
       ],
-      "access_policy": "Informations publiques. Les règles sont nationales et les demandes sont décidées par les autorités du pays de destination.",
+      "access_policy": "Le SEPE publie une page officielle décrivant ces flux RSS comme des canaux d'abonnement aux offres du portail public. Le flux doit encore être testé depuis le runner, inspecté et contrôlé avant activation. Une offre publiée ne prouve pas l'acceptation d'une candidature depuis le Sénégal ni le visa.",
       "collection_enabled": false,
-      "feed_url": null
+      "feed_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Almacenes_Reponedores.xml",
+      "publisher_reference_url": "https://sede.sepe.gob.es/portalSede/en/informacion/canales-RSS"
     },
     {
-      "source_id": "eu_seasonal_workers_rules",
-      "publisher": "Commission européenne - Your Europe, emploi saisonnier de ressortissants hors UE",
-      "official_domain": "europa.eu",
-      "reference_url": "https://europa.eu/youreurope/business/hiring-managing-staff/employment-arrangements-types/seasonal-workers-non-eu-countries/index_en.htm",
-      "source_kind": "government_immigration",
+      "source_id": "es_sepe_industry",
+      "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
+      "official_domain": "bnde.sistemanacionalempleo.es",
+      "reference_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
+      "source_kind": "job_board",
       "documentary_status": "DOMAINE_ET_REFERENCE_VERIFIES",
-      "checked_on": "2026-12-01",
+      "checked_on": "2026-12-03",
       "can_support": [
-        "cadre_europeen_du_travail_saisonnier_hors_ue",
-        "exigence_generale_d_une_offre_ou_d_un_contrat",
-        "orientation_vers_procedures_nationales"
+        "published_offer"
       ],
       "cannot_support": [
-        "offre_disponible",
-        "visa_automatique",
-        "eligibilite_individuelle",
-        "recrutement_depuis_le_senegal_par_un_employeur"
+        "legal_existence",
+        "employer_contact",
+        "non_eu_recruitment",
+        "senegal_candidate",
+        "work_authorization"
       ],
-      "access_policy": "Page publique d'information. Vérifier les modalités propres au pays concerné avant toute conclusion.",
+      "access_policy": "Le SEPE publie une page officielle décrivant ces flux RSS comme des canaux d'abonnement aux offres du portail public. Le flux doit encore être testé depuis le runner, inspecté et contrôlé avant activation. Une offre publiée ne prouve pas l'acceptation d'une candidature depuis le Sénégal ni le visa.",
       "collection_enabled": false,
-      "feed_url": null
+      "feed_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Fabricas_Industria.xml",
+      "publisher_reference_url": "https://sede.sepe.gob.es/portalSede/en/informacion/canales-RSS"
+    },
+    {
+      "source_id": "es_sepe_hospitality",
+      "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
+      "official_domain": "bnde.sistemanacionalempleo.es",
+      "reference_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
+      "source_kind": "job_board",
+      "documentary_status": "DOMAINE_ET_REFERENCE_VERIFIES",
+      "checked_on": "2026-12-03",
+      "can_support": [
+        "published_offer"
+      ],
+      "cannot_support": [
+        "legal_existence",
+        "employer_contact",
+        "non_eu_recruitment",
+        "senegal_candidate",
+        "work_authorization"
+      ],
+      "access_policy": "Le SEPE publie une page officielle décrivant ces flux RSS comme des canaux d'abonnement aux offres du portail public. Le flux doit encore être testé depuis le runner, inspecté et contrôlé avant activation. Une offre publiée ne prouve pas l'acceptation d'une candidature depuis le Sénégal ni le visa.",
+      "collection_enabled": false,
+      "feed_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Hosteleria_Turismo.xml",
+      "publisher_reference_url": "https://sede.sepe.gob.es/portalSede/en/informacion/canales-RSS"
+    },
+    {
+      "source_id": "es_sepe_cleaning_care",
+      "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
+      "official_domain": "bnde.sistemanacionalempleo.es",
+      "reference_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
+      "source_kind": "job_board",
+      "documentary_status": "DOMAINE_ET_REFERENCE_VERIFIES",
+      "checked_on": "2026-12-03",
+      "can_support": [
+        "published_offer"
+      ],
+      "cannot_support": [
+        "legal_existence",
+        "employer_contact",
+        "non_eu_recruitment",
+        "senegal_candidate",
+        "work_authorization"
+      ],
+      "access_policy": "Le SEPE publie une page officielle décrivant ces flux RSS comme des canaux d'abonnement aux offres du portail public. Le flux doit encore être testé depuis le runner, inspecté et contrôlé avant activation. Une offre publiée ne prouve pas l'acceptation d'une candidature depuis le Sénégal ni le visa.",
+      "collection_enabled": false,
+      "feed_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Limpieza_CuidadoDePersonas.xml",
+      "publisher_reference_url": "https://sede.sepe.gob.es/portalSede/en/informacion/canales-RSS"
+    },
+    {
+      "source_id": "es_sepe_metal_mechanics",
+      "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
+      "official_domain": "bnde.sistemanacionalempleo.es",
+      "reference_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
+      "source_kind": "job_board",
+      "documentary_status": "DOMAINE_ET_REFERENCE_VERIFIES",
+      "checked_on": "2026-12-03",
+      "can_support": [
+        "published_offer"
+      ],
+      "cannot_support": [
+        "legal_existence",
+        "employer_contact",
+        "non_eu_recruitment",
+        "senegal_candidate",
+        "work_authorization"
+      ],
+      "access_policy": "Le SEPE publie une page officielle décrivant ces flux RSS comme des canaux d'abonnement aux offres du portail public. Le flux doit encore être testé depuis le runner, inspecté et contrôlé avant activation. Une offre publiée ne prouve pas l'acceptation d'une candidature depuis le Sénégal ni le visa.",
+      "collection_enabled": false,
+      "feed_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Metal_Mecanica.xml",
+      "publisher_reference_url": "https://sede.sepe.gob.es/portalSede/en/informacion/canales-RSS"
+    },
+    {
+      "source_id": "es_sepe_transport",
+      "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
+      "official_domain": "bnde.sistemanacionalempleo.es",
+      "reference_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
+      "source_kind": "job_board",
+      "documentary_status": "DOMAINE_ET_REFERENCE_VERIFIES",
+      "checked_on": "2026-12-03",
+      "can_support": [
+        "published_offer"
+      ],
+      "cannot_support": [
+        "legal_existence",
+        "employer_contact",
+        "non_eu_recruitment",
+        "senegal_candidate",
+        "work_authorization"
+      ],
+      "access_policy": "Le SEPE publie une page officielle décrivant ces flux RSS comme des canaux d'abonnement aux offres du portail public. Le flux doit encore être testé depuis le runner, inspecté et contrôlé avant activation. Une offre publiée ne prouve pas l'acceptation d'une candidature depuis le Sénégal ni le visa.",
+      "collection_enabled": false,
+      "feed_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Conductores_Transporte.xml",
+      "publisher_reference_url": "https://sede.sepe.gob.es/portalSede/en/informacion/canales-RSS"
+    },
+    {
+      "source_id": "pt_iefp_nonresident",
+      "publisher": "IEFP Online - Vagas para não residentes / Países Terceiros",
+      "official_domain": "iefponline.iefp.pt",
+      "reference_url": "https://iefponline.iefp.pt/IEFP/ofertas/emprego/recrutamento-internacional/estados-terceiros.jsp",
+      "source_kind": "job_board",
+      "documentary_status": "DOMAINE_ET_REFERENCE_VERIFIES",
+      "checked_on": "2026-12-03",
+      "can_support": [
+        "published_offer",
+        "senegal_candidate",
+        "work_authorization"
+      ],
+      "cannot_support": [
+        "legal_existence",
+        "official_domain",
+        "employer_contact",
+        "non_eu_recruitment_by_employer",
+        "employer_permit_support"
+      ],
+      "access_policy": "Le portail IEFP publie une rubrique destinée aux citoyens de pays tiers non résidents au Portugal et leur permet de consulter les offres et de transmettre leur CV aux employeurs. La consultation et la candidature sont manuelles; aucune API ou autorisation de collecte automatisée n'a été confirmée.",
+      "collection_enabled": false,
+      "feed_url": null,
+      "publisher_reference_url": "https://www.iefp.pt/recrutar-no-estrangeiro"
     }
   ]
 }

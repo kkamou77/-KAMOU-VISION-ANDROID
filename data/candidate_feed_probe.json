@@ -1,41 +1,7 @@
 {
-  "checked_at": "2026-12-03T10:36:11.471729+00:00",
+  "checked_at": "2026-12-03T10:39:35.296332+00:00",
   "note": "Diagnostic only: aucune source n'est activée automatiquement.",
   "results": [
-    {
-      "source_id": "it_min_lavoro_flussi",
-      "publisher": "Ministero del Lavoro - Decreto Flussi",
-      "feed_url": "https://www.lavoro.gov.it/_layouts/15/Lavoro.Web/AppPages/RSS",
-      "http_status": 200,
-      "content_type": "application/rss+xml",
-      "fetched": true,
-      "error": null,
-      "item_count": 50,
-      "parseable_items": 50,
-      "status": "VALID_XML_FEED",
-      "sample_items": [
-        {
-          "title": "Aggiornamento delle tariffe emanate per l’applicazione dell’articolo 13 della Legge 12 agosto 1962, n. 1338",
-          "url": "https://www.lavoro.gov.it/notizie/pagine/aggiornamento-delle-tariffe-emanate-per-l-applicazione-dell-articolo-13-della-legge-12-agosto-1962-n-1338"
-        },
-        {
-          "title": "PN Inclusione: pubblicato l’Avviso D.I.Mo.R.E.",
-          "url": "https://www.lavoro.gov.it/notizie/pagine/pn-inclusione-pubblicato-avviso-dimore"
-        },
-        {
-          "title": "Fondo bambini oncologici: scorrimento graduatoria",
-          "url": "https://www.lavoro.gov.it/notizie/pagine/fondo-bambini-oncologici-scorrimento-graduatoria-avviso-26"
-        },
-        {
-          "title": "Premio Welcome UNHCR, candidature fino al 7 dicembre 2026",
-          "url": "https://www.lavoro.gov.it/notizie/pagine/premio-welcome-unhcr-candidature-fino-al-7-dicembre-2026"
-        },
-        {
-          "title": "Fermo pesca 2025",
-          "url": "https://www.lavoro.gov.it/notizie/pagine/fermo-pesca-2025"
-        }
-      ]
-    },
     {
       "source_id": "es_sepe_construction",
       "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
