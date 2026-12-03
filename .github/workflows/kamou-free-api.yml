@@ -10,6 +10,7 @@ on:
       - 'android/**'
       - 'src/**'
       - 'scripts/export_public_api.py'
+      - 'scripts/validate_collection_db.py'
       - 'pyproject.toml'
       - 'docs/api/**'
       - '.github/workflows/kamou-free-api.yml'
@@ -39,6 +40,8 @@ jobs:
         run: PYTHONPATH=src pytest -q
       - name: Run one safe collection cycle
         run: kamou-scheduler --db data/collection.sqlite3 --limit 10
+      - name: Validate persistent SQLite database
+        run: python scripts/validate_collection_db.py --db data/collection.sqlite3
       - name: Export Android JSON API
         run: python scripts/export_public_api.py --db data/collection.sqlite3 --output docs/api/v1/opportunities.json
       - name: Publish updated JSON API to repository
