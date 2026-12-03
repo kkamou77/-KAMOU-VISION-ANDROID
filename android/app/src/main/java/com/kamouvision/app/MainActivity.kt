@@ -731,10 +731,117 @@ class MainActivity : Activity() {
     }
 
     private fun showVerificationHelp() {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+        }
+        fun field(hintText: String, singleLine: Boolean = true) = EditText(this).apply {
+            hint = hintText
+            textSize = 15f
+            setSingleLine(singleLine)
+            contentDescription = hintText
+        }
+        val employer = field("Nom exact de l'entreprise")
+        val country = field("Pays du poste")
+        val offerUrl = field("Lien de l'annonce ou du site officiel")
+        val contact = field("E-mail ou téléphone professionnel")
+        val payment = CheckBox(this).apply {
+            text = "On me demande de payer pour obtenir le poste, le contrat ou un entretien"
+            textSize = 14f
+            contentDescription = text.toString()
+        }
+        val guarantee = CheckBox(this).apply {
+            text = "Quelqu'un me garantit le visa ou le départ"
+            textSize = 14f
+            contentDescription = text.toString()
+        }
+        val urgency = CheckBox(this).apply {
+            text = "On me presse de payer ou d'envoyer mes documents immédiatement"
+            textSize = 14f
+            contentDescription = text.toString()
+        }
+        val unverifiable = CheckBox(this).apply {
+            text = "Je ne trouve pas de coordonnées indépendantes pour vérifier l'entreprise"
+            textSize = 14f
+            contentDescription = text.toString()
+        }
+        panel.addView(text("Renseignez les informations que vous possédez. Ne saisissez pas de numéro de passeport, de mot de passe ou de donnée bancaire.", 13f, MUTED))
+        listOf(employer, country, offerUrl, contact).forEach {
+            panel.addView(it, params().apply { topMargin = dp(7) })
+        }
+        panel.addView(text("SIGNES D'ALERTE À SIGNALER", 13f, GREEN, true).apply {
+            setPadding(0, dp(12), 0, dp(4))
+        })
+        listOf(payment, guarantee, urgency, unverifiable).forEach { panel.addView(it) }
+        val scroll = ScrollView(this).apply { addView(panel) }
         AlertDialog.Builder(this)
-            .setTitle("Reconnaître une offre fiable")
-            .setMessage("KAMOU VISION distingue plusieurs contrôles :\n\n• L'entreprise existe-t-elle ?\n• L'annonce est-elle encore publiée ?\n• L'employeur accepte-t-il les candidatures depuis le Sénégal ?\n• Les conditions de visa sont-elles documentées ?\n\n« À vérifier » ne signifie pas « confirmé ». Ne payez jamais un recruteur pour obtenir un emploi.")
-            .setPositiveButton("J'ai compris", null)
+            .setTitle("Pré-vérifier une offre")
+            .setMessage("Cet outil repère des signaux d'alerte. Il ne consulte pas les registres en direct et ne certifie ni l'entreprise, ni l'offre, ni le visa.")
+            .setView(scroll)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Analyser les signaux") { _, _ ->
+                val name = employer.text.toString().trim()
+                val destination = country.text.toString().trim()
+                val link = offerUrl.text.toString().trim()
+                val details = contact.text.toString().trim()
+                val alerts = mutableListOf<String>()
+                if (payment.isChecked) alerts.add("Demande d'argent liée à l'embauche : signal d'alerte majeur.")
+                if (guarantee.isChecked) alerts.add("Promesse de visa ou de départ garanti : aucune personne ne peut garantir la décision des autorités.")
+                if (urgency.isChecked) alerts.add("Pression pour agir rapidement : prenez le temps de vérifier.")
+                if (unverifiable.isChecked) alerts.add("Coordonnées indépendantes de l'entreprise introuvables.")
+                if (link.isNotBlank() && !link.startsWith("https://", true)) alerts.add("Le lien fourni n'utilise pas HTTPS. Cela ne prouve pas une fraude, mais ne transmettez aucune donnée.")
+                if (details.contains("@gmail.", true) || details.contains("@hotmail.", true) || details.contains("@outlook.", true) || details.contains("@yahoo.", true)) {
+                    alerts.add("Adresse e-mail grand public : demandez une confirmation par un canal officiel de l'entreprise.")
+                }
+                val missing = mutableListOf<String>()
+                if (name.isBlank()) missing.add("nom légal de l'entreprise")
+                if (destination.isBlank()) missing.add("pays du poste")
+                if (link.isBlank()) missing.add("lien officiel de l'annonce ou de l'entreprise")
+                if (details.isBlank()) missing.add("coordonnées professionnelles vérifiables")
+                val level = when {
+                    payment.isChecked || guarantee.isChecked -> "RISQUE ÉLEVÉ — interrompez tout paiement et vérifiez auprès d'une source indépendante."
+                    alerts.isNotEmpty() -> "PRUDENCE RENFORCÉE — plusieurs points doivent être clarifiés avant toute transmission de documents."
+                    missing.isNotEmpty() -> "INFORMATIONS INSUFFISANTES — la vérification ne peut pas encore être menée correctement."
+                    else -> "CONTRÔLES À EFFECTUER — aucun signal majeur n'a été déclaré, mais l'offre n'est pas certifiée."
+                }
+                val report = buildString {
+                    appendLine("PRÉ-VÉRIFICATION KAMOU VISION")
+                    appendLine("Entreprise : ${name.ifBlank { "non renseignée" }}")
+                    appendLine("Pays : ${destination.ifBlank { "non renseigné" }}")
+                    appendLine("Lien : ${link.ifBlank { "non renseigné" }}")
+                    appendLine("Contact : ${details.ifBlank { "non renseigné" }}")
+                    appendLine()
+                    appendLine(level)
+                    appendLine()
+                    appendLine("SIGNES À EXAMINER")
+                    if (alerts.isEmpty()) appendLine("- Aucun signal d'alerte déclaré dans ce formulaire.")
+                    else alerts.forEach { appendLine("- $it") }
+                    if (missing.isNotEmpty()) {
+                        appendLine()
+                        appendLine("INFORMATIONS MANQUANTES")
+                        missing.forEach { appendLine("- $it") }
+                    }
+                    appendLine()
+                    appendLine("PROCHAINES VÉRIFICATIONS")
+                    appendLine("1. Rechercher l'entreprise dans le registre officiel du pays.")
+                    appendLine("2. Contacter l'entreprise avec les coordonnées publiées sur son propre site officiel, pas celles du message reçu.")
+                    appendLine("3. Vérifier l'annonce sur le site public de recrutement ou auprès du service RH.")
+                    appendLine("4. Confirmer auprès de l'autorité d'immigration la procédure et le permis nécessaires.")
+                    appendLine("5. Ne jamais payer pour obtenir un emploi, un entretien ou un visa garanti.")
+                    appendLine()
+                    appendLine("Ce rapport est une aide à la vigilance, pas une enquête ni une certification.")
+                }
+                AlertDialog.Builder(this)
+                    .setTitle("Résultat de la pré-vérification")
+                    .setMessage(report)
+                    .setPositiveButton("Fermer", null)
+                    .setNeutralButton("Copier le rapport") { _, _ ->
+                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Rapport KAMOU VISION", report))
+                        Toast.makeText(this, "Rapport copié", Toast.LENGTH_SHORT).show()
+                    }
+                    .show()
+            }
             .show()
     }
 
