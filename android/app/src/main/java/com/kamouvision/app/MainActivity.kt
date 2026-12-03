@@ -97,7 +97,16 @@ class MainActivity : Activity() {
                 val rows = mutableListOf<Opportunity>()
                 for (i in 0 until arr.length()) {
                     val o = arr.optJSONObject(i) ?: continue
-                    rows.add(Opportunity(o.optString("id"), o.optString("title", "Poste non précisé"), o.optString("employer", "Employeur non précisé"), o.optString("country", "Pays non précisé"), o.optString("status", "À vérifier"), o.optString("url", ""), o.optString("summary", "")))
+                    rows.add(Opportunity(
+                        o.optString("id"),
+                        o.optString("title", "Poste non précisé"),
+                        o.optString("employer").ifBlank { "Employeur non précisé" },
+                        o.optString("country").ifBlank { "Pays non précisé" },
+                        o.optString("status", "À vérifier"),
+                        o.optString("url", ""),
+                        o.optString("summary", ""),
+                        o.optString("location", "")
+                    ))
                 }
                 runOnUiThread {
                     opportunities = rows
@@ -126,7 +135,7 @@ class MainActivity : Activity() {
         val query = if (::searchField.isInitialized) searchField.text.toString().trim().lowercase() else ""
         val visible = opportunities.filter { row ->
             (!showFavoritesOnly || favoriteIds.contains(row.id)) &&
-                (query.isBlank() || listOf(row.title, row.employer, row.country, row.summary).any { value -> value.lowercase().contains(query) })
+                (query.isBlank() || listOf(row.title, row.employer, row.country, row.location, row.summary).any { value -> value.lowercase().contains(query) })
         }
         if (visible.isEmpty()) {
             results.addView(TextView(this).apply { text = when {
@@ -139,7 +148,7 @@ class MainActivity : Activity() {
         visible.forEach { row ->
                         val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(16, 14, 16, 14); setBackgroundColor(0xFFFFFFFF.toInt()); val p = LinearLayout.LayoutParams(-1, -2); p.bottomMargin = 12; layoutParams = p }
                         card.addView(TextView(this).apply { text = row.title; textSize = 17f; typeface = Typeface.DEFAULT_BOLD; setTextColor(0xFF173C30.toInt()) })
-                        card.addView(TextView(this).apply { text = "${row.employer} · ${row.country}\nStatut : ${row.status}"; textSize = 13f; setTextColor(0xFF52645D.toInt()); setPadding(0, 6, 0, 0) })
+                        card.addView(TextView(this).apply { text = "${row.employer} · ${row.country}${if (row.location.isNotBlank()) "\n${row.location}" else ""}\nStatut : ${row.status}"; textSize = 13f; setTextColor(0xFF52645D.toInt()); setPadding(0, 6, 0, 0) })
                         if (row.summary.isNotBlank()) card.addView(TextView(this).apply { text = row.summary; textSize = 13f; setTextColor(0xFF34443D.toInt()); setPadding(0, 8, 0, 0) })
                         card.addView(TextView(this).apply { text = if (row.url.isNotBlank()) "Ouvrir l'annonce ↗" else "Lien non disponible"; textSize = 13f; setTextColor(0xFF126B50.toInt()); setPadding(0, 10, 0, 0) })
                         card.addView(button(
