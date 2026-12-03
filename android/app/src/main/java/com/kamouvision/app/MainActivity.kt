@@ -133,6 +133,14 @@ class MainActivity : Activity() {
             setPadding(0, dp(20), 0, dp(12))
         })
 
+        val profileCard = card()
+        profileCard.addView(text("VOTRE PROFIL PROFESSIONNEL", 13f, GREEN, true))
+        profileCard.addView(text("Préparez vos informations pour mieux cibler les offres. Vos données restent enregistrées sur cet appareil.", 14f, INK).apply {
+            setPadding(0, dp(7), 0, dp(10))
+        })
+        profileCard.addView(actionButton("Créer / modifier mon profil", ::showProfileEditor, true))
+        content.addView(profileCard)
+
         status = text("Connexion au serveur…", 14f, 0xFF80520F.toInt(), true).apply {
             setPadding(dp(14), dp(13), dp(14), dp(13))
             background = android.graphics.drawable.GradientDrawable().apply {
@@ -252,6 +260,77 @@ class MainActivity : Activity() {
         backgroundTintList = android.content.res.ColorStateList.valueOf(NAVY)
         minHeight = dp(48)
         setOnClickListener { action() }
+    }
+
+
+    private fun showProfileEditor() {
+        val fields = listOf(
+            "full_name" to "Nom et prénom",
+            "profession" to "Métier recherché",
+            "experience" to "Années d'expérience",
+            "skills" to "Compétences principales",
+            "languages" to "Langues parlées",
+            "country" to "Pays de résidence",
+            "email" to "Adresse e-mail (facultatif)",
+            "phone" to "Téléphone (facultatif)"
+        )
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+        }
+        val editors = linkedMapOf<String, EditText>()
+        fields.forEach { (key, hint) ->
+            val editor = EditText(this).apply {
+                this.hint = hint
+                textSize = 16f
+                setSingleLine(key != "skills" && key != "languages")
+                setText(prefs.getString("profile_$key", ""))
+                inputType = when (key) {
+                    "email" -> android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                    "phone" -> android.text.InputType.TYPE_CLASS_PHONE
+                    "experience" -> android.text.InputType.TYPE_CLASS_NUMBER
+                    else -> android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                }
+                contentDescription = hint
+            }
+            editors[key] = editor
+            container.addView(editor, params().apply { bottomMargin = dp(5) })
+        }
+        val scroll = ScrollView(this).apply { addView(container) }
+        AlertDialog.Builder(this)
+            .setTitle("Mon profil professionnel")
+            .setMessage("Remplissez les champs utiles. Ne saisissez que des informations exactes.")
+            .setView(scroll)
+            .setNegativeButton("Annuler", null)
+            .setNeutralButton("Voir mon profil") { _, _ -> showProfileSummary() }
+            .setPositiveButton("Enregistrer") { _, _ ->
+                val editor = prefs.edit()
+                editors.forEach { (key, field) -> editor.putString("profile_$key", field.text.toString().trim()) }
+                editor.apply()
+                Toast.makeText(this, "Profil enregistré sur cet appareil.", Toast.LENGTH_LONG).show()
+            }
+            .show()
+    }
+
+    private fun showProfileSummary() {
+        val labels = listOf(
+            "full_name" to "Nom",
+            "profession" to "Métier",
+            "experience" to "Expérience",
+            "skills" to "Compétences",
+            "languages" to "Langues",
+            "country" to "Résidence",
+            "email" to "E-mail",
+            "phone" to "Téléphone"
+        )
+        val lines = labels.mapNotNull { (key, label) ->
+            prefs.getString("profile_$key", "")?.takeIf { it.isNotBlank() }?.let { "$label : $it" }
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Mon profil enregistré")
+            .setMessage(if (lines.isEmpty()) "Aucune information enregistrée. Ouvrez « Créer / modifier mon profil » pour commencer." else lines.joinToString("\n\n"))
+            .setPositiveButton("Fermer", null)
+            .show()
     }
 
     private fun showGuidedSearch() {
