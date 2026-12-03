@@ -200,7 +200,9 @@ class MainActivity : Activity() {
             })
         }
         searchRow.addView(searchField, LinearLayout.LayoutParams(0, dp(54), 1f))
-        searchRow.addView(actionButton("🎙", ::startVoiceSearch), params(dp(58), dp(54)).apply { leftMargin = dp(8) })
+        searchRow.addView(actionButton("🎙", ::startVoiceSearch).apply {
+            contentDescription = "Rechercher en parlant"
+        }, params(dp(58), dp(54)).apply { leftMargin = dp(8) })
         content.addView(searchRow, params().apply { bottomMargin = dp(12) })
 
         results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -263,10 +265,20 @@ class MainActivity : Activity() {
                     .setTitle("2 sur 2 — Dans quel pays ?")
                     .setItems(countries) { _, countryIndex ->
                         val country = countries[countryIndex]
-                        val query = listOf(job, country).filterNot { it.startsWith("Tous") }.joinToString(" ")
-                        searchField.setText(query)
+                        selectedJobTerms = when (which) {
+                            0 -> listOf("maçon", "maçonnerie", "bâtiment", "coffreur", "ferrailleur")
+                            1 -> listOf("agriculture", "agricole", "élevage", "ferme", "saisonnier")
+                            2 -> listOf("usine", "production", "ouvrier", "fabrication", "industrie")
+                            3 -> listOf("hôtel", "restaurant", "cuisine", "serveur", "hôtellerie")
+                            4 -> listOf("nettoyage", "agent", "propreté", "entretien")
+                            5 -> listOf("transport", "logistique", "chauffeur", "entrepôt", "magasinier")
+                            else -> emptyList()
+                        }
+                        selectedCountryFilter = if (country.startsWith("Tous")) "" else country
+                        searchField.setText("")
                         showFavoritesOnly = false; showTrackedOnly = false
-                        Toast.makeText(this, "Recherche : $query", Toast.LENGTH_LONG).show()
+                        renderOpportunities()
+                        Toast.makeText(this, "Filtres appliqués : $job · $country", Toast.LENGTH_LONG).show()
                     }
                     .setNegativeButton("Retour", null)
                     .show()
@@ -374,6 +386,10 @@ class MainActivity : Activity() {
         val visible = opportunities.filter { row ->
             (!showFavoritesOnly || favoriteIds.contains(row.id)) &&
                 (!showTrackedOnly || applicationStatuses.containsKey(row.id)) &&
+                (selectedCountryFilter.isBlank() || row.country.contains(selectedCountryFilter, ignoreCase = true)) &&
+                (selectedJobTerms.isEmpty() || selectedJobTerms.any { term ->
+                    listOf(row.title, row.summary, row.employer).any { value -> value.contains(term, ignoreCase = true) }
+                }) &&
                 (query.isBlank() || listOf(row.title, row.employer, row.country, row.location, row.summary).any { it.lowercase(Locale.ROOT).contains(query) })
         }
         if (visible.isEmpty()) {
