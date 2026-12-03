@@ -79,6 +79,50 @@ ITALY_REGISTRY: tuple[RegistryEntry, ...] = tuple(
 )
 
 
+
+# Flux RSS officiellement répertoriés par le SEPE espagnol.
+# Le SEPE les présente comme des canaux d'abonnement aux offres du portail public
+# de l'emploi. Les liens sont des candidats documentés, non homologués techniquement.
+_SEPE_RSS_BASE = "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/"
+_SEPE_REFERENCE = "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/Construccion.xml"
+
+SPAIN_REGISTRY: tuple[RegistryEntry, ...] = tuple(
+    RegistryEntry(
+        source_id=source_id,
+        publisher="SEPE / Sistema Nacional de Empleo - Espagne",
+        official_domain="bnde.sistemanacionalempleo.es",
+        reference_url=_SEPE_REFERENCE,
+        source_kind="job_board",
+        documentary_status="DOMAINE_ET_REFERENCE_VERIFIES",
+        checked_on="2026-12-03",
+        can_support=("published_offer",),
+        cannot_support=("legal_existence", "employer_contact", "non_eu_recruitment",
+                        "senegal_candidate", "work_authorization"),
+        access_policy=(
+            "Le SEPE publie une page officielle décrivant ces flux RSS comme des canaux "
+            "d'abonnement aux offres du portail public. Le flux doit encore être testé "
+            "depuis le runner, inspecté et contrôlé avant activation. Une offre publiée "
+            "ne prouve pas l'acceptation d'une candidature depuis le Sénégal ni le visa."
+        ),
+        collection_enabled=False,
+        feed_url=_SEPE_RSS_BASE + feed_name,
+    )
+    for source_id, feed_name in (
+        ("es_sepe_construction", "Construccion.xml"),
+        ("es_sepe_agriculture", "Agriculture%20_%20Jardineria%20_%20Alimentacion.xml"),
+        ("es_sepe_warehouses", "Warehouses%20_%20Reponedores.xml"),
+        ("es_sepe_industry", "Factories%20_%20Industria.xml"),
+        ("es_sepe_hospitality", "Hotels%20_%20Turismo.xml"),
+        ("es_sepe_cleaning_care", "cleanup%20_%20CuidadoDePersonas.xml"),
+        ("es_sepe_metal_mechanics", "Metal%20_%20Mecanica.xml"),
+        ("es_sepe_transport", "drivers%20_%20Transporte.xml"),
+    )
+)
+
+# Le planificateur connaît plusieurs pays, mais aucune source n'est activée
+# tant que le test HTTP/MIME/contenu et les règles d'accès ne sont pas validés.
+ALL_REGISTRY: tuple[RegistryEntry, ...] = ITALY_REGISTRY + SPAIN_REGISTRY
+
 def validate_registry(entries: tuple[RegistryEntry, ...] = ITALY_REGISTRY) -> tuple[str, ...]:
     """Retourne les erreurs de cohérence; tuple vide signifie registre cohérent."""
     errors: list[str] = []
