@@ -392,22 +392,22 @@ class MainActivity : Activity() {
         })
 
         val rowOne = horizontalRow()
-        val employment = featureTile("💼", "Emploi & métiers", "Offres et secteurs", ::showGuidedSearch)
-        val agriculture = featureTile("🌱", "Agriculture", "Champs, fermes, serres", ::showGuidedSearch)
+        val employment = featureTile("briefcase", "Emploi & métiers", "Offres et secteurs", ::showGuidedSearch)
+        val agriculture = featureTile("leaf", "Agriculture", "Champs, fermes, serres", ::showGuidedSearch)
         rowOne.addView(employment, tileParams())
         rowOne.addView(agriculture, tileParams().apply { leftMargin = dp(9) })
         section.addView(rowOne, params().apply { bottomMargin = dp(9) })
 
         val rowTwo = horizontalRow()
-        val education = featureTile("🎓", "Études & formation", "Apprendre un métier", ::showLearningCenter)
-        val travel = featureTile("🌍", "Voyage & visas", "Comprendre les démarches", ::showVisaGuides)
+        val education = featureTile("book", "Études & formation", "Apprendre un métier", ::showLearningCenter)
+        val travel = featureTile("globe", "Voyage & visas", "Comprendre les démarches", ::showVisaGuides)
         rowTwo.addView(education, tileParams())
         rowTwo.addView(travel, tileParams().apply { leftMargin = dp(9) })
         section.addView(rowTwo, params().apply { bottomMargin = dp(9) })
 
         val rowThree = horizontalRow()
-        val safety = featureTile("🛡️", "Offres vérifiées", "Repérer les arnaques", ::showVerificationHelp)
-        val pathway = featureTile("🧭", "Mon parcours", "Être guidé étape par étape", ::showDepartureAssistant)
+        val safety = featureTile("shield", "Offres vérifiées", "Repérer les arnaques", ::showVerificationHelp)
+        val pathway = featureTile("route", "Mon parcours", "Être guidé étape par étape", ::showDepartureAssistant)
         rowThree.addView(safety, tileParams())
         rowThree.addView(pathway, tileParams().apply { leftMargin = dp(9) })
         section.addView(rowThree)
@@ -420,8 +420,62 @@ class MainActivity : Activity() {
 
     private fun tileParams() = LinearLayout.LayoutParams(0, dp(116), 1f)
 
+
+    private inner class FeatureIconView(context: Context, private val iconName: String) : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(2).toFloat()
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            paint.color = if (darkMode) 0xFFFFD477.toInt() else 0xFF176B62.toInt()
+            val save = canvas.save()
+            val scale = minOf(width, height) / 36f
+            canvas.translate((width - 36f * scale) / 2f, (height - 36f * scale) / 2f)
+            canvas.scale(scale, scale)
+            when (iconName) {
+                "briefcase" -> {
+                    canvas.drawRoundRect(RectF(5f, 12f, 31f, 29f), 3f, 3f, paint)
+                    canvas.drawRoundRect(RectF(12f, 7f, 24f, 14f), 2f, 2f, paint)
+                    canvas.drawLine(5f, 19f, 31f, 19f, paint)
+                }
+                "leaf" -> {
+                    val leaf = Path().apply { moveTo(7f, 27f); cubicTo(7f, 8f, 22f, 4f, 30f, 7f); cubicTo(30f, 23f, 20f, 31f, 7f, 27f); close() }
+                    canvas.drawPath(leaf, paint)
+                    canvas.drawLine(8f, 28f, 24f, 12f, paint)
+                }
+                "book" -> {
+                    val left = Path().apply { moveTo(18f, 10f); cubicTo(13f, 7f, 8f, 8f, 5f, 11f); lineTo(5f, 28f); cubicTo(10f, 25f, 14f, 26f, 18f, 29f); close() }
+                    val right = Path().apply { moveTo(18f, 10f); cubicTo(23f, 7f, 28f, 8f, 31f, 11f); lineTo(31f, 28f); cubicTo(26f, 25f, 22f, 26f, 18f, 29f); close() }
+                    canvas.drawPath(left, paint); canvas.drawPath(right, paint)
+                    canvas.drawLine(18f, 10f, 18f, 29f, paint)
+                }
+                "globe" -> {
+                    canvas.drawCircle(18f, 18f, 13f, paint)
+                    canvas.drawOval(RectF(12f, 5f, 24f, 31f), paint)
+                    canvas.drawLine(6f, 18f, 30f, 18f, paint)
+                }
+                "shield" -> {
+                    val shield = Path().apply { moveTo(18f, 4f); lineTo(29f, 8f); lineTo(28f, 20f); cubicTo(27f, 26f, 22f, 30f, 18f, 32f); cubicTo(14f, 30f, 9f, 26f, 8f, 20f); lineTo(7f, 8f); close() }
+                    canvas.drawPath(shield, paint)
+                    canvas.drawLine(12f, 18f, 16f, 22f, paint)
+                    canvas.drawLine(16f, 22f, 24f, 14f, paint)
+                }
+                else -> {
+                    val route = Path().apply { moveTo(8f, 27f); cubicTo(5f, 17f, 14f, 14f, 18f, 18f); cubicTo(23f, 24f, 30f, 20f, 28f, 9f) }
+                    canvas.drawPath(route, paint)
+                    canvas.drawCircle(8f, 27f, 3f, paint)
+                    canvas.drawCircle(28f, 9f, 3f, paint)
+                }
+            }
+            canvas.restoreToCount(save)
+        }
+    }
+
     private fun featureTile(
-        symbol: String,
+        iconName: String,
         title: String,
         subtitle: String,
         action: () -> Unit
@@ -438,9 +492,8 @@ class MainActivity : Activity() {
         isFocusable = true
         contentDescription = "$title. $subtitle"
         setOnClickListener { action() }
-        addView(text(symbol, 27f, INK).apply {
-            setPadding(0, 0, 0, dp(4))
-            contentDescription = null
+        addView(FeatureIconView(this@MainActivity, iconName), LinearLayout.LayoutParams(dp(38), dp(38)).apply {
+            bottomMargin = dp(5)
         })
         addView(text(title, 14f, INK, true))
         addView(text(subtitle, 11f, MUTED).apply {
