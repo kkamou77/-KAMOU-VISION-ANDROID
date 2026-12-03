@@ -12,10 +12,10 @@ import org.json.JSONArray
 class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val prefs = applicationContext.getSharedPreferences("kamou", Context.MODE_PRIVATE)
-        val base = prefs.getString("api_base", "") ?: ""
+        val base = prefs.getString("api_base", MainActivity.DEFAULT_API_BASE) ?: MainActivity.DEFAULT_API_BASE
         if (base.isBlank()) return Result.success()
         return try {
-            val payload = Api.get(base, "/api/v1/opportunities?limit=50")
+            val payload = Api.get(base, Api.OPPORTUNITIES_PATH)
             val items = payload.optJSONArray("items") ?: JSONArray()
             val seen = prefs.getStringSet("seen_ids", emptySet())?.toMutableSet() ?: mutableSetOf()
             val fresh = mutableListOf<String>()
