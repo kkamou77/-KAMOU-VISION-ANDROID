@@ -1,0 +1,84 @@
+"""Diagnostic réseau des flux candidats; n'active jamais une source."""
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+from urllib.parse import urlsplit
+import xml.etree.ElementTree as ET
+
+from kamou_vision.collection.fetcher import SafeFetcher
+from kamou_vision.collection.feeds import parse_feed
+from kamou_vision.collection.source_registry import ALL_REGISTRY
+from kamou_vision.collection.sources import Source
+
+XML_TYPES = {"application/rss+xml", "application/atom+xml", "application/xml", "text/xml"}
+
+
+def probe(entry, fetcher: SafeFetcher) -> dict:
+    url = entry.feed_url
+    if not url:
+        return {"source_id": entry.source_id, "status": "NO_FEED_URL"}
+    host = urlsplit(url).hostname
+    allowed = frozenset({entry.official_domain, host} - {None})
+    source = Source(entry.source_id, entry.publisher, f"https://{entry.official_domain}/",
+                    allowed, entry.source_kind)
+    result = fetcher.fetch(url, source)
+    row = {
+        "source_id": entry.source_id,
+        "publisher": entry.publisher,
+        "feed_url": url,
+        "http_status": result.http_status,
+        "content_type": result.content_type,
+        "fetched": result.fetched,
+        "error": result.error,
+        "item_count": 0,
+        "parseable_items": 0,
+        "status": "FETCH_FAILED",
+    }
+    if not result.fetched:
+        return row
+    if result.content_type not in XML_TYPES:
+        row["status"] = "UNEXPECTED_CONTENT_TYPE"
+        return row
+    raw = result.text.encode("utf-8")
+    try:
+        root = ET.fromstring(raw)
+        if root.tag.rsplit("}", 1)[-1].lower() == "rss":
+            channel = root.find("channel")
+            nodes = channel.findall("item") if channel is not None else []
+        elif root.tag.rsplit("}", 1)[-1].lower() == "feed":
+            nodes = [node for node in root if node.tag.rsplit("}", 1)[-1].lower() == "entry"]
+        else:
+            row["status"] = "XML_NOT_RSS_ATOM"
+            return row
+        row["item_count"] = len(nodes)
+        row["parseable_items"] = len(parse_feed(raw, source))
+        row["status"] = "VALID_XML_FEED" if nodes else "VALID_EMPTY_FEED"
+    except (ET.ParseError, ValueError) as exc:
+        row["status"] = "INVALID_FEED"
+        row["error"] = str(exc)
+    return row
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", default="data/candidate_feed_probe.json")
+    args = parser.parse_args()
+    fetcher = SafeFetcher(timeout=10, max_bytes=1_000_000)
+    candidates = [entry for entry in ALL_REGISTRY if entry.feed_url]
+    report = {
+        "checked_at": datetime.now(timezone.utc).isoformat(),
+        "note": "Diagnostic only: aucune source n'est activée automatiquement.",
+        "results": [probe(entry, fetcher) for entry in candidates],
+    }
+    target = Path(args.output)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
