@@ -39,9 +39,42 @@ jobs:
       - name: Build debug APK
         run: gradle -p android --no-daemon assembleDebug
 
-      - name: Upload APK
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: kamou-vision-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Check release signing secrets
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KAMOU_RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KAMOU_RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KAMOU_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KAMOU_RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/kamou-vision-release.jks"
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Release signing skipped: repository signing secrets are not configured."
+          fi
+
+      - name: Build signed release APK
+        if: steps.signing.outputs.available == 'true'
+        env:
+          KAMOU_RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/kamou-vision-release.jks
+          KAMOU_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.KAMOU_RELEASE_KEYSTORE_PASSWORD }}
+          KAMOU_RELEASE_KEY_ALIAS: ${{ secrets.KAMOU_RELEASE_KEY_ALIAS }}
+          KAMOU_RELEASE_KEY_PASSWORD: ${{ secrets.KAMOU_RELEASE_KEY_PASSWORD }}
+        run: gradle -p android --no-daemon assembleRelease
+
+      - name: Upload signed release APK
+        if: steps.signing.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kamou-vision-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
