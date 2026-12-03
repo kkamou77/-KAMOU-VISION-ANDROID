@@ -67,7 +67,6 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
-        results.removeAllViews()
         val base = (prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
         if (base.isBlank()) {
             status.text = "Configuration de l’API gratuite KAMOU VISION indisponible."
@@ -86,11 +85,23 @@ class MainActivity : Activity() {
                 }
                 runOnUiThread {
                     opportunities = rows
-                    status.text = "Serveur connecté · ${rows.size} opportunité(s) reçue(s)"
+                    val apiStatus = json.optString("status", "")
+                    status.text = when {
+                        rows.isEmpty() -> "Serveur connecté · Aucune annonce collectée pour le moment"
+                        apiStatus == "DONNEES_A_VERIFIER" -> "Serveur connecté · ${rows.size} piste(s), à vérifier"
+                        else -> "Serveur connecté · ${rows.size} opportunité(s) reçue(s)"
+                    }
                     renderOpportunities()
                 }
             }
-            catch (e: Exception) { runOnUiThread { status.text = "Serveur indisponible : ${e.message ?: "erreur réseau"}" } }
+            catch (e: Exception) { runOnUiThread {
+                status.text = if (opportunities.isEmpty()) {
+                    "Serveur indisponible : ${e.message ?: "erreur réseau"}"
+                } else {
+                    "Actualisation impossible · anciennes données conservées"
+                }
+                renderOpportunities()
+            } }
         }.start()
     }
 
