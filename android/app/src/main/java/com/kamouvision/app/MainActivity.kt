@@ -166,6 +166,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(8), 0, dp(12))
         })
         learningCard.addView(actionButton("Ouvrir le centre d'information", ::showLearningCenter, true))
+        learningCard.addView(actionButton("Tester mes connaissances", ::showMigrationQuiz))
         content.addView(learningCard)
 
         val portalCard = card()
@@ -426,6 +427,60 @@ class MainActivity : Activity() {
             .show()
     }
 
+
+
+    private fun showMigrationQuiz() {
+        data class Question(val title: String, val answers: List<String>, val correct: Int, val explanation: String)
+        val questions = listOf(
+            Question("Un visa touristique autorise-t-il automatiquement à travailler ?", listOf("Oui, dans tous les pays", "Non, il faut un statut qui autorise le travail", "Oui, si l'employeur est d'accord"), 1,
+                "Un visa de visite ne donne pas automatiquement le droit de travailler. Il faut vérifier le statut et les autorisations applicables dans le pays concerné."),
+            Question("Qui doit parfois demander l'autorisation de travail avant le visa ?", listOf("L'employeur", "Un passeur", "Un recruteur qui promet un départ garanti"), 0,
+                "Dans plusieurs procédures, l'employeur doit obtenir une autorisation ou effectuer une démarche préalable. Cela dépend du pays et du type d'emploi."),
+            Question("Un intermédiaire promet un visa garanti contre un paiement immédiat. Que faire ?", listOf("Payer rapidement", "Envoyer son passeport original", "Vérifier l'entreprise et la procédure auprès des autorités officielles"), 2,
+                "Aucun intermédiaire ne peut garantir une décision de visa. Vérifiez l'entreprise, le contrat, les coordonnées et les frais sur les sources officielles."),
+            Question("Une offre d'emploi signifie-t-elle que le visa sera accordé ?", listOf("Oui, automatiquement", "Non, les autorités examinent les conditions et le dossier", "Oui, si l'offre est publiée sur Internet"), 1,
+                "Une offre ne garantit ni l'autorisation de travail ni le visa. Le poste, l'employeur, la catégorie et la situation du candidat doivent répondre aux règles."),
+            Question("Quelle est la meilleure première étape avant un projet de départ ?", listOf("Payer un intermédiaire", "Voyager d'abord et chercher ensuite", "Identifier une voie légale et vérifier les règles officielles"), 2,
+                "Commencez par une voie légale adaptée à votre profil, puis vérifiez les conditions sur le portail gouvernemental du pays de destination.")
+        )
+        fun askQuestion(index: Int, score: Int) {
+            if (index >= questions.size) {
+                val result = when {
+                    score == questions.size -> "Excellent : vous avez retenu les principaux réflexes de prudence."
+                    score >= 3 -> "Bon début : relisez les explications des questions manquées et vérifiez toujours les règles officielles."
+                    else -> "Prenez le temps de parcourir le Centre d'information avant d'engager des démarches ou de payer qui que ce soit."
+                }
+                AlertDialog.Builder(this)
+                    .setTitle("Résultat : $score/${questions.size}")
+                    .setMessage("$result\n\nVotre résultat est pédagogique. Il ne constitue ni une évaluation juridique ni une garantie d'éligibilité à un visa.")
+                    .setPositiveButton("Revoir les informations") { _, _ -> showLearningCenter() }
+                    .setNegativeButton("Terminer", null)
+                    .show()
+                return
+            }
+            val q = questions[index]
+            var selected = -1
+            AlertDialog.Builder(this)
+                .setTitle("Question ${index + 1}/${questions.size}\n${q.title}")
+                .setSingleChoiceItems(q.answers.toTypedArray(), -1) { _, which -> selected = which }
+                .setPositiveButton("Valider") { _, _ ->
+                    if (selected < 0) {
+                        Toast.makeText(this, "Choisissez une réponse pour continuer.", Toast.LENGTH_SHORT).show()
+                        askQuestion(index, score)
+                    } else {
+                        val correct = selected == q.correct
+                        AlertDialog.Builder(this)
+                            .setTitle(if (correct) "Bonne réponse" else "À retenir")
+                            .setMessage(q.explanation)
+                            .setPositiveButton("Continuer") { _, _ -> askQuestion(index + 1, score + if (correct) 1 else 0) }
+                            .show()
+                    }
+                }
+                .setNegativeButton("Quitter", null)
+                .show()
+        }
+        askQuestion(0, 0)
+    }
 
     private fun showLearningCenter() {
         val topics = arrayOf(
