@@ -47,3 +47,8 @@ Le bouton **Consulter les offres IEFP pour non-résidents** ouvre la rubrique du
 - KAMOU VISION ne soumet aucune candidature et n'envoie aucun CV.
 
 Voir aussi la [politique de confidentialité](PRIVACY_POLICY.md) et les [conditions d'utilisation](TERMS_OF_USE.md).
+
+
+## Confidentialité et effacement des données locales
+
+Dans le menu principal, ouvrir « Confidentialité et effacement des données » pour consulter les informations sur les données conservées sur le téléphone. Le bouton « Effacer mes données » affiche une seconde confirmation avant de supprimer le profil, les favoris, les statuts de candidature et les préférences locales. Cette action ne supprime pas les données déjà envoyées à des sites tiers ni l'historique du navigateur.
