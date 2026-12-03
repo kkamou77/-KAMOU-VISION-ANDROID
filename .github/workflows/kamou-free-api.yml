@@ -21,7 +21,7 @@ permissions:
 
 concurrency:
   group: kamou-free-api
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-api:
@@ -46,9 +46,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/api/v1/opportunities.json
+          # Persist SQLite across ephemeral GitHub-hosted runners.
+          git add data/collection.sqlite3 docs/api/v1/opportunities.json
           if ! git diff --cached --quiet; then
-            git commit -m "chore: refresh public opportunities API"
+            git commit -m "chore: persist collection database and refresh API"
             # Rebase the generated JSON commit on the latest main to avoid
             # rejecting a scheduled run when another workflow/user pushed meanwhile.
             git fetch origin main
