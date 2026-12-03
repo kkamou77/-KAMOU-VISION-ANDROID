@@ -88,8 +88,8 @@ ITALY_REGISTRY: tuple[RegistryEntry, ...] = tuple(
 # Flux RSS officiellement répertoriés par le SEPE espagnol.
 # Le SEPE les présente comme des canaux d'abonnement aux offres du portail public
 # de l'emploi. Les liens sont des candidats documentés, non homologués techniquement.
-_SEPE_RSS_BASE = "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/"
-_SEPE_REFERENCE = "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/Construccion.xml"
+_SEPE_RSS_BASE = "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/"
+_SEPE_REFERENCE = "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml"
 
 SPAIN_REGISTRY: tuple[RegistryEntry, ...] = tuple(
     RegistryEntry(
@@ -115,13 +115,13 @@ SPAIN_REGISTRY: tuple[RegistryEntry, ...] = tuple(
     )
     for source_id, feed_name in (
         ("es_sepe_construction", "Construccion.xml"),
-        ("es_sepe_agriculture", "Agriculture%20_%20Jardineria%20_%20Alimentacion.xml"),
-        ("es_sepe_warehouses", "Warehouses%20_%20Reponedores.xml"),
-        ("es_sepe_industry", "Factories%20_%20Industria.xml"),
-        ("es_sepe_hospitality", "Hotels%20_%20Turismo.xml"),
-        ("es_sepe_cleaning_care", "cleanup%20_%20CuidadoDePersonas.xml"),
-        ("es_sepe_metal_mechanics", "Metal%20_%20Mecanica.xml"),
-        ("es_sepe_transport", "drivers%20_%20Transporte.xml"),
+        ("es_sepe_agriculture", "Agricultura_Jardineria_Alimentacion.xml"),
+        ("es_sepe_warehouses", "Almacenes_Reponedores.xml"),
+        ("es_sepe_industry", "Fabricas_Industria.xml"),
+        ("es_sepe_hospitality", "Hosteleria_Turismo.xml"),
+        ("es_sepe_cleaning_care", "Limpieza_CuidadoDePersonas.xml"),
+        ("es_sepe_metal_mechanics", "Metal_Mecanica.xml"),
+        ("es_sepe_transport", "Conductores_Transporte.xml"),
     )
 )
 
