@@ -1,16 +1,61 @@
 """Exporte le flux public statique consommé par l'application Android."""
 from __future__ import annotations
-import argparse, json
-from datetime import datetime, timezone
+
+import argparse
+import json
+from datetime import date, datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
+
 from kamou_vision.collection.store import CollectionStore
 
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--db", default="data/collection.sqlite3")
-    parser.add_argument("--output", default="docs/api/v1/opportunities.json")
-    args = parser.parse_args()
-    db_path = Path(args.db)
+
+def load_curated_opportunities(path: str | Path, today: date | None = None) -> list[dict]:
+    """Charge les offres contrôlées manuellement et les rend périssables."""
+    target = Path(path)
+    if not target.exists():
+        return []
+    payload = json.loads(target.read_text(encoding="utf-8"))
+    if payload.get("schema_version") != 1 or not isinstance(payload.get("items"), list):
+        raise ValueError("Fichier d'offres sélectionnées: schéma invalide")
+    current_day = today or date.today()
+    items: list[dict] = []
+    for item in payload["items"]:
+        required = ("id", "title", "country", "location", "url", "summary",
+                    "source_id", "last_verified_at", "review_due_at")
+        if not isinstance(item, dict) or any(not item.get(key) for key in required):
+            raise ValueError("Offre sélectionnée incomplète")
+        parsed = urlsplit(item["url"])
+        if parsed.scheme != "https" or parsed.hostname != "iefponline.iefp.pt":
+            raise ValueError("URL d'offre sélectionnée non autorisée")
+        if item["source_id"] != "pt_iefp_nonresident":
+            raise ValueError("Source d'offre sélectionnée non reconnue")
+        last_verified = date.fromisoformat(item["last_verified_at"])
+        review_due = date.fromisoformat(item["review_due_at"])
+        if review_due < last_verified:
+            raise ValueError("Échéance de revalidation antérieure à la vérification")
+        status = "A_VERIFIER" if current_day <= review_due else "A_REVÉRIFIER"
+        items.append({
+            "id": item["id"],
+            "title": item["title"],
+            "employer": item.get("employer", ""),
+            "country": item["country"],
+            "location": item["location"],
+            "status": status,
+            "url": item["url"],
+            "summary": item["summary"],
+            "published_at": None,
+            "first_seen_at": item["last_verified_at"],
+            "last_seen_at": item["last_verified_at"],
+            "last_verified_at": item["last_verified_at"],
+            "source_id": item["source_id"],
+        })
+    return items
+
+
+def export_items(db_path: str | Path, curated_path: str | Path,
+                 today: date | None = None) -> list[dict]:
+    db_path = Path(db_path)
     if not db_path.exists():
         CollectionStore(db_path).close()
     with CollectionStore(db_path) as store:
@@ -20,12 +65,25 @@ def main() -> int:
                 FROM feed_items ORDER BY first_seen_at DESC LIMIT 500""").fetchall()
             items = [{
                 "id": f"{row['source_id']}:{row['item_id']}",
-                "title": row["title"], "employer": "", "country": "",
+                "title": row["title"], "employer": "", "country": "", "location": "",
                 "status": row["verification_status"], "url": row["url"],
                 "summary": row["summary"], "published_at": row["published_at"],
                 "first_seen_at": row["first_seen_at"], "last_seen_at": row["last_seen_at"],
                 "source_id": row["source_id"]
             } for row in rows]
+    by_id = {item["id"]: item for item in items}
+    for item in load_curated_opportunities(curated_path, today=today):
+        by_id[item["id"]] = item
+    return sorted(by_id.values(), key=lambda item: item.get("last_seen_at") or "", reverse=True)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--db", default="data/collection.sqlite3")
+    parser.add_argument("--curated", default="data/curated_opportunities.json")
+    parser.add_argument("--output", default="docs/api/v1/opportunities.json")
+    args = parser.parse_args()
+    items = export_items(args.db, args.curated)
     payload = {
         "schema_version": 1,
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -39,6 +97,7 @@ def main() -> int:
     tmp.replace(target)
     print(json.dumps({"output": str(target), "items": len(items), "status": payload["status"]}))
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
