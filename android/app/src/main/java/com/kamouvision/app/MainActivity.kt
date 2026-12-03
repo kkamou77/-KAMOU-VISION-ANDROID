@@ -312,7 +312,8 @@ class MainActivity : Activity() {
             "experience" to "Années d'expérience",
             "skills" to "Compétences principales",
             "languages" to "Langues parlées",
-            "country" to "Pays de résidence",
+            "nationality" to "Nationalité",
+            "country" to "Pays de résidence actuel",
             "email" to "Adresse e-mail (facultatif)",
             "phone" to "Téléphone (facultatif)"
         )
@@ -361,7 +362,8 @@ class MainActivity : Activity() {
             "experience" to "Expérience",
             "skills" to "Compétences",
             "languages" to "Langues",
-            "country" to "Résidence",
+            "nationality" to "Nationalité",
+            "country" to "Résidence actuelle",
             "email" to "E-mail",
             "phone" to "Téléphone"
         )
@@ -381,7 +383,10 @@ class MainActivity : Activity() {
             .setTitle("1 sur 2 — Quel travail cherchez-vous ?")
             .setItems(jobs) { _, which ->
                 val job = jobs[which]
-                val countries = arrayOf("Tous les pays", "Italie", "Portugal", "France", "Allemagne", "Irlande", "Espagne", "Luxembourg", "Belgique", "Pays-Bas", "Autriche", "Suisse", "Suède", "Norvège", "Danemark", "Finlande", "Pologne", "Croatie", "Malte", "Chypre")
+                val countries = arrayOf(
+                    "Tous les pays", "Afrique — tous les pays", "Europe — tous les pays", "Amériques — tous les pays", "Asie — tous les pays", "Océanie — tous les pays",
+                    "Afrique du Sud", "Allemagne", "Arabie saoudite", "Australie", "Autriche", "Belgique", "Brésil", "Canada", "Chili", "Chine", "Chypre", "Corée du Sud", "Croatie", "Danemark", "Émirats arabes unis", "Espagne", "Estonie", "États-Unis", "Finlande", "France", "Grèce", "Inde", "Irlande", "Islande", "Italie", "Japon", "Lettonie", "Lituanie", "Luxembourg", "Malaisie", "Malte", "Maroc", "Mexique", "Norvège", "Nouvelle-Zélande", "Pays-Bas", "Pologne", "Portugal", "Qatar", "Royaume-Uni", "Singapour", "Suède", "Suisse", "Tchéquie", "Turquie"
+                )
                 AlertDialog.Builder(this)
                     .setTitle("2 sur 2 — Dans quel pays ?")
                     .setItems(countries) { _, countryIndex ->
@@ -398,7 +403,7 @@ class MainActivity : Activity() {
                             8 -> listOf("formation", "apprentissage", "alternance", "stage", "apprenti")
                             else -> emptyList()
                         }
-                        selectedCountryFilter = if (country.startsWith("Tous")) "" else country
+                        selectedCountryFilter = if (country.startsWith("Tous") || country.contains("tous les pays")) "" else country.substringAfter(" — ", country)
                         searchField.setText("")
                         showFavoritesOnly = false; showTrackedOnly = false
                         renderOpportunities()
@@ -443,15 +448,34 @@ class MainActivity : Activity() {
                 "Passeport, contrat de travail, autorisation de séjour temporaire, justificatifs d'identité et pièces demandées par les autorités luxembourgeoises.",
                 "https://guichet.public.lu/fr/citoyens/immigration/vivre/non-luxembourg/immigration/pays-tiers/salarie/salarie-pays-tiers.html"),
             Guide("Irlande",
-                "1. L'employeur et le poste doivent répondre aux critères d'un type de permis de travail irlandais.\n2. Obtenir le permis de travail avant de commencer l'emploi.\n3. Comme un visa d'entrée peut être nécessaire pour un ressortissant sénégalais, demander le visa de long séjour après l'obtention du permis.\n4. Après l'arrivée, s'enregistrer auprès des services d'immigration dans les conditions indiquées.",
+                "1. L'employeur et le poste doivent répondre aux critères d'un type de permis de travail irlandais.\n2. Obtenir le permis de travail avant de commencer l'emploi.\n3. Vérifier séparément si un visa d'entrée est exigé selon la nationalité.\n4. Après l'arrivée, s'enregistrer auprès des services d'immigration dans les conditions indiquées.",
                 "Passeport, contrat ou offre d'emploi, permis de travail, justificatifs professionnels et documents exigés pour la demande de visa et l'enregistrement.",
-                "https://enterprise.gov.ie/en/what-we-do/workplace-and-skills/employment-permits/")
+                "https://enterprise.gov.ie/en/what-we-do/workplace-and-skills/employment-permits/"),
+            Guide("Australie", "La voie de travail dépend du visa : parrainage par un employeur, métier qualifié ou autre catégorie. Vérifier l'éligibilité, le sponsor et les conditions directement auprès du Department of Home Affairs avant toute démarche.", "Passeport, offre ou nomination d'employeur selon la catégorie, preuves de compétences et d'expérience, anglais, santé et antécédents lorsque requis. La liste dépend du visa.", "https://immi.homeaffairs.gov.au/visas/working-in-australia"),
+            Guide("Canada", "Vérifier si le poste exige une étude d'impact sur le marché du travail (EIMT/LMIA) ou relève d'une exemption. L'employeur et le candidat suivent ensuite la procédure de permis de travail applicable. Les voies et critères varient selon le programme.", "Passeport, offre d'emploi, numéro ou copie de l'EIMT ou preuve d'exemption lorsque requis, qualifications, biométrie et examens éventuels.", "https://www.canada.ca/en/immigration-refugees-citizenship/services/work-canada.html"),
+            Guide("Nouvelle-Zélande", "La voie fréquente pour un emploi salarié est l'Accredited Employer Work Visa : vérifier l'accréditation de l'employeur, l'offre et les exigences du poste avant la demande.", "Passeport, offre d'un employeur accrédité, preuve d'expérience ou qualification, santé et casier judiciaire selon le cas.", "https://www.immigration.govt.nz/new-zealand-visas/visas/visa/accredited-employer-work-visa"),
+            Guide("Royaume-Uni", "Pour le travail salarié qualifié, vérifier la catégorie de visa, l'éligibilité du métier, le salaire applicable et le sponsor agréé. L'offre seule ne garantit pas l'obtention du visa.", "Passeport, certificat de parrainage (CoS), preuve d'anglais et justificatifs financiers ou autres selon la catégorie.", "https://www.gov.uk/browse/visas-immigration/work-visas"),
+            Guide("États-Unis", "Les possibilités d'emploi dépendent fortement de la catégorie de visa et, dans de nombreux cas, d'une pétition ou d'un parrainage de l'employeur. Vérifier la catégorie et la procédure auprès des autorités américaines.", "Passeport, pétition ou documents de l'employeur lorsque requis, formulaires consulaires et justificatifs propres à la catégorie.", "https://travel.state.gov/content/travel/en/us-visas/employment.html"),
+            Guide("Pays-Bas", "Pour de nombreux emplois de ressortissants hors UE, l'employeur doit demander un permis de travail (TWV) ou un permis combiné de séjour et de travail (GVVA). Des exceptions existent selon la catégorie.", "Passeport, contrat, documents de l'employeur et justificatifs propres au permis ou à la catégorie de séjour.", "https://ind.nl/en/residence-permits/work"),
+            Guide("Autriche", "Les ressortissants de pays tiers peuvent relever notamment de la Red-White-Red Card ou d'autres titres. Vérifier les critères de qualification, points, salaire et offre selon la catégorie.", "Passeport, offre ou contrat si exigé, diplômes, expérience, documents personnels et preuves demandées pour la catégorie.", "https://www.migration.gv.at/en/types-of-immigration/permanent-immigration/"),
+            Guide("Danemark", "Les voies de travail comprennent des régimes liés au salaire, aux métiers en demande et à certains emplois. Vérifier la liste et les conditions actuelles auprès de SIRI avant de signer ou déposer un dossier.", "Passeport, contrat, salaire et conditions de travail, diplômes ou expérience selon le régime.", "https://www.nyidanmark.dk/en-GB/You-want-to-apply/Work"),
+            Guide("Finlande", "Le titre de séjour pour travail dépend du type d'emploi. Certains dossiers nécessitent une décision partielle de l'autorité de l'emploi ; d'autres suivent des catégories spécifiques.", "Passeport, offre ou contrat, justificatifs de qualification, conditions salariales et formulaires propres à la demande.", "https://migri.fi/en/working-in-finland"),
+            Guide("Suède", "En règle générale, un permis de travail doit être demandé et accordé avant le départ, avec une offre respectant les conditions suédoises et les exigences d'assurance et de salaire.", "Passeport, contrat, offre conforme, assurances et justificatifs complémentaires demandés par l'Agence suédoise des migrations.", "https://www.migrationsverket.se/en/you-want-to-apply/work.html"),
+            Guide("Norvège", "La plupart des travailleurs venant de pays hors UE/EEE doivent obtenir un permis de séjour pour travail. La catégorie dépend notamment des qualifications et de la nature du poste.", "Passeport, offre concrète, qualifications ou expérience correspondant au poste et documents exigés par l'UDI.", "https://www.udi.no/en/want-to-apply/work-immigration/"),
+            Guide("Japon", "Le travail est autorisé selon un statut de résidence correspondant à l'activité. Selon le cas, un certificat d'éligibilité peut être demandé avant le visa.", "Passeport, formulaire, photo, certificat d'éligibilité lorsqu'il est requis, contrat et justificatifs du statut demandé.", "https://www.moj.go.jp/isa/applications/status/index.html"),
+            Guide("Singapour", "L'employeur demande le permis adapté (par exemple Work Permit, S Pass ou Employment Pass). Les critères dépendent du secteur, du salaire, du profil et des règles applicables.", "Passeport, offre et demande déposée par l'employeur, qualifications et documents exigés pour le type de pass.", "https://www.mom.gov.sg/passes-and-permits"),
+            Guide("Afrique du Sud", "Le travail d'un ressortissant étranger exige normalement un visa ou statut autorisant l'emploi. Les catégories, compétences recherchées et démarches relèvent du Department of Home Affairs.", "Passeport, offre ou contrat, qualifications, documents de police et médicaux et pièces exigées selon la catégorie.", "https://www.dha.gov.za/"),
+            Guide("Tchéquie", "Les ressortissants hors UE peuvent notamment relever de l'Employee Card ou d'une autre autorisation adaptée. Vérifier les conditions du poste, de l'employeur et de la demande.", "Passeport, contrat ou accord préalable, numéro de poste vacant lorsque requis, qualifications et documents de séjour.", "https://workinczechia.gov.cz/"),
+            Guide("Estonie", "Les possibilités dépendent de l'enregistrement de l'emploi, de la durée du séjour et du titre de séjour requis. Vérifier la catégorie et les conditions auprès des autorités estoniennes.", "Passeport, offre ou contrat, preuve de qualification et documents liés au séjour selon la procédure.", "https://workinestonia.com/"),
+            Guide("Suisse", "L'accès au marché du travail est soumis à des règles spécifiques pour les ressortissants hors UE/AELE, avec conditions de qualification, intérêt économique et quotas selon les cas. L'employeur joue un rôle central.", "Passeport, contrat, CV, diplômes et preuves d'expérience ; pièces complémentaires selon l'autorisation cantonale.", "https://www.ch.ch/en/work/working-in-switzerland-as-a-foreign-national/")
         )
         AlertDialog.Builder(this)
             .setTitle("Choisissez votre pays")
             .setItems(guides.map { it.country }.toTypedArray()) { _, which ->
                 val guide = guides[which]
-                val message = "${guide.steps}\n\nDOCUMENTS À PRÉPARER\n${guide.documents}\n\nÀ RETENIR\nCes indications sont un point de départ, pas une décision de visa. L'employeur, le métier, la durée du contrat et votre situation déterminent la procédure. Vérifiez toujours les conditions, frais, formulaires et rendez-vous sur le site officiel avant de payer ou d'envoyer des documents."
+                val nationality = prefs.getString("profile_nationality", "").orEmpty().ifBlank { "Non renseignée" }
+                val residence = prefs.getString("profile_country", "").orEmpty().ifBlank { "Non renseigné" }
+                val message = "${guide.steps}\n\nVOTRE SITUATION\nNationalité : $nationality\nPays de résidence : $residence\n\nDOCUMENTS À PRÉPARER\n${guide.documents}\n\nIMPORTANT\nCette fiche est un repère général. L'éligibilité et le lieu de dépôt dépendent de votre nationalité, de votre résidence légale, du métier, du contrat et de la catégorie de visa. Les frais, délais, quotas et documents doivent être vérifiés sur le portail officiel et auprès du consulat compétent avant tout paiement. Ne payez jamais un intermédiaire pour garantir un emploi ou un visa.\n\nPortail officiel : consultez le lien ci-dessous."
                 AlertDialog.Builder(this)
                     .setTitle("Travailler légalement — ${guide.country}")
                     .setMessage(message)
