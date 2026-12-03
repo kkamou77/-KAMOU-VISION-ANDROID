@@ -3,7 +3,7 @@ from dataclasses import replace
 from pathlib import Path
 import pytest
 from kamou_vision.collection.source_registry import (
-    ALL_REGISTRY, ITALY_REGISTRY, SPAIN_REGISTRY, RegistryEntry, export_registry, registry_report, validate_registry,
+    ALL_REGISTRY, ITALY_REGISTRY, PORTUGAL_REGISTRY, SPAIN_REGISTRY, RegistryEntry, export_registry, registry_report, validate_registry,
 )
 
 
@@ -66,6 +66,17 @@ def test_spain_sepe_rss_categories_are_registered_but_disabled():
     assert len({item.source_id for item in ALL_REGISTRY}) == len(ALL_REGISTRY)
 
 
+def test_portugal_iefp_portal_is_for_nonresident_third_country_candidates():
+    assert len(PORTUGAL_REGISTRY) == 1
+    source = PORTUGAL_REGISTRY[0]
+    assert source.source_id == "pt_iefp_nonresident"
+    assert source.reference_url == "https://iefponline.iefp.pt/IEFP/ofertas/emprego/recrutamento-internacional/estados-terceiros.jsp"
+    assert "senegal_candidate" in source.can_support
+    assert source.collection_enabled is False
+    assert source.feed_url is None
+
+
 def test_multicountry_registry_has_no_implicitly_enabled_source():
     assert all(item.collection_enabled is False for item in ALL_REGISTRY)
+    assert len(ALL_REGISTRY) == 15
     assert validate_registry(ALL_REGISTRY) == ()
