@@ -1,6 +1,7 @@
 package com.kamouvision.app
 
 import android.Manifest
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
@@ -448,14 +449,27 @@ class MainActivity : Activity() {
     }
 
     private fun animateEntrance(view: View, delayMs: Long) {
+        // Respect Android's system animation setting (including "Remove animations").
+        // The content remains fully visible and usable when motion is disabled.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ValueAnimator.areAnimatorsEnabled()) {
+            view.alpha = 1f
+            view.translationY = 0f
+            return
+        }
+
         view.alpha = 0f
         view.translationY = dp(12).toFloat()
         view.post {
+            if (!view.isAttachedToWindow) {
+                view.alpha = 1f
+                view.translationY = 0f
+                return@post
+            }
             view.animate()
                 .alpha(1f)
                 .translationY(0f)
                 .setStartDelay(delayMs)
-                .setDuration(380L)
+                .setDuration(320L)
                 .start()
         }
     }
