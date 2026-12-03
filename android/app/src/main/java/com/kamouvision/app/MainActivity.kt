@@ -296,9 +296,9 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(11), dp(11), dp(8), dp(11))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0x263FFFFFF)
+                setColor(0x26FFFFFF.toInt())
                 cornerRadius = dp(15).toFloat()
-                setStroke(dp(1), 0x44FFFFFF)
+                setStroke(dp(1), 0x44FFFFFF.toInt())
             }
             addView(text(value, 23f, 0xFFFFFFFF.toInt(), true))
             addView(text(label, 11f, 0xFFE2F0EB.toInt(), true).apply {
