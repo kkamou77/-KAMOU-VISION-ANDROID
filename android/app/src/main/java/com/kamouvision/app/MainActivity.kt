@@ -960,7 +960,7 @@ class MainActivity : Activity() {
             panel.addView(text("$objective · $destination", 17f, INK, true).apply {
                 setPadding(0, dp(7), 0, dp(4))
             })
-            panel.addView(text("$completed étape(s) sur \${steps.size} validée(s)", 13f, MUTED).apply {
+            panel.addView(text("$completed étape(s) sur ${steps.size} validée(s)", 13f, MUTED).apply {
                 setPadding(0, 0, 0, dp(8))
             })
             val progress = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -973,7 +973,7 @@ class MainActivity : Activity() {
                 height = dp(7)
                 bottomMargin = dp(8)
             })
-            val nextLabel = nextStep?.let { "Prochaine étape : \${steps[it]}" }
+            val nextLabel = nextStep?.let { "Prochaine étape : ${steps[it]}" }
                 ?: "Toutes les étapes de cette liste sont cochées. Vérifiez que les informations sont toujours à jour."
             panel.addView(text(nextLabel, 13f, MUTED).apply {
                 setPadding(0, 0, 0, dp(10))
@@ -1005,7 +1005,7 @@ class MainActivity : Activity() {
                 setTextColor(INK)
                 isChecked = prefs.getBoolean("journey_step_$index", false)
                 setPadding(0, dp(7), 0, dp(7))
-                contentDescription = "Étape \${index + 1} : $label"
+                contentDescription = "Étape ${index + 1} : $label"
                 setOnCheckedChangeListener { _, checked ->
                     prefs.edit().putBoolean("journey_step_$index", checked).apply()
                 }
@@ -1019,7 +1019,7 @@ class MainActivity : Activity() {
             .setNegativeButton("Fermer", null)
             .setPositiveButton("Actualiser") { _, _ ->
                 val done = checks.count { it.isChecked }
-                Toast.makeText(this, "Progression enregistrée : $done/\${steps.size} étapes.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Progression enregistrée : $done/${steps.size} étapes.", Toast.LENGTH_LONG).show()
                 recreate()
             }
             .show()
