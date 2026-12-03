@@ -1073,7 +1073,12 @@ class MainActivity : Activity() {
                 else -> "Aucune offre ne correspond à votre recherche. Essayez un autre métier ou pays."
             }
             results.addView(card().apply {
-                addView(text(message, 15f, MUTED))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(0xFF17243A.toInt())
+                    cornerRadius = dp(18).toFloat()
+                    setStroke(dp(1), 0xFF2A3C59.toInt())
+                }
+                addView(text(message, 15f, 0xFFB9C5D8.toInt()))
                 val hasFilters = showTrackedOnly || showFavoritesOnly || selectedCountryFilter.isNotBlank() || selectedJobTerms.isNotEmpty() || query.isNotBlank()
                 if (hasFilters) addView(actionButton("Effacer les filtres et voir toutes les offres", {
                     showTrackedOnly = false
@@ -1107,8 +1112,8 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(12), 0, 0, 0)
             }
-            titleBlock.addView(text(row.title, 17f, NAVY, true))
-            titleBlock.addView(text("${flagFor(row.country)}  ${row.employer}", 14f, MUTED, true))
+            titleBlock.addView(text(row.title, 17f, 0xFFFFFFFF.toInt(), true))
+            titleBlock.addView(text("${flagFor(row.country)}  ${row.employer}", 14f, 0xFFB9C5D8.toInt(), true))
             heading.addView(titleBlock, LinearLayout.LayoutParams(0, -2, 1f))
             item.addView(heading)
             item.addView(text("${row.country}${if (row.location.isNotBlank()) " · ${row.location}" else ""}", 13f, MUTED).apply {
