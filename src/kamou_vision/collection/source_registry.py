@@ -1,4 +1,4 @@
-"""Registre documentaire auditable des sources italiennes.
+"""Registre documentaire auditable des sources européennes.
 
 La validation documentaire d'un domaine n'active jamais automatiquement la collecte.
 Les connecteurs restent désactivés jusqu'à un test réseau et un contrôle des conditions d'accès.
