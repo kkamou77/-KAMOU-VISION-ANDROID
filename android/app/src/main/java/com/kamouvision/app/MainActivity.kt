@@ -226,7 +226,11 @@ class MainActivity : Activity() {
         content.addView(infoRow, params().apply { bottomMargin = dp(16) })
 
         val guide = card().apply {
-            setBackgroundColor(tileBlue)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(tileBlue)
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), 0xFF2A3C59.toInt())
+            }
             addView(text("CONSEILS & DÉMARCHES", 12f, yellow, true))
             addView(text("Préparez votre candidature, vérifiez l'employeur et comprenez les démarches avant tout paiement ou déplacement.", 13f, 0xFFFFFFFF.toInt()).apply {
                 setPadding(0, dp(7), 0, dp(10))
@@ -1083,7 +1087,13 @@ class MainActivity : Activity() {
             return
         }
         visible.forEach { row ->
-            val item = card()
+            val item = card().apply {
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(0xFF17243A.toInt())
+                    cornerRadius = dp(18).toFloat()
+                    setStroke(dp(1), 0xFF2A3C59.toInt())
+                }
+            }
             val heading = horizontalRow()
             val initials = row.employer.trim().take(1).uppercase(Locale.ROOT).ifBlank { "E" }
             heading.addView(text(initials, 21f, 0xFFFFFFFF.toInt(), true).apply {
