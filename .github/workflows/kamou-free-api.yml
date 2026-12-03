@@ -44,18 +44,28 @@ jobs:
         run: python scripts/validate_collection_db.py --db data/collection.sqlite3
       - name: Export Android JSON API
         run: python scripts/export_public_api.py --db data/collection.sqlite3 --output docs/api/v1/opportunities.json
-      - name: Publish updated JSON API to repository
+      - name: Publish database and regenerate API without overwriting newer data
         if: github.event_name != 'pull_request'
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Persist SQLite across ephemeral GitHub-hosted runners.
-          git add data/collection.sqlite3 docs/api/v1/opportunities.json
+
+          # Commit the database separately. If another run has already updated
+          # it, prefer the newer database from origin/main during the rebase.
+          git add data/collection.sqlite3
           if ! git diff --cached --quiet; then
-            git commit -m "chore: persist collection database and refresh API"
-            # Rebase the generated JSON commit on the latest main to avoid
-            # rejecting a scheduled run when another workflow/user pushed meanwhile.
-            git fetch origin main
-            git rebase origin/main
-            git push origin HEAD:main
+            git commit -m "chore: persist collection database"
           fi
+
+          git fetch origin main
+          git rebase -X ours origin/main
+
+          # Rebuild the public JSON from the database that survived the rebase.
+          python scripts/export_public_api.py --db data/collection.sqlite3 --output docs/api/v1/opportunities.json
+          git add docs/api/v1/opportunities.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh public opportunities API"
+          fi
+
+          git push origin HEAD:main
