@@ -63,6 +63,70 @@ class MainActivity : Activity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
+    private inner class LineIconView(
+        private val iconName: String,
+        tintColor: Int,
+        private val iconSizeDp: Int
+    ) : View(this) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = tintColor
+            style = Paint.Style.STROKE
+            strokeWidth = 1.9f
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+
+        fun setTint(color: Int) { paint.color = color; invalidate() }
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val size = dp(iconSizeDp)
+            setMeasuredDimension(resolveSize(size, widthMeasureSpec), resolveSize(size, heightMeasureSpec))
+        }
+
+        override fun onDraw(canvas: android.graphics.Canvas) {
+            super.onDraw(canvas)
+            val save = canvas.save()
+            canvas.scale(width / 24f, height / 24f)
+            fun line(x1: Float, y1: Float, x2: Float, y2: Float) =
+                canvas.drawLine(x1, y1, x2, y2, paint)
+            fun circle(cx: Float, cy: Float, r: Float) =
+                canvas.drawCircle(cx, cy, r, paint)
+            fun rect(l: Float, t: Float, r: Float, b: Float, radius: Float = 2f) =
+                canvas.drawRoundRect(l, t, r, b, radius, radius, paint)
+            fun path(vararg points: Float) {
+                val p = android.graphics.Path()
+                p.moveTo(points[0], points[1])
+                var i = 2
+                while (i + 1 < points.size) { p.lineTo(points[i], points[i + 1]); i += 2 }
+                canvas.drawPath(p, paint)
+            }
+            when (iconName) {
+                "briefcase" -> { rect(3f, 8f, 21f, 20f); path(8f,8f,8f,5f,16f,5f,16f,8f); line(3f,13f,21f,13f); line(10f,12f,14f,12f) }
+                "leaf" -> { path(4f,20f,7f,12f,12f,6f,20f,4f,18f,12f,12f,18f,4f,20f); path(6f,18f,12f,12f,18f,7f) }
+                "factory" -> { path(3f,20f,3f,11f,9f,14f,9f,10f,15f,13f,15f,8f,21f,8f,21f,20f,3f,20f); line(7f,17f,7f,18f); line(12f,16f,12f,18f); line(18f,12f,18f,14f) }
+                "hotel" -> { rect(5f,3f,19f,21f); line(9f,7f,9f,9f); line(15f,7f,15f,9f); line(9f,13f,9f,15f); line(15f,13f,15f,15f); line(11f,21f,11f,17f); line(13f,21f,13f,17f) }
+                "truck" -> { path(2f,7f,14f,7f,14f,17f,2f,17f,2f,7f); path(14f,11f,19f,11f,22f,15f,22f,17f,14f,17f); circle(7f,18f,2f); circle(18f,18f,2f) }
+                "restaurant" -> { line(5f,3f,5f,10f); line(2.5f,3f,2.5f,8f); line(7.5f,3f,7.5f,8f); line(2.5f,8f,7.5f,8f); line(5f,10f,5f,21f); path(16f,3f,16f,9f,19f,12f,19f,21f); path(16f,3f,13f,8f,13f,11f,19f,11f) }
+                "learning" -> { path(2f,8f,12f,3f,22f,8f,12f,13f,2f,8f); path(6f,10f,6f,16f,12f,20f,18f,16f,18f,10f); line(22f,8f,22f,15f) }
+                "globe" -> { circle(12f,12f,9f); path(3f,12f,21f,12f); path(12f,3f,8f,7f,7f,12f,8f,17f,12f,21f); path(12f,3f,16f,7f,17f,12f,16f,17f,12f,21f) }
+                "verified" -> { path(12f,2f,20f,5f,19f,14f,12f,22f,5f,14f,4f,5f,12f,2f); path(8f,12f,11f,15f,16f,9f) }
+                "folder" -> { path(3f,7f,10f,7f,12f,9f,21f,9f,21f,19f,3f,19f,3f,7f) }
+                "home" -> { path(3f,11f,12f,3f,21f,11f); path(6f,10f,6f,21f,18f,21f,18f,10f); line(10f,21f,10f,15f); line(14f,21f,14f,15f) }
+                "grid" -> { rect(3f,3f,10f,10f); rect(14f,3f,21f,10f); rect(3f,14f,10f,21f); rect(14f,14f,21f,21f) }
+                "heart" -> { val p = android.graphics.Path(); p.moveTo(12f,20f); p.cubicTo(10f,18f,3f,13f,3f,8f); p.cubicTo(3f,3f,9f,2f,12f,7f); p.cubicTo(15f,2f,21f,3f,21f,8f); p.cubicTo(21f,13f,14f,18f,12f,20f); canvas.drawPath(p, paint) }
+                "track" -> { circle(5f,6f,1f); circle(5f,12f,1f); circle(5f,18f,1f); line(9f,6f,21f,6f); line(9f,12f,21f,12f); line(9f,18f,21f,18f) }
+                "profile" -> { circle(12f,8f,4f); path(4f,21f,5f,17f,8f,15f,16f,15f,19f,17f,20f,21f) }
+                "info" -> { circle(12f,12f,9f); circle(12f,7f,0.7f); line(12f,11f,12f,17f) }
+                else -> { circle(12f,12f,8f); line(12f,7f,12f,17f); line(7f,12f,17f,12f) }
+            }
+            canvas.restoreToCount(save)
+        }
+    }
+
+    private fun lineIcon(name: String, tint: Int, sizeDp: Int = 26): LineIconView =
+        LineIconView(name, tint, sizeDp)
+
+
     private fun text(value: String, size: Float, color: Int = INK, bold: Boolean = false): TextView =
         TextView(this).apply {
             text = value
@@ -129,6 +193,30 @@ class MainActivity : Activity() {
         }
         content.addView(welcome)
 
+        val newsTicker = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(11), dp(12), dp(11))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(tileBlue)
+                cornerRadius = dp(13).toFloat()
+                setStroke(dp(1), 0xFF2A3C59.toInt())
+            }
+            addView(lineIcon("info", yellow, 20), params(dp(24), dp(24)))
+            val tickerText = text(
+                "  ACTUALITÉS  •  Nouvelles pistes en Italie  •  Recrutement international  •  Conseils visa et permis de travail  •  Offres à vérifier  •  ",
+                12f, 0xFFE5EDF8.toInt(), true
+            ).apply {
+                isSingleLine = true
+                ellipsize = android.text.TextUtils.TruncateAt.MARQUEE
+                marqueeRepeatLimit = -1
+                isSelected = true
+                setPadding(dp(5), 0, dp(5), 0)
+            }
+            addView(tickerText, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        content.addView(newsTicker, params().apply { bottomMargin = dp(16) })
+
         content.addView(text("EXPLORER LES OPPORTUNITÉS", 12f, 0xFFB9C5D8.toInt(), true).apply {
             setPadding(0, dp(4), 0, dp(10))
         })
@@ -146,7 +234,7 @@ class MainActivity : Activity() {
                 isClickable = true
                 isFocusable = true
                 contentDescription = label
-                addView(text(icon, 25f, yellow, true).apply { gravity = Gravity.CENTER })
+                addView(lineIcon(icon, yellow, 28), params(dp(32), dp(32)))
                 addView(text(label, 12f, 0xFFFFFFFF.toInt(), true).apply {
                     gravity = Gravity.CENTER
                     setPadding(0, dp(6), 0, 0)
@@ -166,16 +254,16 @@ class MainActivity : Activity() {
         }
 
         serviceRow(listOf(
-            Triple("⚒", "BTP", { showGuidedSearch() }),
-            Triple("🌱", "Agriculture", { showGuidedSearch() }),
-            Triple("▦", "Usines", { showGuidedSearch() }),
-            Triple("⌂", "Hôtellerie", { showGuidedSearch() })
+            Triple("briefcase", "BTP", { showGuidedSearch() }),
+            Triple("leaf", "Agriculture", { showGuidedSearch() }),
+            Triple("factory", "Usines", { showGuidedSearch() }),
+            Triple("hotel", "Hôtellerie", { showGuidedSearch() })
         ))
         serviceRow(listOf(
-            Triple("▣", "Logistique", { showGuidedSearch() }),
-            Triple("♨", "Restauration", { showGuidedSearch() }),
-            Triple("✦", "Formation", { showLearningCenter() }),
-            Triple("◎", "Autres métiers", { showGuidedSearch() })
+            Triple("truck", "Logistique", { showGuidedSearch() }),
+            Triple("restaurant", "Restauration", { showGuidedSearch() }),
+            Triple("learning", "Formation", { showLearningCenter() }),
+            Triple("globe", "Autres métiers", { showGuidedSearch() })
         ))
 
         val promo = LinearLayout(this).apply {
@@ -214,16 +302,16 @@ class MainActivity : Activity() {
                     setColor(tileBlue); cornerRadius = dp(14).toFloat()
                     setStroke(dp(1), 0xFF2A3C59.toInt())
                 }
-                addView(text(icon, 22f, yellow, true))
+                addView(lineIcon(icon, yellow, 25), params(dp(30), dp(30)))
                 addView(text(title, 13f, 0xFFFFFFFF.toInt(), true).apply { setPadding(0, dp(5), 0, dp(3)) })
                 addView(text(subtitle, 11f, 0xFFB9C5D8.toInt()))
                 setOnClickListener { action() }
             }
 
         val infoRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        infoRow.addView(infoCard("Offres vérifiées", "Examiner les annonces", "✓", ::refresh),
+        infoRow.addView(infoCard("Offres vérifiées", "Examiner les annonces", "verified", ::refresh),
             LinearLayout.LayoutParams(0, dp(112), 1f))
-        infoRow.addView(infoCard("Mon dossier", "Profil et candidatures", "▤", ::showProfileEditor),
+        infoRow.addView(infoCard("Mon dossier", "Profil et candidatures", "folder", ::showProfileEditor),
             LinearLayout.LayoutParams(0, dp(112), 1f).apply { leftMargin = dp(8) })
         content.addView(infoRow, params().apply { bottomMargin = dp(16) })
 
@@ -278,7 +366,7 @@ class MainActivity : Activity() {
             })
         }
         searchRow.addView(searchField, LinearLayout.LayoutParams(0, dp(52), 1f))
-        searchRow.addView(actionButton("🎙", ::startVoiceSearch, false), params(dp(56), dp(52)).apply { leftMargin = dp(8) })
+        searchRow.addView(actionButton("Micro", ::startVoiceSearch, false), params(dp(56), dp(52)).apply { leftMargin = dp(8) })
         content.addView(searchRow, params().apply { bottomMargin = dp(12) })
 
         results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -300,7 +388,7 @@ class MainActivity : Activity() {
         setPadding(dp(4), dp(5), dp(4), dp(5))
         setBackgroundColor(0xFF123F78.toInt())
         val navViews = mutableMapOf<String, LinearLayout>()
-        val navIcons = mutableMapOf<String, TextView>()
+        val navIcons = mutableMapOf<String, LineIconView>()
         val navLabels = mutableMapOf<String, TextView>()
         var selectedTab = "Accueil"
 
@@ -311,14 +399,14 @@ class MainActivity : Activity() {
                     setColor(0xFF1D5594.toInt())
                     cornerRadius = dp(12).toFloat()
                 } else null
-                navIcons[label]?.setTextColor(if (selected) 0xFFFFD21F.toInt() else 0xFFFFFFFF.toInt())
+                navIcons[label]?.setTint(if (selected) 0xFFFFD21F.toInt() else 0xFFFFFFFF.toInt())
                 navLabels[label]?.setTextColor(if (selected) 0xFFFFD21F.toInt() else 0xFFE5EEFA.toInt())
                 navLabels[label]?.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             }
         }
 
         fun navItem(label: String, icon: String, action: () -> Unit) {
-            val iconView = text(icon, 19f, 0xFFFFFFFF.toInt(), true).apply { gravity = Gravity.CENTER }
+            val iconView = lineIcon(icon, 0xFFFFFFFF.toInt(), 22)
             val labelView = text(label, 10f, 0xFFE5EEFA.toInt()).apply { gravity = Gravity.CENTER }
             val item = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -341,11 +429,11 @@ class MainActivity : Activity() {
             addView(item, LinearLayout.LayoutParams(0, dp(52), 1f))
         }
 
-        navItem("Accueil", "⌂") { showFavoritesOnly = false; showTrackedOnly = false; refresh() }
-        navItem("Offres", "▦") { showFavoritesOnly = false; showTrackedOnly = false; showGuidedSearch() }
-        navItem("Favoris", "♡") { showFavoritesOnly = true; showTrackedOnly = false; renderOpportunities() }
-        navItem("Suivi", "▤") { showTrackedOnly = true; showFavoritesOnly = false; renderOpportunities() }
-        navItem("Profil", "●") { showProfileEditor() }
+        navItem("Accueil", "home") { showFavoritesOnly = false; showTrackedOnly = false; refresh() }
+        navItem("Offres", "grid") { showFavoritesOnly = false; showTrackedOnly = false; showGuidedSearch() }
+        navItem("Favoris", "heart") { showFavoritesOnly = true; showTrackedOnly = false; renderOpportunities() }
+        navItem("Suivi", "track") { showTrackedOnly = true; showFavoritesOnly = false; renderOpportunities() }
+        navItem("Profil", "profile") { showProfileEditor() }
         updateSelection()
     }
 
