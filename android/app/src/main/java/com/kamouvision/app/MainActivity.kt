@@ -1217,7 +1217,7 @@ class MainActivity : Activity() {
         visible.forEach { row ->
             val item = card().apply {
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(0xFF17243A.toInt())
+                    setColor(SURFACE)
                     cornerRadius = dp(18).toFloat()
                     setStroke(dp(1), BORDER)
                 }
