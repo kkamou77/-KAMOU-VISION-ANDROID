@@ -244,6 +244,7 @@ class MainActivity : Activity() {
         scroll.addView(content)
         root.addView(buildTopBar(), params())
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(buildBottomNavigation(), params())
         setContentView(root)
     }
 
@@ -270,124 +271,57 @@ class MainActivity : Activity() {
         }
     }
 
-    private inner class MissionIllustrationView(context: Context) : View(context) {
-        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        private fun color(c: Long) { p.color = c.toInt(); p.style = Paint.Style.FILL }
-        override fun onDraw(canvas: Canvas) {
-            super.onDraw(canvas)
-            val w = width.toFloat(); val h = height.toFloat()
-            val sky = android.graphics.LinearGradient(0f,0f,0f,h,0xFF6EA5A0.toInt(),0xFFDAE8D5.toInt(),android.graphics.Shader.TileMode.CLAMP)
-            p.shader = sky
-            canvas.drawRoundRect(RectF(0f,0f,w,h),dp(17).toFloat(),dp(17).toFloat(),p)
-            p.shader = null
-
-            // Beach and calm sea with a traditional pirogue.
-            color(0xFF3D9BA1); canvas.drawRect(0f,h*0.62f,w,h,p)
-            color(0xFFE7C99A); canvas.drawRect(0f,h*0.78f,w,h,p)
-            p.color = 0xFF2A4145.toInt()
-            val boat = Path().apply { moveTo(w*.07f,h*.69f); lineTo(w*.28f,h*.69f); lineTo(w*.245f,h*.735f); lineTo(w*.105f,h*.735f); close() }
-            canvas.drawPath(boat,p)
-            p.color = 0xFFFFD477.toInt(); canvas.drawLine(w*.17f,h*.68f,w*.17f,h*.49f,p)
-            val sail = Path().apply { moveTo(w*.175f,h*.5f); lineTo(w*.175f,h*.65f); lineTo(w*.25f,h*.63f); close() }
-            canvas.drawPath(sail,p)
-
-            // City skyline and small flags.
-            color(0xFF466A70); canvas.drawRoundRect(w*.36f,h*.27f,w*.47f,h*.66f,dp(3).toFloat(),dp(3).toFloat(),p)
-            color(0xFF668A86); canvas.drawRoundRect(w*.48f,h*.38f,w*.58f,h*.66f,dp(3).toFloat(),dp(3).toFloat(),p)
-            color(0xFF35575E); canvas.drawRoundRect(w*.59f,h*.19f,w*.7f,h*.66f,dp(3).toFloat(),dp(3).toFloat(),p)
-            color(0xFF789B91); canvas.drawRoundRect(w*.72f,h*.34f,w*.82f,h*.66f,dp(3).toFloat(),dp(3).toFloat(),p)
-            p.color = 0xFFE8E5D4.toInt()
-            for (x in listOf(.385f,.415f,.445f,.505f,.535f,.615f,.645f,.675f,.745f,.775f)) {
-                canvas.drawRect(w*x,h*.3f,w*(x+.012f),h*.34f,p)
-                canvas.drawRect(w*x,h*.41f,w*(x+.012f),h*.45f,p)
-            }
-            p.color = 0xFFFFD477.toInt(); canvas.drawLine(w*.64f,h*.19f,w*.64f,h*.08f,p)
-            color(0xFF3B78A0); canvas.drawRect(w*.64f,h*.085f,w*.69f,h*.12f,p)
-
-            // Construction crane and building.
-            color(0xFFB8C9C0); canvas.drawRect(w*.85f,h*.42f,w*.96f,h*.69f,p)
-            p.color = 0xFFFFD477.toInt(); p.strokeWidth = dp(2).toFloat()
-            canvas.drawLine(w*.89f,h*.42f,w*.89f,h*.13f,p)
-            canvas.drawLine(w*.78f,h*.16f,w*.98f,h*.16f,p)
-            canvas.drawLine(w*.79f,h*.16f,w*.83f,h*.2f,p)
-            canvas.drawLine(w*.94f,h*.16f,w*.94f,h*.32f,p)
-
-            // Agricultural rows in the foreground.
-            color(0xFF477D52)
-            val field = Path().apply { moveTo(0f,h*.8f); lineTo(w,h*.8f); lineTo(w,h); lineTo(0f,h); close() }
-            canvas.drawPath(field,p)
-            p.color = 0xFFB9D58B.toInt(); p.strokeWidth = dp(2).toFloat()
-            for(i in 0..5) {
-                val y=h*(.84f+i*.027f)
-                canvas.drawLine(w*.42f,y,w*.98f,y-dp(5),p)
-            }
-            // Education and travel symbols: open book and flight path.
-            p.color = 0xFFFFF2D2.toInt()
-            val book = Path().apply {
-                moveTo(w*.31f,h*.86f); quadTo(w*.25f,h*.82f,w*.2f,h*.86f); lineTo(w*.2f,h*.96f)
-                quadTo(w*.26f,h*.92f,w*.31f,h*.97f); close()
-            }
-            canvas.drawPath(book,p)
-            val book2 = Path().apply {
-                moveTo(w*.31f,h*.86f); quadTo(w*.37f,h*.82f,w*.42f,h*.86f); lineTo(w*.42f,h*.96f)
-                quadTo(w*.36f,h*.92f,w*.31f,h*.97f); close()
-            }
-            canvas.drawPath(book2,p)
-            p.color = 0xFF245B64.toInt(); p.strokeWidth = dp(1).toFloat()
-            canvas.drawLine(w*.31f,h*.87f,w*.31f,h*.96f,p)
-            p.color = 0xFFFFFFFF.toInt(); p.strokeWidth = dp(2).toFloat()
-            val route=Path().apply { moveTo(w*.08f,h*.35f); quadTo(w*.22f,h*.12f,w*.38f,h*.22f) }
-            canvas.drawPath(route,p)
-            p.style=Paint.Style.FILL
-            canvas.drawCircle(w*.08f,h*.35f,dp(3).toFloat(),p)
-            canvas.drawCircle(w*.38f,h*.22f,dp(3).toFloat(),p)
-        }
-    }
-
     private fun buildHomeShowcase(): LinearLayout {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(18), dp(18), dp(18))
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xFF12313A.toInt(), 0xFF1B4B50.toInt(), 0xFF245B50.toInt())
+                intArrayOf(0xFF12313A.toInt(), 0xFF176B62.toInt(), 0xFF218477.toInt())
             ).apply { cornerRadius = dp(24).toFloat() }
             layoutParams = params().apply { bottomMargin = dp(16) }
         }
 
-        panel.addView(text("EMPLOI  •  MOBILITÉ  •  ÉDUCATION", 11f, 0xFFFFD477.toInt(), true))
-        panel.addView(text("Il existe d'autres chemins.", 27f, 0xFFFFFFFF.toInt(), true).apply {
-            setPadding(0, dp(9), 0, dp(5))
+        panel.addView(text("VOTRE ESPACE KAMOU VISION", 11f, 0xFFFFD477.toInt(), true))
+        panel.addView(text("Bonjour !", 27f, 0xFFFFFFFF.toInt(), true).apply {
+            setPadding(0, dp(7), 0, dp(3))
         })
         panel.addView(text(
-            "Travail, agriculture, formation et voyage légal : découvrez des étapes concrètes pour construire votre avenir.",
+            "Construisez votre projet professionnel et découvrez des voies légales pour avancer.",
             14f, 0xFFE5EFEC.toInt()
-        ).apply { setPadding(0, 0, 0, dp(12)) })
+        ).apply { setPadding(0, 0, 0, dp(16)) })
 
-        panel.addView(MissionIllustrationView(this).apply {
-            contentDescription = "Illustration du voyage, des destinations, de la construction, de l'agriculture et de l'éducation"
-            layoutParams = params(ViewGroup.LayoutParams.MATCH_PARENT, dp(150)).apply {
-                topMargin = dp(4)
-                bottomMargin = dp(10)
+        val metrics = horizontalRow()
+        fun metric(value: String, label: String): LinearLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(11), dp(11), dp(8), dp(11))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0x263FFFFFF)
+                cornerRadius = dp(15).toFloat()
+                setStroke(dp(1), 0x44FFFFFF)
             }
-        })
+            addView(text(value, 23f, 0xFFFFFFFF.toInt(), true))
+            addView(text(label, 11f, 0xFFE2F0EB.toInt(), true).apply {
+                setPadding(0, dp(3), 0, 0)
+            })
+        }
+        metrics.addView(metric(opportunities.size.toString(), "Pistes emploi"), LinearLayout.LayoutParams(0, dp(76), 1f))
+        metrics.addView(metric(favoriteIds.size.toString(), "Favoris"), LinearLayout.LayoutParams(0, dp(76), 1f).apply { leftMargin = dp(8) })
+        metrics.addView(metric(applicationStatuses.size.toString(), "Candidatures"), LinearLayout.LayoutParams(0, dp(76), 1f).apply { leftMargin = dp(8) })
+        panel.addView(metrics)
 
         val explore = Button(this).apply {
-            text = "Découvrir les voies légales"
+            text = "Trouver une opportunité  →"
             textSize = 15f
             isAllCaps = false
             typeface = Typeface.DEFAULT_BOLD
-            minHeight = dp(52)
+            minHeight = dp(54)
             setTextColor(0xFF12313A.toInt())
             backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFFFD477.toInt())
-            contentDescription = "Découvrir les informations sur les voies légales"
-            setOnClickListener { showLearningCenter() }
+            contentDescription = "Trouver une opportunité d'emploi"
+            setOnClickListener { showGuidedSearch() }
         }
-        panel.addView(explore, params().apply { topMargin = dp(4) })
-        panel.addView(text("La mer ne doit plus être le seul espoir.", 14f, 0xFFFFD477.toInt(), true).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, dp(12), 0, 0)
-        })
+        panel.addView(explore, params().apply { topMargin = dp(14) })
         animateEntrance(panel, 0L)
         return panel
     }
