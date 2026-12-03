@@ -4,8 +4,9 @@
 Faire comprendre la mission de KAMOU VISION en quelques secondes, même à une personne qui lit peu : travailler, apprendre, voyager légalement et préparer un projet réaliste. L'image doit expliquer les services avant les longs textes.
 
 ## Direction artistique de l'accueil
-- Une grande scène éditoriale principale, lisible sur petit écran, qui associe sans confusion une plage et une pirogue, une ville et ses immeubles, un chantier avec grue, des champs agricoles, un livre ou campus, et un trajet aérien.
-- Éviter les illustrations abstraites trop petites ou les mosaïques de détails illisibles. Préférer des scènes photographiques ou illustrations réalistes, avec des sujets immédiatement reconnaissables.
+- Aucun grand dessin narratif sur l'écran d'accueil (pas de pirogue, immeubles, chantier, champs ou scène composite). La maquette retenue utilise une identité éditoriale premium : fond bleu nuit, typographie blanche, accent vert citron, cartes de services et pictogrammes vectoriels.
+- Le bandeau principal présente une promesse courte, une action prioritaire et des indicateurs réels issus des données locales. Ne jamais afficher de chiffres fictifs.
+- Les visuels sont portés par des icônes cohérentes dans des conteneurs colorés, pas par une grande illustration qui prend la place des services.
 - Montrer les destinations avec des drapeaux uniquement lorsqu'ils sont rattachés à une destination réelle et à une information vérifiée. Aucun drapeau ne doit suggérer qu'un visa ou une entrée est garanti.
 - Utiliser des cartes visuelles de services : emploi/BTP, agriculture, études/formation, mobilité/visa, offres vérifiées, parcours guidé. Chaque carte possède une image ou un pictogramme vectoriel cohérent, un titre court et une action réellement reliée au service.
 - Garder un contraste élevé, une typographie lisible, des marges cohérentes, des zones tactiles confortables et une hiérarchie claire.
@@ -14,7 +15,7 @@ Faire comprendre la mission de KAMOU VISION en quelques secondes, même à une p
 
 ## Architecture de l'accueil
 1. En-tête compact : logo, nom, accès notifications et menu.
-2. Scène principale qui raconte la mission : mobilité, ville, construction, agriculture et apprentissage.
+2. Bandeau premium bleu nuit, sans grande illustration, avec message clair, action principale et indicateurs réels.
 3. Appel à l'action principal : « Découvrir les voies légales ».
 4. Accès visuels aux six domaines essentiels.
 5. Carte « Mon parcours » montrant les étapes : découvrir, vérifier, préparer, candidater, suivre.
