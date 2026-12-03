@@ -17,9 +17,23 @@ object Api {
         }
         try {
             val code = conn.responseCode
-            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            val body = stream.bufferedReader().use { it.readText() }
+            require(conn.url.protocol.equals("https", ignoreCase = true)) {
+                "Redirection non sécurisée refusée"
+            }
             if (code !in 200..299) throw IllegalStateException("Serveur HTTP $code")
+            val body = conn.inputStream.use { input ->
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= 5 * 1024 * 1024) { "Réponse API trop volumineuse" }
+                    output.write(buffer, 0, count)
+                }
+                output.toString(Charsets.UTF_8.name())
+            }
             return JSONObject(body)
         } finally { conn.disconnect() }
     }
