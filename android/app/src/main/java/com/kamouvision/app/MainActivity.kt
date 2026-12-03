@@ -105,7 +105,9 @@ class MainActivity : Activity() {
                         o.optString("status", "À vérifier"),
                         o.optString("url", ""),
                         o.optString("summary", ""),
-                        o.optString("location", "")
+                        o.optString("location", ""),
+                        o.optString("last_verified_at", ""),
+                        o.optString("review_due_at", "")
                     ))
                 }
                 runOnUiThread {
@@ -149,6 +151,12 @@ class MainActivity : Activity() {
                         val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(16, 14, 16, 14); setBackgroundColor(0xFFFFFFFF.toInt()); val p = LinearLayout.LayoutParams(-1, -2); p.bottomMargin = 12; layoutParams = p }
                         card.addView(TextView(this).apply { text = row.title; textSize = 17f; typeface = Typeface.DEFAULT_BOLD; setTextColor(0xFF173C30.toInt()) })
                         card.addView(TextView(this).apply { text = "${row.employer} · ${row.country}${if (row.location.isNotBlank()) "\n${row.location}" else ""}\nStatut : ${row.status}"; textSize = 13f; setTextColor(0xFF52645D.toInt()); setPadding(0, 6, 0, 0) })
+                        if (row.lastVerifiedAt.isNotBlank()) card.addView(TextView(this).apply {
+                            text = "Contrôle source : ${row.lastVerifiedAt}" + if (row.reviewDueAt.isNotBlank()) " · À revérifier : ${row.reviewDueAt}" else ""
+                            textSize = 11f
+                            setTextColor(0xFF63736C.toInt())
+                            setPadding(0, 6, 0, 0)
+                        })
                         if (row.summary.isNotBlank()) card.addView(TextView(this).apply { text = row.summary; textSize = 13f; setTextColor(0xFF34443D.toInt()); setPadding(0, 8, 0, 0) })
                         card.addView(TextView(this).apply { text = if (row.url.isNotBlank()) "Ouvrir l'annonce ↗" else "Lien non disponible"; textSize = 13f; setTextColor(0xFF126B50.toInt()); setPadding(0, 10, 0, 0) })
                         card.addView(button(
