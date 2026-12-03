@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_id": "pt_iefp_nonresident",
-  "note": "Offres consultées le 2026-12-03 sur le filtre officiel IEFP réservé aux candidats de pays tiers non résidents au Portugal. Statut A_VERIFIER; revalidation requise avant candidature. Les employeurs non nommés ne sont pas inventés.",
+  "note": "Offres consultées le 2026-12-03 sur le filtre officiel IEFP réservé aux candidats de pays tiers non résidents au Portugal. Sept fiches sélectionnées et contrôlées individuellement; statut A_VERIFIER et revalidation courte. Les employeurs non nommés ne sont pas inventés.",
   "items": [
     {
       "id": "pt-iefp-1329538",
@@ -35,6 +35,54 @@
       "location": "Entroncamento",
       "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1329635&nav=true&posAbs=10",
       "summary": "13 postes · Contrat sans terme, temps complet · 970 EUR brut/mois + 6 EUR/jour de repas · expérience minimale 12 mois · 12e année d'études requise · portugais oral très bon, écrit et lecture bons · certificat professionnel requis · permis de conduire non exigé · début prévu le 20/02/2027. L'employeur n'est pas nommé sur la fiche publique. Offre affichée dans la rubrique IEFP pour candidats hors UE non résidents.",
+      "source_id": "pt_iefp_nonresident",
+      "last_verified_at": "2026-12-03",
+      "review_due_at": "2026-12-04"
+    },
+    {
+      "id": "pt-iefp-1330120",
+      "title": "Autres travailleurs de l'assemblage (M/F)",
+      "employer": "",
+      "country": "Portugal",
+      "location": "U.F. de Fonte Boa e Rio Tinto",
+      "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1330120&nav=true&posAbs=1",
+      "summary": "1 poste · Contrat sans terme, temps complet · 920 EUR brut/mois + 5,20 EUR/jour de repas · début prévu le 01/01/2027 · fabrication et assemblage de bois avec métal/verre, utilisation d'outils et machines de menuiserie · permis de conduire non exigé. Employeur non nommé sur la fiche publique. Offre affichée dans la rubrique IEFP pour candidats hors UE non résidents.",
+      "source_id": "pt_iefp_nonresident",
+      "last_verified_at": "2026-12-03",
+      "review_due_at": "2026-12-04"
+    },
+    {
+      "id": "pt-iefp-1330915",
+      "title": "Ingénieur industriel et de production (M/F)",
+      "employer": "",
+      "country": "Portugal",
+      "location": "Requeixo, Nossa Senhora de Fátima e Nariz",
+      "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1330915&nav=true&posAbs=2",
+      "summary": "1 poste · Contrat sans terme, temps complet · 1 350 EUR brut/mois, repas inclus · licence universitaire exigée · expérience minimale 6 mois · anglais oral bon, lecture très bonne · début prévu le 01/12/2027. Employeur non nommé sur la fiche publique. Offre affichée dans la rubrique IEFP pour candidats hors UE non résidents.",
+      "source_id": "pt_iefp_nonresident",
+      "last_verified_at": "2026-12-03",
+      "review_due_at": "2026-12-04"
+    },
+    {
+      "id": "pt-iefp-1331419",
+      "title": "Coordinateur logistique et flotte de transport (M/F)",
+      "employer": "",
+      "country": "Portugal",
+      "location": "Leça da Palmeira, Matosinhos",
+      "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1331419&nav=true&posAbs=3",
+      "summary": "1 poste · Contrat sans terme, temps complet · 1 100 EUR brut/mois · début prévu le 01/03/2027 · planification des services et horaires des chauffeurs/livreurs, suivi de flotte et coordination logistique · aucune expérience préalable exigée · arabe oral et écrit de bon niveau exigé · permis de conduire non exigé. Employeur non nommé sur la fiche publique. Offre affichée dans la rubrique IEFP pour candidats hors UE non résidents.",
+      "source_id": "pt_iefp_nonresident",
+      "last_verified_at": "2026-12-03",
+      "review_due_at": "2026-12-04"
+    },
+    {
+      "id": "pt-iefp-1330445",
+      "title": "Menuisier (M/F) – menuiserie générale",
+      "employer": "",
+      "country": "Portugal",
+      "location": "Fazendas de Almeirim",
+      "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1330445&nav=true&posAbs=6",
+      "summary": "1 poste · Contrat sans terme, temps complet · 920 EUR brut/mois · niveau scolaire minimum 4e année · expérience minimale 12 mois · travaux de menuiserie, découpe, assemblage et finition du bois · permis de conduire non exigé · début prévu le 20/12/2026. Employeur non nommé sur la fiche publique. Offre affichée dans la rubrique IEFP pour candidats hors UE non résidents.",
       "source_id": "pt_iefp_nonresident",
       "last_verified_at": "2026-12-03",
       "review_due_at": "2026-12-04"
