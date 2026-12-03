@@ -59,6 +59,7 @@ def test_ministry_rss_endpoint_is_registered_as_candidate_but_not_enabled():
 def test_spain_sepe_rss_categories_are_registered_but_disabled():
     assert len(SPAIN_REGISTRY) == 8
     assert all(item.collection_enabled is False for item in SPAIN_REGISTRY)
+    assert all(item.publisher_reference_url == "https://sede.sepe.gob.es/portalSede/en/informacion/canales-RSS" for item in SPAIN_REGISTRY)
     assert all(item.feed_url.startswith(
         "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/"
     ) for item in SPAIN_REGISTRY)
@@ -67,3 +68,4 @@ def test_spain_sepe_rss_categories_are_registered_but_disabled():
 
 def test_multicountry_registry_has_no_implicitly_enabled_source():
     assert all(item.collection_enabled is False for item in ALL_REGISTRY)
+    assert validate_registry(ALL_REGISTRY) == ()
