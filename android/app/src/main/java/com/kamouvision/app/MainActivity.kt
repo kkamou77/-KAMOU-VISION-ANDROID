@@ -722,11 +722,12 @@ class MainActivity : Activity() {
         val details = labels.mapNotNull { (key, label) ->
             prefs.getString("portfolio_$key", "")?.takeIf { it.isNotBlank() }?.let { "$label :\n$it" }
         }
+        val separator = System.lineSeparator()
         val message = if (details.isEmpty()) {
             "Votre portfolio est encore vide. Ajoutez votre métier, vos tâches et les preuves que vous pouvez présenter."
         } else {
-            "PORTFOLIO PROFESSIONNEL\\n" + details.joinToString("\\n\\n") +
-                "\\n\\nSTATUT : informations déclarées par l'utilisateur, non vérifiées par KAMOU VISION."
+            "PORTFOLIO PROFESSIONNEL" + separator + details.joinToString(separator + separator) +
+                separator + separator + "STATUT : informations déclarées par l'utilisateur, non vérifiées par KAMOU VISION."
         }
         AlertDialog.Builder(this)
             .setTitle("Mon portfolio de compétences")
