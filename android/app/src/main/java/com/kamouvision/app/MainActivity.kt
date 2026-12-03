@@ -38,6 +38,7 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var results: LinearLayout
     private lateinit var searchField: EditText
+    private lateinit var tickerTextView: TextView
     private var opportunities: List<Opportunity> = emptyList()
     private var favoriteIds: Set<String> = emptySet()
     private var showFavoritesOnly = false
@@ -206,8 +207,8 @@ class MainActivity : Activity() {
                 setStroke(dp(1), BORDER)
             }
             addView(lineIcon("info", yellow, 20), params(dp(24), dp(24)))
-            val tickerText = text(
-                "  ACTUALITÉS  •  Nouvelles pistes en Italie  •  Recrutement international  •  Conseils visa et permis de travail  •  Offres à vérifier  •  ",
+            tickerTextView = text(
+                "  FIL KAMOU VISION  •  Chargement du catalogue d'opportunités…  •  ",
                 12f, if (darkMode) 0xFFE5EDF8.toInt() else INK, true
             ).apply {
                 isSingleLine = true
@@ -215,9 +216,15 @@ class MainActivity : Activity() {
                 marqueeRepeatLimit = -1
                 isSelected = true
                 setPadding(dp(5), 0, dp(5), 0)
+                contentDescription = "Fil d'actualités alimenté par le catalogue public des opportunités"
             }
-            addView(tickerText, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(tickerTextView, LinearLayout.LayoutParams(0, -2, 1f))
         }
+        newsTicker.setOnClickListener {
+            (content.parent as? ScrollView)?.smoothScrollTo(0, dp(720))
+        }
+        newsTicker.isClickable = true
+        newsTicker.contentDescription = "Ouvrir les opportunités du fil KAMOU VISION"
         content.addView(newsTicker, params().apply { bottomMargin = dp(16) })
 
         content.addView(text("EXPLORER LES OPPORTUNITÉS", 12f, if (darkMode) 0xFFB9C5D8.toInt() else MUTED, true).apply {
@@ -1160,6 +1167,7 @@ class MainActivity : Activity() {
                 }
                 runOnUiThread {
                     opportunities = rows
+                    updateNewsTicker(rows, json.optString("generated_at", ""))
                     val apiStatus = json.optString("status", "")
                     status.text = when {
                         rows.isEmpty() -> "Serveur connecté · aucune annonce collectée"
@@ -1176,6 +1184,28 @@ class MainActivity : Activity() {
                 }
             }
         }.start()
+    }
+
+
+    private fun updateNewsTicker(rows: List<Opportunity>, generatedAt: String) {
+        if (!::tickerTextView.isInitialized) return
+        val date = generatedAt.substringBefore("T").takeIf { it.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) }
+        val pending = rows.count { it.status.contains("A_VERIFIER", true) || it.status.contains("À vérifier", true) }
+        val latest = rows.take(3).joinToString("  •  ") { row ->
+            "${row.title} — ${row.country}"
+        }
+        val message = when {
+            rows.isEmpty() -> "  FIL KAMOU VISION  •  Aucune opportunité publiée dans le catalogue pour le moment  •  "
+            else -> buildString {
+                append("  FIL KAMOU VISION  •  ${rows.size} opportunité(s) dans le catalogue")
+                if (pending > 0) append("  •  ${pending} à vérifier")
+                if (!date.isNullOrBlank()) append("  •  Catalogue actualisé le ${date}")
+                if (latest.isNotBlank()) append("  •  ${latest}")
+                append("  •  Consultez la source avant toute candidature  •  ")
+            }
+        }
+        tickerTextView.text = message
+        tickerTextView.isSelected = true
     }
 
     private fun renderOpportunities() {
