@@ -483,21 +483,38 @@ class MainActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(12), dp(11), dp(10), dp(11))
-        background = android.graphics.drawable.GradientDrawable().apply {
+
+        val tileShape = android.graphics.drawable.GradientDrawable().apply {
             setColor(SURFACE)
             cornerRadius = dp(17).toFloat()
             setStroke(dp(1), BORDER)
         }
+        background = android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(
+                if (darkMode) 0x33FFFFFF else 0x18000000
+            ),
+            tileShape,
+            null
+        )
+
         isClickable = true
         isFocusable = true
-        contentDescription = "$title. $subtitle"
+        minimumHeight = dp(116)
+        accessibilityClassName = Button::class.java.name
+        contentDescription = "$title. $subtitle. Ouvrir cette rubrique."
         setOnClickListener { action() }
-        addView(FeatureIconView(this@MainActivity, iconName), LinearLayout.LayoutParams(dp(38), dp(38)).apply {
+
+        addView(FeatureIconView(this@MainActivity, iconName).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(dp(38), dp(38)).apply {
             bottomMargin = dp(5)
         })
-        addView(text(title, 14f, INK, true))
+        addView(text(title, 14f, INK, true).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        })
         addView(text(subtitle, 11f, MUTED).apply {
             setPadding(0, dp(3), 0, 0)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         })
     }
 
