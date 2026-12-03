@@ -53,8 +53,13 @@ def probe(entry, fetcher: SafeFetcher) -> dict:
         else:
             row["status"] = "XML_NOT_RSS_ATOM"
             return row
+        parsed_items = parse_feed(raw, source)
         row["item_count"] = len(nodes)
-        row["parseable_items"] = len(parse_feed(raw, source))
+        row["parseable_items"] = len(parsed_items)
+        row["sample_items"] = [
+            {"title": item.title, "url": item.url}
+            for item in parsed_items[:5]
+        ]
         row["status"] = "VALID_XML_FEED" if nodes else "VALID_EMPTY_FEED"
     except (ET.ParseError, ValueError) as exc:
         row["status"] = "INVALID_FEED"
