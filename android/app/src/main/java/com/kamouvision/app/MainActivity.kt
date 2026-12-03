@@ -190,7 +190,7 @@ class MainActivity : Activity() {
             val savedName = prefs.getString("profile_full_name", "").orEmpty().trim().split(Regex("\\s+")).firstOrNull().orEmpty()
             val greeting = if (savedName.isBlank()) "BIENVENUE SUR KAMOU VISION" else "BONJOUR, ${savedName.uppercase(Locale.ROOT)}"
             addView(text(greeting, 12f, yellow, true))
-            addView(text("Votre avenir professionnel se prépare ici.", 19f, 0xFFFFFFFF.toInt(), true).apply {
+            addView(text("Votre avenir professionnel se prépare ici.", 19f, INK, true).apply {
                 setPadding(0, dp(5), 0, 0)
             })
         }
@@ -232,14 +232,14 @@ class MainActivity : Activity() {
                 background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(tileBlue)
                     cornerRadius = dp(14).toFloat()
-                    setStroke(dp(1), 0xFF2A3C59.toInt())
+                    setStroke(dp(1), BORDER)
                 }
                 isClickable = true
                 isFocusable = true
                 elevation = dp(3).toFloat()
                 contentDescription = label
                 addView(lineIcon(icon, yellow, 28), params(dp(32), dp(32)))
-                addView(text(label, 12f, 0xFFFFFFFF.toInt(), true).apply {
+                addView(text(label, 12f, if (darkMode) 0xFFFFFFFF.toInt() else INK, true).apply {
                     gravity = Gravity.CENTER
                     setPadding(0, dp(6), 0, 0)
                 })
@@ -295,7 +295,7 @@ class MainActivity : Activity() {
         }
         content.addView(promo, params().apply { topMargin = dp(8); bottomMargin = dp(18) })
 
-        content.addView(text("PLUS AVEC KAMOU VISION", 15f, 0xFFFFFFFF.toInt(), true).apply {
+        content.addView(text("PLUS AVEC KAMOU VISION", 15f, INK, true).apply {
             setPadding(0, 0, 0, dp(10))
         })
 
@@ -305,12 +305,12 @@ class MainActivity : Activity() {
                 setPadding(dp(12), dp(12), dp(12), dp(12))
                 background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(tileBlue); cornerRadius = dp(14).toFloat()
-                    setStroke(dp(1), 0xFF2A3C59.toInt())
+                    setStroke(dp(1), BORDER)
                 }
                 elevation = dp(2).toFloat()
                 addView(lineIcon(icon, yellow, 25), params(dp(30), dp(30)))
-                addView(text(title, 13f, 0xFFFFFFFF.toInt(), true).apply { setPadding(0, dp(5), 0, dp(3)) })
-                addView(text(subtitle, 11f, 0xFFB9C5D8.toInt()))
+                addView(text(title, 13f, INK, true).apply { setPadding(0, dp(5), 0, dp(3)) })
+                addView(text(subtitle, 11f, MUTED))
                 setOnClickListener { action() }
             }
 
@@ -325,7 +325,7 @@ class MainActivity : Activity() {
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(tileBlue)
                 cornerRadius = dp(18).toFloat()
-                setStroke(dp(1), 0xFF2A3C59.toInt())
+                setStroke(dp(1), BORDER)
             }
             addView(text("CONSEILS & DÉMARCHES", 12f, yellow, true))
             addView(text("Préparez votre candidature, vérifiez l'employeur et comprenez les démarches avant tout paiement ou déplacement.", 13f, 0xFFFFFFFF.toInt()).apply {
@@ -358,11 +358,11 @@ class MainActivity : Activity() {
             textSize = 15f
             setSingleLine(true)
             setPadding(dp(13), dp(9), dp(13), dp(9))
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(INK)
             setHintTextColor(if (darkMode) 0xFF9BAAC0.toInt() else MUTED)
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(tileBlue); cornerRadius = dp(12).toFloat()
-                setStroke(dp(1), 0xFF2A3C59.toInt())
+                setStroke(dp(1), BORDER)
             }
             contentDescription = "Rechercher un métier, un pays ou une entreprise"
             addTextChangedListener(object : android.text.TextWatcher {
@@ -1219,7 +1219,7 @@ class MainActivity : Activity() {
                 background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(0xFF17243A.toInt())
                     cornerRadius = dp(18).toFloat()
-                    setStroke(dp(1), 0xFF2A3C59.toInt())
+                    setStroke(dp(1), BORDER)
                 }
             }
             val heading = horizontalRow()
@@ -1236,7 +1236,7 @@ class MainActivity : Activity() {
                 setPadding(dp(12), 0, 0, 0)
             }
             titleBlock.addView(text(row.title, 17f, INK, true))
-            titleBlock.addView(text("${flagFor(row.country)}  ${row.employer}", 14f, 0xFFB9C5D8.toInt(), true))
+            titleBlock.addView(text("${flagFor(row.country)}  ${row.employer}", 14f, MUTED, true))
             heading.addView(titleBlock, LinearLayout.LayoutParams(0, -2, 1f))
             item.addView(heading)
             item.addView(text("${row.country}${if (row.location.isNotBlank()) " · ${row.location}" else ""}", 13f, MUTED).apply {
