@@ -1,0 +1,136 @@
+{
+  "checked_at": "2026-12-03T10:26:59.923189+00:00",
+  "note": "Diagnostic only: aucune source n'est activée automatiquement.",
+  "results": [
+    {
+      "source_id": "it_min_lavoro_flussi",
+      "publisher": "Ministero del Lavoro - Decreto Flussi",
+      "feed_url": "https://www.lavoro.gov.it/_layouts/15/Lavoro.Web/AppPages/RSS",
+      "http_status": 200,
+      "content_type": "application/rss+xml",
+      "fetched": true,
+      "error": null,
+      "item_count": 50,
+      "parseable_items": 50,
+      "status": "VALID_XML_FEED",
+      "sample_items": [
+        {
+          "title": "Aggiornamento delle tariffe emanate per l’applicazione dell’articolo 13 della Legge 12 agosto 1962, n. 1338",
+          "url": "https://www.lavoro.gov.it/notizie/pagine/aggiornamento-delle-tariffe-emanate-per-l-applicazione-dell-articolo-13-della-legge-12-agosto-1962-n-1338"
+        },
+        {
+          "title": "PN Inclusione: pubblicato l’Avviso D.I.Mo.R.E.",
+          "url": "https://www.lavoro.gov.it/notizie/pagine/pn-inclusione-pubblicato-avviso-dimore"
+        },
+        {
+          "title": "Fondo bambini oncologici: scorrimento graduatoria",
+          "url": "https://www.lavoro.gov.it/notizie/pagine/fondo-bambini-oncologici-scorrimento-graduatoria-avviso-26"
+        },
+        {
+          "title": "Premio Welcome UNHCR, candidature fino al 7 dicembre 2026",
+          "url": "https://www.lavoro.gov.it/notizie/pagine/premio-welcome-unhcr-candidature-fino-al-7-dicembre-2026"
+        },
+        {
+          "title": "Fermo pesca 2025",
+          "url": "https://www.lavoro.gov.it/notizie/pagine/fermo-pesca-2025"
+        }
+      ]
+    },
+    {
+      "source_id": "es_sepe_construction",
+      "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
+      "feed_url": "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/Construccion.xml",
+      "http_status": null,
+      "content_type": null,
+      "fetched": false,
+      "error": "timed out",
+      "item_count": 0,
+      "parseable_items": 0,
+      "status": "FETCH_FAILED"
+    },
+    {
+      "source_id": "es_sepe_agriculture",
+      "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
+      "feed_url": "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/Agriculture%20_%20Jardineria%20_%20Alimentacion.xml",
+      "http_status": null,
+      "content_type": null,
+      "fetched": false,
+      "error": "timed out",
+      "item_count": 0,
+      "parseable_items": 0,
+      "status": "FETCH_FAILED"
+    },
+    {
+      "source_id": "es_sepe_warehouses",
+      "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
+      "feed_url": "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/Warehouses%20_%20Reponedores.xml",
+      "http_status": null,
+      "content_type": null,
+      "fetched": false,
+      "error": "timed out",
+      "item_count": 0,
+      "parseable_items": 0,
+      "status": "FETCH_FAILED"
+    },
+    {
+      "source_id": "es_sepe_industry",
+      "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
+      "feed_url": "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/Factories%20_%20Industria.xml",
+      "http_status": null,
+      "content_type": null,
+      "fetched": false,
+      "error": "timed out",
+      "item_count": 0,
+      "parseable_items": 0,
+      "status": "FETCH_FAILED"
+    },
+    {
+      "source_id": "es_sepe_hospitality",
+      "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
+      "feed_url": "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/Hotels%20_%20Turismo.xml",
+      "http_status": null,
+      "content_type": null,
+      "fetched": false,
+      "error": "timed out",
+      "item_count": 0,
+      "parseable_items": 0,
+      "status": "FETCH_FAILED"
+    },
+    {
+      "source_id": "es_sepe_cleaning_care",
+      "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
+      "feed_url": "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/cleanup%20_%20CuidadoDePersonas.xml",
+      "http_status": null,
+      "content_type": null,
+      "fetched": false,
+      "error": "timed out",
+      "item_count": 0,
+      "parseable_items": 0,
+      "status": "FETCH_FAILED"
+    },
+    {
+      "source_id": "es_sepe_metal_mechanics",
+      "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
+      "feed_url": "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/Metal%20_%20Mecanica.xml",
+      "http_status": null,
+      "content_type": null,
+      "fetched": false,
+      "error": "timed out",
+      "item_count": 0,
+      "parseable_items": 0,
+      "status": "FETCH_FAILED"
+    },
+    {
+      "source_id": "es_sepe_transport",
+      "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
+      "feed_url": "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/drivers%20_%20Transporte.xml",
+      "http_status": null,
+      "content_type": null,
+      "fetched": false,
+      "error": "timed out",
+      "item_count": 0,
+      "parseable_items": 0,
+      "status": "FETCH_FAILED"
+    }
+  ]
+}
