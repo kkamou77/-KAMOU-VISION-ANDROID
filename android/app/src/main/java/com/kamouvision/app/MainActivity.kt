@@ -851,10 +851,16 @@ class MainActivity : Activity() {
             .setTitle("Votre objectif — 2/2")
             .setItems(objectives) { _, which ->
                 val objective = objectives[which]
-                prefs.edit()
+                val previousDestination = prefs.getString("assistant_destination", "").orEmpty()
+                val previousObjective = prefs.getString("assistant_objective", "").orEmpty()
+                val projectChanged = previousDestination != destination || previousObjective != objective
+                val projectEditor = prefs.edit()
                     .putString("assistant_destination", destination)
                     .putString("assistant_objective", objective)
-                    .apply()
+                if (projectChanged) {
+                    (0 until 5).forEach { projectEditor.remove("journey_step_$it") }
+                }
+                projectEditor.apply()
                 val profession = prefs.getString("profile_profession", "").orEmpty().ifBlank { "À préciser dans votre profil" }
                 val experience = prefs.getString("profile_experience", "").orEmpty().ifBlank { "À préciser" }
                 val nationality = prefs.getString("profile_nationality", "").orEmpty().ifBlank { "À préciser" }
