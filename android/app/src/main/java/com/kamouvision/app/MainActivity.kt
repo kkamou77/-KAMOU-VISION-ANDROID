@@ -119,6 +119,7 @@ class MainActivity : Activity() {
 
         content.addView(buildHomeShowcase())
         content.addView(buildServiceGrid())
+        content.addView(buildJourneyCard())
 
         val profileCard = card()
         profileCard.addView(text("VOTRE PROFIL PROFESSIONNEL", 13f, GREEN, true))
@@ -850,6 +851,10 @@ class MainActivity : Activity() {
             .setTitle("Votre objectif — 2/2")
             .setItems(objectives) { _, which ->
                 val objective = objectives[which]
+                prefs.edit()
+                    .putString("assistant_destination", destination)
+                    .putString("assistant_objective", objective)
+                    .apply()
                 val profession = prefs.getString("profile_profession", "").orEmpty().ifBlank { "À préciser dans votre profil" }
                 val experience = prefs.getString("profile_experience", "").orEmpty().ifBlank { "À préciser" }
                 val nationality = prefs.getString("profile_nationality", "").orEmpty().ifBlank { "À préciser" }
@@ -874,6 +879,88 @@ class MainActivity : Activity() {
                     .show()
             }
             .setNegativeButton("Retour") { _, _ -> showDepartureAssistant() }
+            .show()
+    }
+
+    private fun buildJourneyCard(): LinearLayout {
+        val destination = prefs.getString("assistant_destination", "").orEmpty()
+        val objective = prefs.getString("assistant_objective", "").orEmpty()
+        val completed = (0 until 5).count { prefs.getBoolean("journey_step_$it", false) }
+        val panel = card()
+        panel.addView(text("MON PARCOURS", 13f, GREEN, true))
+        if (destination.isBlank() || objective.isBlank()) {
+            panel.addView(text(
+                "Un projet clair commence par quelques étapes simples. KAMOU VISION vous aide à avancer sans brûler les étapes.",
+                14f, INK
+            ).apply { setPadding(0, dp(7), 0, dp(10)) })
+            panel.addView(actionButton("Construire mon parcours", ::showDepartureAssistant, true))
+        } else {
+            panel.addView(text("$objective · $destination", 17f, INK, true).apply {
+                setPadding(0, dp(7), 0, dp(4))
+            })
+            panel.addView(text("$completed étape(s) sur 5 validée(s)", 13f, MUTED).apply {
+                setPadding(0, 0, 0, dp(8))
+            })
+            val progress = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 5
+                this.progress = completed
+                progressTintList = android.content.res.ColorStateList.valueOf(GREEN)
+                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(BORDER)
+            }
+            panel.addView(progress, params().apply {
+                height = dp(7)
+                bottomMargin = dp(10)
+            })
+            panel.addView(actionButton("Reprendre mes étapes", ::showJourneyChecklist, true))
+            panel.addView(actionButton("Modifier mon projet", ::showDepartureAssistant).apply {
+                minHeight = dp(48)
+            })
+        }
+        return panel
+    }
+
+    private fun showJourneyChecklist() {
+        val destination = prefs.getString("assistant_destination", "").orEmpty()
+        val objective = prefs.getString("assistant_objective", "").orEmpty()
+        if (destination.isBlank() || objective.isBlank()) {
+            showDepartureAssistant()
+            return
+        }
+        val steps = arrayOf(
+            "Définir mon objectif et le pays de destination",
+            "Vérifier les règles sur un portail officiel",
+            "Préparer les preuves de mon expérience et mes documents",
+            "Vérifier l'employeur, l'établissement ou le programme",
+            "Confirmer les autorisations, les frais et les conditions avant tout départ"
+        )
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+        }
+        val checks = steps.mapIndexed { index, label ->
+            CheckBox(this).apply {
+                text = label
+                textSize = 14f
+                setTextColor(INK)
+                isChecked = prefs.getBoolean("journey_step_$index", false)
+                setPadding(0, dp(7), 0, dp(7))
+                contentDescription = "Étape ${index + 1} : $label"
+                setOnCheckedChangeListener { _, checked ->
+                    prefs.edit().putBoolean("journey_step_$index", checked).apply()
+                }
+            }.also { panel.addView(it) }
+        }
+        val scroll = ScrollView(this).apply { addView(panel) }
+        AlertDialog.Builder(this)
+            .setTitle("Votre parcours · $destination")
+            .setMessage("$objective\nCochez chaque étape lorsque vous l'avez réellement vérifiée ou terminée.")
+            .setView(scroll)
+            .setNegativeButton("Fermer", null)
+            .setPositiveButton("Actualiser") { _, _ ->
+                val done = checks.count { it.isChecked }
+                Toast.makeText(this, "Progression enregistrée : $done/5 étapes.", Toast.LENGTH_LONG).show()
+                recreate()
+            }
             .show()
     }
 
