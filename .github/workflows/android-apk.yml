@@ -8,7 +8,7 @@ on:
       - 'android/**'
       - '.github/workflows/android-apk.yml'
   push:
-    branches: [main]
+    branches: [main, ui/home-showcase-056]
     paths:
       - 'android/**'
       - '.github/workflows/android-apk.yml'
