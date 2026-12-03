@@ -221,7 +221,8 @@ class MainActivity : Activity() {
             addView(tickerTextView, LinearLayout.LayoutParams(0, -2, 1f))
         }
         newsTicker.setOnClickListener {
-            (content.parent as? ScrollView)?.smoothScrollTo(0, dp(720))
+            // Aller directement à la liste, quelle que soit la taille réelle de l'écran.
+            (content.parent as? ScrollView)?.smoothScrollTo(0, results.top)
         }
         newsTicker.isClickable = true
         newsTicker.contentDescription = "Ouvrir les opportunités du fil KAMOU VISION"
