@@ -264,7 +264,7 @@ class MainActivity : Activity() {
             "Accueil", "Trouver un emploi", "Mes favoris", "Mes candidatures",
             "Mon profil", "Centre d'information et de prévention", "Visas et démarches par pays",
             "Vérifier une offre", "Aide", if (darkMode) "Mode clair" else "Mode sombre",
-            "Paramètres du serveur", "Préparer mon projet de départ"
+            "Paramètres du serveur", "Préparer mon projet de départ", "Confidentialité et effacement des données"
         )
         labels.forEachIndexed { index, label -> menu.menu.add(0, index, index, label) }
         menu.setOnMenuItemClickListener { item ->
@@ -281,6 +281,7 @@ class MainActivity : Activity() {
                 9 -> { prefs.edit().putBoolean("dark_mode", !darkMode).apply(); recreate() }
                 10 -> configureServer()
                 11 -> showDepartureAssistant()
+                12 -> showPrivacyControls()
             }
             true
         }
@@ -839,6 +840,34 @@ class MainActivity : Activity() {
                         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                         clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Rapport KAMOU VISION", report))
                         Toast.makeText(this, "Rapport copié", Toast.LENGTH_SHORT).show()
+                    }
+                    .show()
+            }
+            .show()
+    }
+
+    private fun showPrivacyControls() {
+        val message = "PROTECTION DES DONNÉES\\n\\nVotre profil, vos favoris, le suivi des candidatures et vos préférences sont conservés localement dans les données privées de l'application sur ce téléphone. Ils ne sont pas envoyés avec les demandes de consultation du catalogue public.\\n\\nLa synchronisation automatique consulte le catalogue public en HTTPS. Les notifications sont créées sur le téléphone. La recherche vocale peut utiliser le service de reconnaissance vocale configuré sur Android, soumis à ses propres règles.\\n\\nEFFACER LES DONNÉES LOCALES\\nCette action supprime le profil, les favoris, les statuts de candidature, les préférences et l'adresse de serveur personnalisée enregistrés par KAMOU VISION. La synchronisation en arrière-plan sera annulée puis réinitialisée au redémarrage de l'application. Elle ne supprime pas les données déjà transmises à des sites tiers, ni l'historique du navigateur."
+        AlertDialog.Builder(this)
+            .setTitle("Confidentialité et données")
+            .setMessage(message)
+            .setNegativeButton("Fermer", null)
+            .setPositiveButton("Effacer mes données") { _, _ ->
+                AlertDialog.Builder(this)
+                    .setTitle("Confirmer l'effacement")
+                    .setMessage("Confirmez-vous la suppression du profil, des favoris, du suivi et des préférences enregistrés sur ce téléphone ? Cette action est irréversible.")
+                    .setNegativeButton("Annuler", null)
+                    .setPositiveButton("Confirmer l'effacement") { _, _ ->
+                        WorkManager.getInstance(this).cancelUniqueWork("kamou-background-sync")
+                        prefs.edit().clear().commit()
+                        favoriteIds = emptySet()
+                        applicationStatuses.clear()
+                        showFavoritesOnly = false
+                        showTrackedOnly = false
+                        selectedJobTerms = emptyList()
+                        selectedCountryFilter = ""
+                        Toast.makeText(this, "Les données locales de KAMOU VISION ont été effacées.", Toast.LENGTH_LONG).show()
+                        recreate()
                     }
                     .show()
             }
