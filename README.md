@@ -29,7 +29,7 @@ Version du noyau Python : **0.37.0** ; application Android : **0.42.0**. Le noya
 
 ## Offres IEFP du Portugal pour candidats non-résidents
 
-Le portail officiel IEFP possède une rubrique dédiée aux citoyens de pays tiers qui ne résident pas au Portugal. Le 3 décembre 2026, la recherche de cette rubrique affichait 24 offres, dont trois postes de maçon. Trois fiches ont été ajoutées dans `data/curated_opportunities.json` avec leur URL officielle, leur lieu, les conditions publiées et une échéance courte de revalidation. Elles restent `A_VERIFIER`; après l'échéance, l'export les fait automatiquement passer à `A_REVÉRIFIER`. Les annonces ne prouvent pas à elles seules qu'un employeur accordera un visa ni que le poste est toujours vacant au moment de la candidature. Aucun nom d'employeur absent de la fiche publique n'est inventé.
+Le portail officiel IEFP possède une rubrique dédiée aux citoyens de pays tiers qui ne résident pas au Portugal. Le 3 décembre 2026, la recherche de cette rubrique affichait 24 offres, dont trois postes de maçon. Sept fiches ont été ajoutées dans `data/curated_opportunities.json`, couvrant la maçonnerie, la menuiserie, l'assemblage, la logistique et l'ingénierie avec leur URL officielle, leur lieu, les conditions publiées et une échéance courte de revalidation. Elles restent `A_VERIFIER`; après l'échéance, l'export les fait automatiquement passer à `A_REVÉRIFIER`. Les annonces ne prouvent pas à elles seules qu'un employeur accordera un visa ni que le poste est toujours vacant au moment de la candidature. Aucun nom d'employeur absent de la fiche publique n'est inventé.
 
 Portail de recherche : https://iefponline.iefp.pt/IEFP/pesquisas/search.do?candEstadosTerceiros=true&cat=ofertaEmprego
 
