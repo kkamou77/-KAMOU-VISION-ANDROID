@@ -510,7 +510,6 @@ class MainActivity : Activity() {
         isClickable = true
         isFocusable = true
         minimumHeight = dp(116)
-        accessibilityClassName = Button::class.java.name
         contentDescription = "$title. $subtitle. Ouvrir cette rubrique."
         setOnClickListener { action() }
 
