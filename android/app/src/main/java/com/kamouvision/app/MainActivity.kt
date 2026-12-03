@@ -168,6 +168,14 @@ class MainActivity : Activity() {
         portalCard.addView(actionButton("Voir les offres officielles du Portugal", ::openOfficialPortugalPortal))
         content.addView(portalCard)
 
+        val visaCard = card()
+        visaCard.addView(text("VISAS ET DÉMARCHES PAR PAYS", 13f, GREEN, true))
+        visaCard.addView(text("Comprenez les étapes officielles pour travailler légalement en Europe : autorisation de travail, visa, documents et démarches après l'arrivée.", 14f, INK).apply {
+            setPadding(0, dp(8), 0, dp(12))
+        })
+        visaCard.addView(actionButton("Consulter les guides de visa", ::showVisaGuides, true))
+        content.addView(visaCard)
+
         val heading = horizontalRow()
         heading.addView(text("OPPORTUNITÉS D'EMPLOI", 16f, NAVY, true), LinearLayout.LayoutParams(0, -2, 1f))
         heading.addView(actionButton("Actualiser", ::refresh), params(dp(112), dp(48)))
@@ -237,7 +245,7 @@ class MainActivity : Activity() {
         val menu = PopupMenu(this, anchor)
         val labels = listOf(
             "Accueil", "Trouver un emploi", "Mes favoris", "Mes candidatures",
-            "Mon profil", "Vérifier une offre", "Aide",
+            "Mon profil", "Visas et démarches par pays", "Vérifier une offre", "Aide",
             if (darkMode) "Mode clair" else "Mode sombre", "Paramètres du serveur"
         )
         labels.forEachIndexed { index, label -> menu.menu.add(0, index, index, label) }
@@ -248,10 +256,11 @@ class MainActivity : Activity() {
                 2 -> { showFavoritesOnly = true; showTrackedOnly = false; renderOpportunities() }
                 3 -> { showTrackedOnly = true; showFavoritesOnly = false; renderOpportunities() }
                 4 -> showProfileEditor()
-                5 -> showVerificationHelp()
-                6 -> showHelp()
-                7 -> { prefs.edit().putBoolean("dark_mode", !darkMode).apply(); recreate() }
-                8 -> configureServer()
+                5 -> showVisaGuides()
+                6 -> showVerificationHelp()
+                7 -> showHelp()
+                8 -> { prefs.edit().putBoolean("dark_mode", !darkMode).apply(); recreate() }
+                9 -> configureServer()
             }
             true
         }
@@ -399,6 +408,62 @@ class MainActivity : Activity() {
                     .show()
             }
             .setNegativeButton("Annuler", null)
+            .show()
+    }
+
+    private fun showVisaGuides() {
+        data class Guide(val country: String, val steps: String, val documents: String, val officialUrl: String)
+        val guides = listOf(
+            Guide("Italie",
+                "1. Trouver un employeur prêt à recruter un candidat hors UE.\n2. Lorsque la procédure relève des quotas, l'employeur demande l'autorisation de travail (nulla osta) auprès du Sportello Unico per l'Immigrazione.\n3. Après l'autorisation, demander le visa national de travail auprès de l'autorité consulaire italienne compétente.\n4. Après l'entrée en Italie, accomplir les formalités de séjour dans les délais officiels.",
+                "Passeport valide, formulaire et photo, justificatifs demandés par le consulat, autorisation de travail et documents liés au contrat. La liste exacte dépend du type de travail et du rendez-vous consulaire.",
+                "https://vistoperitalia.esteri.it/"),
+            Guide("Portugal",
+                "1. Obtenir une offre d'emploi, un contrat ou une promesse d'embauche conforme à la catégorie de visa.\n2. Déposer une demande de visa national de travail auprès du poste consulaire compétent, avec les justificatifs exigés.\n3. Après l'arrivée, suivre la procédure de résidence auprès de l'autorité portugaise compétente (AIMA), selon les instructions du visa.",
+                "Passeport, formulaire, photo, contrat ou promesse d'embauche, justificatifs de logement et de moyens lorsque requis, assurance et autres pièces indiquées par le consulat. Les exigences varient selon la catégorie.",
+                "https://vistos.mne.gov.pt/en/"),
+            Guide("France",
+                "1. L'employeur doit normalement obtenir l'autorisation de travail avant la demande de visa, sauf exception prévue par les règles.\n2. Une fois l'autorisation accordée, déposer la demande de visa de long séjour adaptée au contrat et au poste.\n3. Après l'arrivée, valider le visa ou demander le titre de séjour selon la mention portée sur le visa.",
+                "Passeport, formulaire, photo, autorisation de travail, contrat ou justificatifs professionnels et pièces spécifiques indiquées par France-Visas.",
+                "https://france-visas.gouv.fr/"),
+            Guide("Allemagne",
+                "1. Obtenir une offre d'emploi concrète et vérifier que le poste et les qualifications correspondent à une catégorie de séjour pour emploi.\n2. Vérifier si la reconnaissance du diplôme ou de la qualification professionnelle est obligatoire pour le métier.\n3. Déposer la demande de visa national avant le départ, avec les justificatifs du poste et, si nécessaire, l'accord de l'autorité compétente.\n4. Après l'arrivée, accomplir les formalités auprès du service des étrangers.",
+                "Passeport, contrat ou offre ferme, preuves de qualification et d'expérience, reconnaissance professionnelle si exigée, assurance et formulaires consulaires. Les exigences dépendent du métier et de la voie choisie.",
+                "https://www.make-it-in-germany.com/en/visa-residence"),
+            Guide("Espagne",
+                "1. L'employeur en Espagne doit généralement demander l'autorisation initiale de résidence et de travail pour le salarié non européen.\n2. Après décision favorable, déposer la demande de visa de travail auprès du consulat compétent dans le délai applicable.\n3. Après l'entrée, effectuer les formalités d'enregistrement et de carte de séjour lorsque requises.",
+                "Passeport, autorisation de travail, contrat, certificats et documents demandés par le consulat. Certains métiers réglementés exigent une reconnaissance ou une autorisation professionnelle.",
+                "https://www.inclusion.gob.es/web/migraciones/"),
+            Guide("Belgique",
+                "1. L'employeur introduit généralement une demande de permis unique auprès de la région compétente pour un emploi de plus de 90 jours.\n2. Les autorités régionales et fédérales examinent les conditions de travail et de séjour.\n3. Après décision positive, le candidat demande le visa D si celui-ci est requis, puis accomplit les formalités communales après l'arrivée.",
+                "Passeport, contrat, documents d'identité, diplômes ou preuves d'expérience si demandés, certificat médical et extrait de casier selon les règles applicables.",
+                "https://www.workinginbelgium.be/"),
+            Guide("Luxembourg",
+                "1. Avant l'entrée, l'employeur doit accomplir les démarches préalables applicables, notamment la déclaration du poste vacant à l'ADEM lorsque requise.\n2. Le candidat non européen doit obtenir l'autorisation de séjour temporaire avant de venir travailler.\n3. Si un visa est requis, demander le visa D après l'autorisation.\n4. Après l'arrivée, faire la déclaration d'arrivée et demander le titre de séjour dans les délais prévus.",
+                "Passeport, contrat de travail, autorisation de séjour temporaire, justificatifs d'identité et pièces demandées par les autorités luxembourgeoises.",
+                "https://guichet.public.lu/en/citoyens/immigration.html"),
+            Guide("Irlande",
+                "1. L'employeur et le poste doivent répondre aux critères d'un type de permis de travail irlandais.\n2. Obtenir le permis de travail avant de commencer l'emploi.\n3. Comme un visa d'entrée peut être nécessaire pour un ressortissant sénégalais, demander le visa de long séjour après l'obtention du permis.\n4. Après l'arrivée, s'enregistrer auprès des services d'immigration dans les conditions indiquées.",
+                "Passeport, contrat ou offre d'emploi, permis de travail, justificatifs professionnels et documents exigés pour la demande de visa et l'enregistrement.",
+                "https://enterprise.gov.ie/en/what-we-do/workplace-and-skills/employment-permits/")
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Choisissez votre pays")
+            .setItems(guides.map { it.country }.toTypedArray()) { _, which ->
+                val guide = guides[which]
+                val message = "${guide.steps}\n\nDOCUMENTS À PRÉPARER\n${guide.documents}\n\nÀ RETENIR\nCes indications sont un point de départ, pas une décision de visa. L'employeur, le métier, la durée du contrat et votre situation déterminent la procédure. Vérifiez toujours les conditions, frais, formulaires et rendez-vous sur le site officiel avant de payer ou d'envoyer des documents."
+                AlertDialog.Builder(this)
+                    .setTitle("Travailler légalement — ${guide.country}")
+                    .setMessage(message)
+                    .setPositiveButton("Site officiel") { _, _ ->
+                        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(guide.officialUrl))) }
+                        catch (_: Exception) { Toast.makeText(this, "Impossible d'ouvrir le site officiel", Toast.LENGTH_LONG).show() }
+                    }
+                    .setNeutralButton("Autres pays") { _, _ -> showVisaGuides() }
+                    .setNegativeButton("Fermer", null)
+                    .show()
+            }
+            .setNegativeButton("Fermer", null)
             .show()
     }
 
