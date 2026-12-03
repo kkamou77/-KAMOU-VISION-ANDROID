@@ -19,7 +19,12 @@ Rechercher des offres d'emploi et évaluer séparément les preuves relatives au
 
 ## État du projet
 
-Version du noyau Python : **0.37.0** ; application Android : **0.39.0**. Le noyau métier, le suivi local des candidatures, le tableau de bord HTML statique, l’API JSON statique gratuite, le client Android natif, le connecteur RSS/Atom contrôlé et un registre documentaire européen de 15 sources sont présents. La base SQLite est persistée dans le dépôt et l’API est publiée via GitHub Actions. Aucun flux n’est encore homologué comme source d’offres réellement collectées; le serveur permanent et les notifications push ne sont pas déployés. L’APK actuellement construit est un APK debug, pas un APK release signé pour distribution publique.
+Version du noyau Python : **0.37.0** ; application Android : **0.42.0**. Le noyau métier, le suivi local des candidatures, le tableau de bord HTML statique, l’API JSON statique gratuite, le client Android natif, le connecteur RSS/Atom contrôlé et un registre documentaire européen de 15 sources sont présents. La base SQLite est persistée dans le dépôt et l’API est publiée via GitHub Actions. Aucun flux n’est encore homologué comme source d’offres réellement collectées; le serveur permanent et les notifications push ne sont pas déployés. L’APK actuellement construit est un APK debug, pas un APK release signé pour distribution publique.
+
+## Confidentialité et conditions d'utilisation
+
+- [Politique de confidentialité](docs/PRIVACY_POLICY.md)
+- [Conditions d'utilisation et sécurité des candidatures](docs/TERMS_OF_USE.md)
 
 ## Offres IEFP du Portugal pour candidats non-résidents
 
@@ -35,19 +40,9 @@ entre les exécutions; les modifications de titre, URL, résumé ou date sont hi
 `item_observations`. Le rapport JSON indique le numéro de collecte, le nombre de nouvelles
 annonces, les doublons et les annonces modifiées.
 
-Exemple :
+La commande ne doit être utilisée qu'avec un flux officiellement publié, techniquement accessible et homologué dans le registre. À la date du 3 décembre 2026, aucun flux RSS d'offres d'emploi n'est activé : le flux RSS du ministère italien a été exclu, car il publie des actualités institutionnelles et non des annonces de recrutement. Les flux SEPE espagnols sont documentés, mais leur accès depuis le runner a expiré lors des tests et ils restent désactivés.
 
-```bash
-kamou-feed-check --source it_min_lavoro_flussi \
-  --feed-url https://www.lavoro.gov.it/_layouts/15/Lavoro.Web/AppPages/RSS \
-  --db data/collection.sqlite3 \
-  --output reports/min_lavoro_feed.json
-```
-
-La base reste locale. Une collecte réussie ne signifie pas que le flux est homologué comme
-source de recrutement : le registre de sources reste désactivé par défaut, et chaque élément
-reste `A_VERIFIER`. Les paramètres réseau et l'accès réel au flux doivent être validés dans
-l'environnement où la commande sera exécutée.
+La base reste persistante dans le dépôt pour les collectes futures. Chaque élément importé par un flux homologué reste `A_VERIFIER` jusqu'à qualification séparée de l'offre, de l'employeur, du recrutement hors UE et des démarches de permis/visa.
 
 ## Relances de candidatures (amélioration continue du socle 0.34.0)
 
