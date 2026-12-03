@@ -19,9 +19,9 @@ Rechercher des offres d'emploi et évaluer séparément les preuves relatives au
 
 ## État du projet
 
-Version du noyau Python : **0.37.0** ; application Android : **0.43.0**. Le noyau métier, le suivi local des candidatures, le tableau de bord HTML statique, l’API JSON statique gratuite, le client Android natif, le connecteur RSS/Atom contrôlé et un registre documentaire européen de 15 sources sont présents. La base SQLite est persistée dans le dépôt et l’API est publiée via GitHub Actions. Aucun flux n’est encore homologué comme source d’offres réellement collectées; le serveur permanent et les notifications push ne sont pas déployés. L’APK actuellement construit est un APK debug, pas un APK release signé pour distribution publique.
+Version du noyau Python : **0.37.0** ; application Android : **0.55.0**. Le noyau métier, le suivi local des candidatures, le tableau de bord HTML statique, l’API JSON statique gratuite, le client Android natif, le connecteur RSS/Atom contrôlé et un registre documentaire européen de 15 sources sont présents. La base SQLite est persistée dans le dépôt et l’API est publiée via GitHub Actions. Aucun flux n’est encore homologué comme source d’offres réellement collectées; le serveur permanent et les notifications push ne sont pas déployés. L’APK actuellement construit est un APK debug, pas un APK release signé pour distribution publique.
 
-## Confidentialité et conditions d'utilisation
+## Application Android\n\nLa version Android actuelle est **0.55.0**. Elle comprend les guides pays, l'assistant de préparation, la pré-vérification anti-arnaque et les contrôles d'effacement des données locales. Les APK produites par le workflow standard sont des APK debug; une APK release signée nécessite la configuration des secrets de signature.\n\n## Confidentialité et conditions d'utilisation
 
 - [Guide d'utilisation](docs/USER_GUIDE.md)
 - [Politique de confidentialité](docs/PRIVACY_POLICY.md)
