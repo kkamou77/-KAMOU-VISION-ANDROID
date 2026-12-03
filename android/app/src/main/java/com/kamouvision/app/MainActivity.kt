@@ -299,21 +299,54 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER
         setPadding(dp(4), dp(5), dp(4), dp(5))
         setBackgroundColor(0xFF123F78.toInt())
+        val navViews = mutableMapOf<String, LinearLayout>()
+        val navIcons = mutableMapOf<String, TextView>()
+        val navLabels = mutableMapOf<String, TextView>()
+        var selectedTab = "Accueil"
+
+        fun updateSelection() {
+            navViews.forEach { (label, item) ->
+                val selected = label == selectedTab
+                item.background = if (selected) android.graphics.drawable.GradientDrawable().apply {
+                    setColor(0xFF1D5594.toInt())
+                    cornerRadius = dp(12).toFloat()
+                } else null
+                navIcons[label]?.setTextColor(if (selected) 0xFFFFD21F.toInt() else 0xFFFFFFFF.toInt())
+                navLabels[label]?.setTextColor(if (selected) 0xFFFFD21F.toInt() else 0xFFE5EEFA.toInt())
+                navLabels[label]?.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            }
+        }
+
         fun navItem(label: String, icon: String, action: () -> Unit) {
-            addView(LinearLayout(this@MainActivity).apply {
+            val iconView = text(icon, 19f, 0xFFFFFFFF.toInt(), true).apply { gravity = Gravity.CENTER }
+            val labelView = text(label, 10f, 0xFFE5EEFA.toInt()).apply { gravity = Gravity.CENTER }
+            val item = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(dp(2), dp(4), dp(2), dp(4))
-                addView(text(icon, 18f, if (label == "Accueil") 0xFFFFD21F.toInt() else 0xFFFFFFFF.toInt(), true).apply { gravity = Gravity.CENTER })
-                addView(text(label, 9f, 0xFFFFFFFF.toInt(), label == "Accueil").apply { gravity = Gravity.CENTER })
-                setOnClickListener { action() }
-            }, LinearLayout.LayoutParams(0, dp(48), 1f))
+                setPadding(dp(2), dp(5), dp(2), dp(5))
+                isClickable = true
+                isFocusable = true
+                contentDescription = label
+                addView(iconView)
+                addView(labelView)
+                setOnClickListener {
+                    selectedTab = label
+                    updateSelection()
+                    action()
+                }
+            }
+            navViews[label] = item
+            navIcons[label] = iconView
+            navLabels[label] = labelView
+            addView(item, LinearLayout.LayoutParams(0, dp(52), 1f))
         }
+
         navItem("Accueil", "⌂") { showFavoritesOnly = false; showTrackedOnly = false; refresh() }
         navItem("Offres", "▦") { showFavoritesOnly = false; showTrackedOnly = false; showGuidedSearch() }
         navItem("Favoris", "♡") { showFavoritesOnly = true; showTrackedOnly = false; renderOpportunities() }
         navItem("Suivi", "▤") { showTrackedOnly = true; showFavoritesOnly = false; renderOpportunities() }
         navItem("Profil", "●") { showProfileEditor() }
+        updateSelection()
     }
 
     private fun buildTopBar(): LinearLayout = LinearLayout(this).apply {
@@ -340,7 +373,7 @@ class MainActivity : Activity() {
         }
         addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         val alert = Button(this@MainActivity).apply {
-            text = "♧"
+            text = "ⓘ"
             textSize = 20f
             isAllCaps = false
             contentDescription = "Notifications et informations"
