@@ -67,13 +67,13 @@ class MainActivity : Activity() {
         private val iconName: String,
         tintColor: Int,
         private val iconSizeDp: Int
-    ) : View(this) {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    ) : View(this@MainActivity) {
+        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             color = tintColor
-            style = Paint.Style.STROKE
+            style = android.graphics.Paint.Style.STROKE
             strokeWidth = 1.9f
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
+            strokeCap = android.graphics.Paint.Cap.ROUND
+            strokeJoin = android.graphics.Paint.Join.ROUND
         }
 
         fun setTint(color: Int) { paint.color = color; invalidate() }
