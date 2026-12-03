@@ -53,7 +53,15 @@ class MainActivity : Activity() {
             renderOpportunities()
         }), LinearLayout.LayoutParams(0, -2, 1f))
         content.addView(actions)
-        content.addView(TextView(this).apply { text = "OPPORTUNITÉS DÉTECTÉES"; textSize = 13f; typeface = Typeface.DEFAULT_BOLD; setTextColor(0xFF0B3328.toInt()); setPadding(0, 8, 0, 12) })
+        content.addView(TextView(this).apply { text = "CANDIDATURES DEPUIS L'ÉTRANGER"; textSize = 13f; typeface = Typeface.DEFAULT_BOLD; setTextColor(0xFF0B3328.toInt()); setPadding(0, 8, 0, 6) })
+        content.addView(TextView(this).apply {
+            text = "Portugal · Le portail public IEFP propose une rubrique d'offres destinée aux candidats hors UE qui ne résident pas au Portugal. Une sélection par l'employeur et un contrat ou une promesse de contrat restent nécessaires pour demander le visa de travail."
+            textSize = 13f
+            setTextColor(0xFF52645D.toInt())
+            setPadding(0, 0, 0, 8)
+        })
+        content.addView(button("Consulter les offres IEFP pour non-résidents", ::openOfficialPortugalPortal))
+        content.addView(TextView(this).apply { text = "OPPORTUNITÉS DÉTECTÉES"; textSize = 13f; typeface = Typeface.DEFAULT_BOLD; setTextColor(0xFF0B3328.toInt()); setPadding(0, 16, 0, 12) })
         results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         searchField = EditText(this).apply { hint = "Rechercher un métier, pays ou employeur"; setSingleLine(true); addTextChangedListener(object : android.text.TextWatcher { override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {} ; override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { renderOpportunities() }; override fun afterTextChanged(s: android.text.Editable?) {} }) }
         content.addView(searchField)
@@ -141,6 +149,15 @@ class MainActivity : Activity() {
                             card.setOnClickListener { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(row.url))) } catch (_: Exception) { Toast.makeText(this, "Impossible d'ouvrir ce lien", Toast.LENGTH_SHORT).show() } }
                         }
                         results.addView(card)
+        }
+    }
+
+    private fun openOfficialPortugalPortal() {
+        val url = "https://iefponline.iefp.pt/IEFP/pesquisas/search.do?candEstadosTerceiros=true&cat=ofertaEmprego"
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Impossible d'ouvrir le portail IEFP", Toast.LENGTH_SHORT).show()
         }
     }
 
