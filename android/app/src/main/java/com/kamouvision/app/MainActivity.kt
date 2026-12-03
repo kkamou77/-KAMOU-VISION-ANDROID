@@ -21,6 +21,8 @@ class MainActivity : Activity() {
     private lateinit var root: LinearLayout
     private lateinit var status: TextView
     private lateinit var results: LinearLayout
+    private lateinit var searchField: EditText
+    private var opportunities: List<Opportunity> = emptyList()
     private val prefs by lazy { getSharedPreferences("kamou", Context.MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,6 +47,8 @@ class MainActivity : Activity() {
         content.addView(actions)
         content.addView(TextView(this).apply { text = "OPPORTUNITÉS DÉTECTÉES"; textSize = 13f; typeface = Typeface.DEFAULT_BOLD; setTextColor(0xFF0B3328.toInt()); setPadding(0, 8, 0, 12) })
         results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        searchField = EditText(this).apply { hint = "Rechercher un métier, pays ou employeur"; setSingleLine(true); addTextChangedListener(object : android.text.TextWatcher { override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {} ; override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { renderOpportunities() }; override fun afterTextChanged(s: android.text.Editable?) {} }) }
+        content.addView(searchField)
         content.addView(results)
         content.addView(TextView(this).apply { text = "Synchronisation périodique par Android. Les offres collectées restent à vérifier tant que les preuves relatives à l’employeur, au recrutement depuis le Sénégal et au visa ne sont pas confirmées."; textSize = 12f; setTextColor(0xFF63736C.toInt()); setPadding(0, 22, 0, 12) })
         scroll.addView(content); root.addView(scroll); setContentView(root)
@@ -81,22 +85,34 @@ class MainActivity : Activity() {
                     rows.add(Opportunity(o.optString("id"), o.optString("title", "Poste non précisé"), o.optString("employer", "Employeur non précisé"), o.optString("country", "Pays non précisé"), o.optString("status", "À vérifier"), o.optString("url", ""), o.optString("summary", "")))
                 }
                 runOnUiThread {
+                    opportunities = rows
                     status.text = "Serveur connecté · ${rows.size} opportunité(s) reçue(s)"
-                    if (rows.isEmpty()) results.addView(TextView(this).apply { text = "Aucune opportunité dans le flux pour le moment."; setPadding(0, 12, 0, 12) })
-                    rows.forEach { row ->
+                    renderOpportunities()
+                }
+            }
+            catch (e: Exception) { runOnUiThread { status.text = "Serveur indisponible : ${e.message ?: "erreur réseau"}" } }
+        }.start()
+    }
+
+    private fun renderOpportunities() {
+        results.removeAllViews()
+        val query = if (::searchField.isInitialized) searchField.text.toString().trim().lowercase() else ""
+        val visible = opportunities.filter { query.isBlank() || listOf(it.title, it.employer, it.country, it.summary).any { value -> value.lowercase().contains(query) } }
+        if (visible.isEmpty()) {
+            results.addView(TextView(this).apply { text = if (opportunities.isEmpty()) "Aucune opportunité publiée pour le moment. Les annonces apparaîtront après validation des sources." else "Aucun résultat pour cette recherche."; textSize = 14f; setTextColor(0xFF52645D.toInt()); setPadding(0, 12, 0, 12) })
+            return
+        }
+        visible.forEach { row ->
                         val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(16, 14, 16, 14); setBackgroundColor(0xFFFFFFFF.toInt()); val p = LinearLayout.LayoutParams(-1, -2); p.bottomMargin = 12; layoutParams = p }
                         card.addView(TextView(this).apply { text = row.title; textSize = 17f; typeface = Typeface.DEFAULT_BOLD; setTextColor(0xFF173C30.toInt()) })
                         card.addView(TextView(this).apply { text = "${row.employer} · ${row.country}\nStatut : ${row.status}"; textSize = 13f; setTextColor(0xFF52645D.toInt()); setPadding(0, 6, 0, 0) })
                         if (row.summary.isNotBlank()) card.addView(TextView(this).apply { text = row.summary; textSize = 13f; setTextColor(0xFF34443D.toInt()); setPadding(0, 8, 0, 0) })
                         card.addView(TextView(this).apply { text = if (row.url.isNotBlank()) "Ouvrir l'annonce ↗" else "Lien non disponible"; textSize = 13f; setTextColor(0xFF126B50.toInt()); setPadding(0, 10, 0, 0) })
-                        if (row.url.startsWith("https://") || row.url.startsWith("http://")) {
+                        if (row.url.startsWith("https://")) {
                             card.setOnClickListener { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(row.url))) } catch (_: Exception) { Toast.makeText(this, "Impossible d'ouvrir ce lien", Toast.LENGTH_SHORT).show() } }
                         }
                         results.addView(card)
-                    }
-                }
-            } catch (e: Exception) { runOnUiThread { status.text = "Serveur indisponible : ${e.message ?: "erreur réseau"}" } }
-        }.start()
+        }
     }
 
     private fun scheduleSync() {
