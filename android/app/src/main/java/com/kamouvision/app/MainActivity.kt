@@ -1152,7 +1152,10 @@ class MainActivity : Activity() {
                         o.optString("country").ifBlank { "Pays non précisé" },
                         o.optString("status", "À vérifier"), o.optString("url", ""),
                         o.optString("summary", ""), o.optString("location", ""),
-                        o.optString("last_verified_at", ""), o.optString("review_due_at", "")
+                        o.optString("last_verified_at", ""), o.optString("review_due_at", ""),
+                        o.optString("published_at", "").takeUnless { it.isBlank() || it == "null" } ?: "",
+                        o.optString("first_seen_at", "").takeUnless { it.isBlank() || it == "null" } ?: "",
+                        o.optString("source_id", "")
                     ))
                 }
                 runOnUiThread {
@@ -1244,6 +1247,19 @@ class MainActivity : Activity() {
             })
             val statusText = if (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true)) "Statut : ${row.status}" else "À vérifier — ne signifie pas que l'embauche ou le visa est confirmé"
             item.addView(text(statusText, 13f, if (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true)) GREEN else if (darkMode) 0xFFFFC477.toInt() else 0xFF8A570F.toInt(), true))
+            if (row.publishedAt.isNotBlank()) item.addView(text(
+                "Publication : ${row.publishedAt}", 12f, MUTED
+            ).apply { setPadding(0, dp(7), 0, 0) })
+            if (row.firstSeenAt.isNotBlank()) item.addView(text(
+                "Repérée dans la base : ${row.firstSeenAt}", 12f, MUTED
+            ).apply { setPadding(0, dp(3), 0, 0) })
+            val sourceLabel = when (row.sourceId) {
+                "pt_iefp_nonresident" -> "Source : IEFP · rubrique candidats hors UE"
+                else -> row.sourceId.takeIf { it.isNotBlank() }?.let { "Source enregistrée : $it" }.orEmpty()
+            }
+            if (sourceLabel.isNotBlank()) item.addView(text(
+                sourceLabel, 12f, MUTED
+            ).apply { setPadding(0, dp(3), 0, 0) })
             if (row.lastVerifiedAt.isNotBlank()) item.addView(text(
                 "Dernier contrôle : ${row.lastVerifiedAt}" + if (row.reviewDueAt.isNotBlank()) " · À revoir : ${row.reviewDueAt}" else "",
                 12f, MUTED
