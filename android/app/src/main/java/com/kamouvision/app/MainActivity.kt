@@ -102,111 +102,167 @@ class MainActivity : Activity() {
         }
 
     private fun buildUi() {
+        val yellow = 0xFFFFD21F.toInt()
+        val black = 0xFF090D14.toInt()
+        val tileBlue = 0xFF17243A.toInt()
+        val brightBlue = 0xFF174B91.toInt()
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(BG)
+            setBackgroundColor(black)
         }
         val scroll = ScrollView(this).apply { isFillViewport = true }
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(22), dp(18), dp(18))
+            setPadding(dp(16), dp(16), dp(16), dp(18))
+            setBackgroundColor(black)
         }
 
-        content.addView(text("Votre avenir, par les voies légales : emploi, études et formation dans le monde.", 16f, INK, true).apply {
-            setPadding(0, dp(20), 0, dp(12))
+        val welcome = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(2), dp(2), dp(2), dp(14))
+            addView(text("BONJOUR, BAKARY", 12f, yellow, true))
+            addView(text("Votre avenir professionnel se prépare ici.", 19f, 0xFFFFFFFF.toInt(), true).apply {
+                setPadding(0, dp(5), 0, 0)
+            })
+        }
+        content.addView(welcome)
+
+        content.addView(text("EXPLORER LES OPPORTUNITÉS", 12f, 0xFFB9C5D8.toInt(), true).apply {
+            setPadding(0, dp(4), 0, dp(10))
         })
 
-        val profileCard = card()
-        profileCard.addView(text("VOTRE PROFIL PROFESSIONNEL", 13f, GREEN, true))
-        profileCard.addView(text("Préparez vos informations pour mieux cibler les offres. Vos données restent enregistrées sur cet appareil.", 14f, INK).apply {
-            setPadding(0, dp(7), 0, dp(10))
-        })
-        profileCard.addView(actionButton("Créer / modifier mon profil", ::showProfileEditor, true))
-        content.addView(profileCard)
+        fun serviceTile(icon: String, label: String, action: () -> Unit): LinearLayout =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(6), dp(12), dp(6), dp(12))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(tileBlue)
+                    cornerRadius = dp(14).toFloat()
+                    setStroke(dp(1), 0xFF2A3C59.toInt())
+                }
+                isClickable = true
+                isFocusable = true
+                contentDescription = label
+                addView(text(icon, 25f, yellow, true).apply { gravity = Gravity.CENTER })
+                addView(text(label, 12f, 0xFFFFFFFF.toInt(), true).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(6), 0, 0)
+                })
+                setOnClickListener { action() }
+            }
 
-        status = text("Connexion au serveur…", 14f, if (darkMode) 0xFFFFC477.toInt() else 0xFF80520F.toInt(), true).apply {
-            setPadding(dp(14), dp(13), dp(14), dp(13))
+        fun serviceRow(items: List<Triple<String, String, () -> Unit>>) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            items.forEachIndexed { index, item ->
+                val tile = serviceTile(item.first, item.second, item.third)
+                row.addView(tile, LinearLayout.LayoutParams(0, dp(92), 1f).apply {
+                    if (index > 0) leftMargin = dp(8)
+                })
+            }
+            content.addView(row, params().apply { bottomMargin = dp(8) })
+        }
+
+        serviceRow(listOf(
+            Triple("⚒", "BTP", { showGuidedSearch() }),
+            Triple("🌱", "Agriculture", { showGuidedSearch() }),
+            Triple("▦", "Usines", { showGuidedSearch() }),
+            Triple("⌂", "Hôtellerie", { showGuidedSearch() })
+        ))
+        serviceRow(listOf(
+            Triple("▣", "Logistique", { showGuidedSearch() }),
+            Triple("♨", "Restauration", { showGuidedSearch() }),
+            Triple("✦", "Formation", { showLearningCenter() }),
+            Triple("◎", "Autres métiers", { showGuidedSearch() })
+        ))
+
+        val promo = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(yellow, 0xFFFFA900.toInt())
+            ).apply { cornerRadius = dp(18).toFloat() }
+            addView(text("KAMOU VISION • EMPLOI & MOBILITÉ", 11f, 0xFF17243A.toInt(), true))
+            addView(text("Trouvez une voie légale vers votre avenir en Europe", 20f, 0xFF101722.toInt(), true).apply {
+                setPadding(0, dp(8), 0, dp(8))
+            })
+            addView(text("Des offres à examiner, des employeurs à vérifier et des démarches expliquées.", 13f, 0xFF263348.toInt()))
+            addView(Button(this@MainActivity).apply {
+                text = "Découvrir les offres"
+                isAllCaps = false
+                textSize = 14f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(0xFFFFFFFF.toInt())
+                backgroundTintList = android.content.res.ColorStateList.valueOf(brightBlue)
+                setOnClickListener { showGuidedSearch() }
+            }, params().apply { topMargin = dp(10) })
+        }
+        content.addView(promo, params().apply { topMargin = dp(8); bottomMargin = dp(18) })
+
+        content.addView(text("PLUS AVEC KAMOU VISION", 15f, 0xFFFFFFFF.toInt(), true).apply {
+            setPadding(0, 0, 0, dp(10))
+        })
+
+        fun infoCard(title: String, subtitle: String, icon: String, action: () -> Unit): LinearLayout =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), dp(12), dp(12), dp(12))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(tileBlue); cornerRadius = dp(14).toFloat()
+                    setStroke(dp(1), 0xFF2A3C59.toInt())
+                }
+                addView(text(icon, 22f, yellow, true))
+                addView(text(title, 13f, 0xFFFFFFFF.toInt(), true).apply { setPadding(0, dp(5), 0, dp(3)) })
+                addView(text(subtitle, 11f, 0xFFB9C5D8.toInt()))
+                setOnClickListener { action() }
+            }
+
+        val infoRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        infoRow.addView(infoCard("Offres vérifiées", "Examiner les annonces", "✓", ::refresh),
+            LinearLayout.LayoutParams(0, dp(112), 1f))
+        infoRow.addView(infoCard("Mon dossier", "Profil et candidatures", "▤", ::showProfileEditor),
+            LinearLayout.LayoutParams(0, dp(112), 1f).apply { leftMargin = dp(8) })
+        content.addView(infoRow, params().apply { bottomMargin = dp(16) })
+
+        val guide = card().apply {
+            setBackgroundColor(tileBlue)
+            addView(text("CONSEILS & DÉMARCHES", 12f, yellow, true))
+            addView(text("Préparez votre candidature, vérifiez l'employeur et comprenez les démarches avant tout paiement ou déplacement.", 13f, 0xFFFFFFFF.toInt()).apply {
+                setPadding(0, dp(7), 0, dp(10))
+            })
+            addView(actionButton("Consulter les guides pays", ::showVisaGuides, false))
+        }
+        content.addView(guide)
+
+        status = text("Connexion au serveur…", 13f, 0xFFFFD875.toInt(), true).apply {
+            setPadding(dp(12), dp(11), dp(12), dp(11))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(if (darkMode) 0xFF49391F.toInt() else 0xFFFFF1D9.toInt()); cornerRadius = dp(12).toFloat()
+                setColor(0xFF282334.toInt()); cornerRadius = dp(11).toFloat()
             }
         }
-        content.addView(status, params().apply { bottomMargin = dp(16) })
+        content.addView(status, params().apply { bottomMargin = dp(12) })
 
-        content.addView(text("QUE VOULEZ-VOUS FAIRE ?", 13f, MUTED, true).apply {
-            setPadding(0, dp(2), 0, dp(10))
-        })
-        val firstRow = horizontalRow()
-        firstRow.addView(actionButton("⌕  Trouver un emploi", ::showGuidedSearch, true), weighted())
-        firstRow.addView(actionButton("✓  Vérifier une offre", ::showVerificationHelp), weighted().apply { leftMargin = dp(8) })
-        content.addView(firstRow, params().apply { bottomMargin = dp(8) })
-        val secondRow = horizontalRow()
-        secondRow.addView(actionButton("♡  Mes favoris", {
-            showFavoritesOnly = !showFavoritesOnly
-            showTrackedOnly = false
-            renderOpportunities()
-        }), weighted())
-        secondRow.addView(actionButton("▤  Mes candidatures", {
-            showTrackedOnly = !showTrackedOnly
-            showFavoritesOnly = false
-            renderOpportunities()
-        }), weighted().apply { leftMargin = dp(8) })
-        content.addView(secondRow, params().apply { bottomMargin = dp(18) })
-
-        val helpCard = card()
-        helpCard.addView(text("BESOIN D'ÊTRE GUIDÉ ?", 13f, GREEN, true))
-        helpCard.addView(text("Répondez à quelques questions simples. KAMOU VISION vous aide à trouver les offres qui correspondent à votre métier.", 14f, INK).apply {
-            setPadding(0, dp(7), 0, dp(12))
-        })
-        helpCard.addView(actionButton("Commencer la recherche guidée", ::showGuidedSearch, true))
-        content.addView(helpCard)
-
-        val learningCard = card()
-        learningCard.addView(text("APPRENDRE À MIGRER LÉGALEMENT", 13f, GREEN, true))
-        learningCard.addView(text("Comprenez les voies légales, préparez votre projet et apprenez à reconnaître les arnaques avant de prendre une décision importante.", 14f, INK).apply {
-            setPadding(0, dp(8), 0, dp(12))
-        })
-        learningCard.addView(actionButton("Ouvrir le centre d'information", ::showLearningCenter, true))
-        learningCard.addView(actionButton("Tester mes connaissances", ::showMigrationQuiz))
-        content.addView(learningCard)
-
-        val assistantCard = card()
-        assistantCard.addView(text("PRÉPARER MON PROJET DE DÉPART", 13f, GREEN, true))
-        assistantCard.addView(text("Un parcours simple pour préciser votre destination, votre objectif et les premières vérifications à effectuer.", 14f, INK).apply {
-            setPadding(0, dp(8), 0, dp(12))
-        })
-        assistantCard.addView(actionButton("Lancer mon assistant de préparation", ::showDepartureAssistant, true))
-        content.addView(assistantCard)
-
-        val portalCard = card()
-        portalCard.addView(text("CANDIDATER DEPUIS L'ÉTRANGER", 13f, GREEN, true))
-        portalCard.addView(text("Portugal : le portail public IEFP propose des offres destinées aux candidats hors UE qui ne résident pas au Portugal. La sélection et le contrat restent nécessaires pour demander un visa.", 14f, INK).apply {
-            setPadding(0, dp(8), 0, dp(12))
-        })
-        portalCard.addView(actionButton("Voir les offres officielles du Portugal", ::openOfficialPortugalPortal))
-        content.addView(portalCard)
-
-        val visaCard = card()
-        visaCard.addView(text("VISAS ET DÉMARCHES PAR PAYS", 13f, GREEN, true))
-        visaCard.addView(text("Comprenez les étapes officielles pour travailler légalement en Europe : autorisation de travail, visa, documents et démarches après l'arrivée.", 14f, INK).apply {
-            setPadding(0, dp(8), 0, dp(12))
-        })
-        visaCard.addView(actionButton("Consulter les guides de visa", ::showVisaGuides, true))
-        content.addView(visaCard)
-
-        val heading = horizontalRow()
-        heading.addView(text("OPPORTUNITÉS D'EMPLOI", 16f, NAVY, true), LinearLayout.LayoutParams(0, -2, 1f))
-        heading.addView(actionButton("Actualiser", ::refresh), params(dp(112), dp(48)))
+        val heading = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(text("OPPORTUNITÉS D'EMPLOI", 15f, 0xFFFFFFFF.toInt(), true),
+                LinearLayout.LayoutParams(0, -2, 1f))
+            addView(actionButton("Actualiser", ::refresh, false), params(dp(112), dp(44)))
+        }
         content.addView(heading, params().apply { topMargin = dp(6); bottomMargin = dp(10) })
 
-        val searchRow = horizontalRow()
+        val searchRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         searchField = EditText(this).apply {
             hint = "Métier, pays ou entreprise"
-            textSize = 16f
+            textSize = 15f
             setSingleLine(true)
-            setPadding(dp(14), dp(10), dp(14), dp(10))
+            setPadding(dp(13), dp(9), dp(13), dp(9))
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF9BAAC0.toInt())
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(SURFACE); cornerRadius = dp(12).toFloat()
-                setStroke(dp(1), BORDER)
+                setColor(tileBlue); cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), 0xFF2A3C59.toInt())
             }
             contentDescription = "Rechercher un métier, un pays ou une entreprise"
             addTextChangedListener(object : android.text.TextWatcher {
@@ -215,48 +271,82 @@ class MainActivity : Activity() {
                 override fun afterTextChanged(s: android.text.Editable?) {}
             })
         }
-        searchRow.addView(searchField, LinearLayout.LayoutParams(0, dp(54), 1f))
-        searchRow.addView(actionButton("🎙", ::startVoiceSearch).apply {
-            contentDescription = "Rechercher en parlant"
-        }, params(dp(58), dp(54)).apply { leftMargin = dp(8) })
+        searchRow.addView(searchField, LinearLayout.LayoutParams(0, dp(52), 1f))
+        searchRow.addView(actionButton("🎙", ::startVoiceSearch, false), params(dp(56), dp(52)).apply { leftMargin = dp(8) })
         content.addView(searchRow, params().apply { bottomMargin = dp(12) })
 
         results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(results)
-        content.addView(text("Les annonces affichées doivent être vérifiées. Une offre ne garantit ni embauche ni visa. Ne payez jamais pour obtenir un emploi.", 12f, MUTED).apply {
-            setPadding(0, dp(14), 0, dp(18))
+        content.addView(text("Les annonces doivent être vérifiées. Une offre ne garantit ni embauche ni visa. Ne payez jamais pour obtenir un emploi.", 11f, 0xFF9BAAC0.toInt()).apply {
+            setPadding(0, dp(12), 0, dp(18))
         })
 
         scroll.addView(content)
         root.addView(buildTopBar(), params())
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(buildBottomBar(), params())
         setContentView(root)
+    }
+
+    private fun buildBottomBar(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER
+        setPadding(dp(4), dp(5), dp(4), dp(5))
+        setBackgroundColor(0xFF123F78.toInt())
+        fun navItem(label: String, icon: String, action: () -> Unit) {
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(2), dp(4), dp(2), dp(4))
+                addView(text(icon, 18f, if (label == "Accueil") 0xFFFFD21F.toInt() else 0xFFFFFFFF.toInt(), true).apply { gravity = Gravity.CENTER })
+                addView(text(label, 9f, 0xFFFFFFFF.toInt(), label == "Accueil").apply { gravity = Gravity.CENTER })
+                setOnClickListener { action() }
+            }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        }
+        navItem("Accueil", "⌂") { showFavoritesOnly = false; showTrackedOnly = false; refresh() }
+        navItem("Offres", "▦") { showFavoritesOnly = false; showTrackedOnly = false; showGuidedSearch() }
+        navItem("Favoris", "♡") { showFavoritesOnly = true; showTrackedOnly = false; renderOpportunities() }
+        navItem("Suivi", "▤") { showTrackedOnly = true; showFavoritesOnly = false; renderOpportunities() }
+        navItem("Profil", "●") { showProfileEditor() }
     }
 
     private fun buildTopBar(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(18), dp(10), dp(14), dp(10))
-        setBackgroundColor(NAVY)
-        val brand = LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(text("KAMOU VISION", 19f, 0xFFFFFFFF.toInt(), true))
-            addView(text("EMPLOI • MOBILITÉ • AVENIR", 10f, 0xFFD5AD62.toInt(), true))
-        }
-        addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        setPadding(dp(12), dp(7), dp(10), dp(7))
+        setBackgroundColor(0xFFFFD21F.toInt())
         val menuButton = Button(this@MainActivity).apply {
             text = "☰"
-            textSize = 25f
+            textSize = 23f
             isAllCaps = false
             contentDescription = "Ouvrir le menu principal"
-            setTextColor(0xFFFFFFFF.toInt())
-            backgroundTintList = android.content.res.ColorStateList.valueOf(NAVY)
-            minWidth = dp(52)
-            minHeight = dp(50)
+            setTextColor(0xFF101722.toInt())
+            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFFFD21F.toInt())
+            minWidth = dp(46)
+            minHeight = dp(48)
             setOnClickListener { showMainMenu(this) }
         }
         addView(menuButton)
+        val brand = LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text("KAMOU VISION", 18f, 0xFF101722.toInt(), true))
+            addView(text("EMPLOI • MOBILITÉ • AVENIR", 9f, 0xFF263348.toInt(), true))
+        }
+        addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        val alert = Button(this@MainActivity).apply {
+            text = "♧"
+            textSize = 20f
+            isAllCaps = false
+            contentDescription = "Notifications et informations"
+            setTextColor(0xFF101722.toInt())
+            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFFFD21F.toInt())
+            minWidth = dp(44)
+            minHeight = dp(48)
+            setOnClickListener { showLearningCenter() }
+        }
+        addView(alert)
     }
+
 
     private fun showMainMenu(anchor: View) {
         val menu = PopupMenu(this, anchor)
