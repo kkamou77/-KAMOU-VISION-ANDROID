@@ -186,7 +186,7 @@ class MainActivity : Activity() {
         searchField = EditText(this).apply {
             hint = "Métier, pays ou entreprise"
             textSize = 16f
-            singleLine = true
+            setSingleLine(true)
             setPadding(dp(14), dp(10), dp(14), dp(10))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(0xFFFFFFFF.toInt()); cornerRadius = dp(12).toFloat()
