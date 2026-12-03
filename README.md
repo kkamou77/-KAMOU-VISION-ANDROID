@@ -19,7 +19,7 @@ Rechercher des offres d'emploi et évaluer séparément les preuves relatives au
 
 ## État du projet
 
-Version courante : **0.37.0**. Le noyau métier, le suivi local des candidatures, le tableau de bord HTML statique, l’API filtrable, le client Android natif, le connecteur RSS/Atom contrôlé et un registre documentaire européen de 10 sources sont présents. Aucun flux de collecte n’est activé en production; la base de données partagée, le serveur permanent, les notifications push et la compilation de l’APK restent à finaliser.
+Version du noyau Python : **0.37.0** ; application Android : **0.38.0**. Le noyau métier, le suivi local des candidatures, le tableau de bord HTML statique, l’API JSON statique gratuite, le client Android natif, le connecteur RSS/Atom contrôlé et un registre documentaire européen de 14 sources sont présents. La base SQLite est persistée dans le dépôt et l’API est publiée via GitHub Actions. Aucun flux n’est encore homologué comme source d’offres réellement collectées; le serveur permanent et les notifications push ne sont pas déployés. L’APK actuellement construit est un APK debug, pas un APK release signé pour distribution publique.
 
 ## Collecte exploitable et anti-doublons (amélioration du socle 0.34.0)
 
@@ -433,7 +433,7 @@ Un premier client Android natif est disponible dans `android/`. Il se connecte �
 
 **Ce socle n'est pas encore un service de recherche opérationnel 24h/24.** L'API doit être hébergée avec stockage persistant, le registre des sources doit être alimenté et chaque flux doit être audité/activé. Le catalogue de sources par défaut reste vide. WorkManager est soumis aux décisions d'Android; les notifications instantanées nécessitent un backend en ligne et un service push qui ne sont pas encore configurés.
 
-Depuis la version 0.36.0, l’API accepte les filtres facultatifs `status` et `q` (recherche littérale dans le titre et le résumé). Les cartes Android affichent le résumé et permettent d’ouvrir le lien HTTPS/HTTP de l’annonce. La version 0.37.0 ajoute un premier registre documentaire européen : EURES, annuaire des services publics de l’emploi, EU Immigration Portal et règles européennes sur le travail saisonnier hors UE. Ces sources sont documentées mais non connectées automatiquement; EURES interdit l’extraction automatisée non autorisée et réserve l’accès API aux organisations partenaires reconnues.
+Depuis la version 0.36.0, l’API accepte les filtres facultatifs `status` et `q` (recherche littérale dans le titre et le résumé). Les cartes Android affichent le résumé et permettent d’ouvrir le lien HTTPS de l’annonce. Le registre documentaire comprend les sources institutionnelles italiennes et les huit flux RSS du SEPE espagnol publiés sur sa page officielle. Ces flux espagnols sont enregistrés mais restent désactivés jusqu’à validation réseau et inspection des annonces. Le flux RSS du ministère italien répond techniquement, mais ses éléments sont des actualités institutionnelles et non des offres d’emploi; il reste donc désactivé. EURES interdit l’extraction automatisée non autorisée et réserve l’accès API aux organisations partenaires reconnues.
 
 Le workflow `.github/workflows/android-apk.yml` compile un APK debug et le publie comme artefact GitHub Actions. Le workflow Android compile un APK debug téléchargeable depuis les artefacts GitHub Actions. Cet APK debug sert aux essais et n'est pas une version release signée pour publication sur un store.
 
