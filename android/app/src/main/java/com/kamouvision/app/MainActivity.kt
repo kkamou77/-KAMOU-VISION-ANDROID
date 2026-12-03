@@ -22,11 +22,11 @@ import java.util.concurrent.TimeUnit
 class MainActivity : Activity() {
     companion object {
         const val DEFAULT_API_BASE = "https://raw.githubusercontent.com/kkamou77/-KAMOU-VISION-ANDROID/main/docs"
-        private const val NAVY = 0xFF12313A.toInt()
-        private const val GOLD = 0xFFD5AD62.toInt()
-        private const val INK = 0xFF172B32.toInt()
-        private const val MUTED = 0xFF5D6C70.toInt()
-        private const val BG = 0xFFF4F7F6.toInt()
+        private const val NAVY = 0xFF082C49.toInt()
+        private const val GOLD = 0xFFE5B54B.toInt()
+        private const val INK = 0xFF182A3A.toInt()
+        private const val MUTED = 0xFF687789.toInt()
+        private const val BG = 0xFFF4F7FB.toInt()
         private const val GREEN = 0xFF176B55.toInt()
         private const val VOICE_REQUEST = 710
     }
