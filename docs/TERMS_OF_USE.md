@@ -34,7 +34,7 @@ Ne jamais payer un recruteur pour obtenir un emploi ou un visa sans base légale
 
 ## 4. Fonctionnement de l'application
 
-KAMOU VISION ne soumet pas de candidature, n'envoie pas de CV et ne contacte pas les employeurs. Les favoris sont conservés localement sur le téléphone. Les liens externes s'ouvrent dans le navigateur ou l'application choisie par l'utilisateur.
+KAMOU VISION ne soumet pas de candidature, n'envoie pas de CV et ne contacte pas les employeurs. Le profil professionnel, les favoris, les statuts de suivi et les préférences sont conservés localement sur le téléphone. Le catalogue public est consulté en HTTPS en lecture seule; le profil n'est pas transmis à l'API. La recherche vocale peut recourir au service de reconnaissance configuré sur Android. Les liens externes s'ouvrent dans le navigateur ou l'application choisie par l'utilisateur. Un outil de confidentialité permet d'effacer les données locales de l'application.
 
 ## 5. Disponibilité et exactitude
 
