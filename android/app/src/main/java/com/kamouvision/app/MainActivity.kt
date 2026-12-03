@@ -120,7 +120,9 @@ class MainActivity : Activity() {
         val welcome = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(2), dp(2), dp(2), dp(14))
-            addView(text("BONJOUR, BAKARY", 12f, yellow, true))
+            val savedName = prefs.getString("profile_full_name", "").orEmpty().trim().split(Regex("\\s+")).firstOrNull().orEmpty()
+            val greeting = if (savedName.isBlank()) "BIENVENUE SUR KAMOU VISION" else "BONJOUR, ${savedName.uppercase(Locale.ROOT)}"
+            addView(text(greeting, 12f, yellow, true))
             addView(text("Votre avenir professionnel se prépare ici.", 19f, 0xFFFFFFFF.toInt(), true).apply {
                 setPadding(0, dp(5), 0, 0)
             })
@@ -941,7 +943,7 @@ class MainActivity : Activity() {
     }
 
     private fun showPrivacyControls() {
-        val message = "PROTECTION DES DONNÉES\n\nVotre profil, vos favoris, le suivi des candidatures et vos préférences sont conservés localement dans les données privées de l'application sur ce téléphone. Ils ne sont pas envoyés avec les demandes de consultation du catalogue public.\\n\\nLa synchronisation automatique consulte le catalogue public en HTTPS. Les notifications sont créées sur le téléphone. La recherche vocale peut utiliser le service de reconnaissance vocale configuré sur Android, soumis à ses propres règles.\\n\\nEFFACER LES DONNÉES LOCALES\\nCette action supprime le profil, les favoris, les statuts de candidature, les préférences et l'adresse de serveur personnalisée enregistrés par KAMOU VISION. La synchronisation en arrière-plan sera annulée puis réinitialisée au redémarrage de l'application. Elle ne supprime pas les données déjà transmises à des sites tiers, ni l'historique du navigateur."
+        val message = "PROTECTION DES DONNÉES\n\nVotre profil, vos favoris, le suivi des candidatures et vos préférences sont conservés localement dans les données privées de l'application sur ce téléphone. Ils ne sont pas envoyés avec les demandes de consultation du catalogue public.\n\nLa synchronisation automatique consulte le catalogue public en HTTPS. Les notifications sont créées sur le téléphone. La recherche vocale peut utiliser le service de reconnaissance vocale configuré sur Android, soumis à ses propres règles.\\n\\nEFFACER LES DONNÉES LOCALES\\nCette action supprime le profil, les favoris, les statuts de candidature, les préférences et l'adresse de serveur personnalisée enregistrés par KAMOU VISION. La synchronisation en arrière-plan sera annulée puis réinitialisée au redémarrage de l'application. Elle ne supprime pas les données déjà transmises à des sites tiers, ni l'historique du navigateur."
         AlertDialog.Builder(this)
             .setTitle("Confidentialité et données")
             .setMessage(message)
@@ -1061,7 +1063,7 @@ class MainActivity : Activity() {
                 (!showTrackedOnly || applicationStatuses.containsKey(row.id)) &&
                 (selectedCountryFilter.isBlank() || selectedCountryFilter.split("|").any { country -> row.country.contains(country, ignoreCase = true) }) &&
                 (selectedJobTerms.isEmpty() || selectedJobTerms.any { term ->
-                    listOf(row.title, row.summary, row.employer).any { value -> value.contains(term, ignoreCase = true) }
+                    listOf(row.title, row.summary, row.employer, row.location, row.country).any { value -> value.contains(term, ignoreCase = true) }
                 }) &&
                 (query.isBlank() || listOf(row.title, row.employer, row.country, row.location, row.summary).any { it.lowercase(Locale.ROOT).contains(query) })
         }
