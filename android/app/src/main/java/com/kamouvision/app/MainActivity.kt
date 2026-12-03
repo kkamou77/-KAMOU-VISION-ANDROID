@@ -25,11 +25,15 @@ class MainActivity : Activity() {
     private var opportunities: List<Opportunity> = emptyList()
     private var favoriteIds: Set<String> = emptySet()
     private var showFavoritesOnly = false
+    private var showTrackedOnly = false
+    private var applicationStatuses: MutableMap<String, String> = mutableMapOf()
     private val prefs by lazy { getSharedPreferences("kamou", Context.MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         favoriteIds = prefs.getStringSet("favorite_ids", emptySet())?.toSet() ?: emptySet()
+        val savedStatuses = org.json.JSONObject(prefs.getString("application_statuses", "{}") ?: "{}")
+        savedStatuses.keys().forEach { key -> applicationStatuses[key] = savedStatuses.optString(key) }
         requestNotificationPermission()
         scheduleSync()
         buildUi()
@@ -50,6 +54,11 @@ class MainActivity : Activity() {
         actions.addView(button("Favoris", {
             showFavoritesOnly = !showFavoritesOnly
             status.text = if (showFavoritesOnly) "Affichage des opportunités enregistrées" else "Affichage de toutes les opportunités"
+            renderOpportunities()
+        }), LinearLayout.LayoutParams(0, -2, 1f))
+        actions.addView(button("Suivi", {
+            showTrackedOnly = !showTrackedOnly
+            status.text = if (showTrackedOnly) "Affichage des candidatures suivies" else "Affichage de toutes les opportunités"
             renderOpportunities()
         }), LinearLayout.LayoutParams(0, -2, 1f))
         content.addView(actions)
@@ -137,10 +146,12 @@ class MainActivity : Activity() {
         val query = if (::searchField.isInitialized) searchField.text.toString().trim().lowercase() else ""
         val visible = opportunities.filter { row ->
             (!showFavoritesOnly || favoriteIds.contains(row.id)) &&
+                (!showTrackedOnly || applicationStatuses.containsKey(row.id)) &&
                 (query.isBlank() || listOf(row.title, row.employer, row.country, row.location, row.summary).any { value -> value.lowercase().contains(query) })
         }
         if (visible.isEmpty()) {
             results.addView(TextView(this).apply { text = when {
+                showTrackedOnly && applicationStatuses.isEmpty() -> "Aucune candidature suivie pour le moment."
                 showFavoritesOnly && opportunities.isNotEmpty() -> "Aucun favori enregistré pour le moment."
                 opportunities.isEmpty() -> "Aucune opportunité publiée pour le moment. Les annonces apparaîtront après validation des sources."
                 else -> "Aucun résultat pour cette recherche."
@@ -162,6 +173,9 @@ class MainActivity : Activity() {
                         card.addView(button(
                             if (favoriteIds.contains(row.id)) "Retirer des favoris" else "Ajouter aux favoris"
                         ) { toggleFavorite(row.id) })
+                        card.addView(button(
+                            "Suivi : ${applicationStatuses[row.id] ?: "Non commencé"}"
+                        ) { chooseApplicationStatus(row.id) })
                         if (row.url.startsWith("https://")) {
                             card.setOnClickListener { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(row.url))) } catch (_: Exception) { Toast.makeText(this, "Impossible d'ouvrir ce lien", Toast.LENGTH_SHORT).show() } }
                         }
@@ -176,6 +190,25 @@ class MainActivity : Activity() {
         } catch (_: Exception) {
             Toast.makeText(this, "Impossible d'ouvrir le portail IEFP", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun chooseApplicationStatus(id: String) {
+        val choices = arrayOf("Non commencé", "À étudier", "Candidature envoyée", "Entretien", "Offre reçue", "Refusée", "Abandonnée")
+        val current = applicationStatuses[id]
+        val selected = (choices.indexOf(current)).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("Suivi de candidature")
+            .setSingleChoiceItems(choices, selected) { dialog, which ->
+                if (which == 0) applicationStatuses.remove(id)
+                else applicationStatuses[id] = choices[which]
+                val saved = org.json.JSONObject()
+                applicationStatuses.forEach { (key, value) -> saved.put(key, value) }
+                prefs.edit().putString("application_statuses", saved.toString()).apply()
+                dialog.dismiss()
+                renderOpportunities()
+            }
+            .setNegativeButton("Fermer", null)
+            .show()
     }
 
     private fun toggleFavorite(id: String) {
