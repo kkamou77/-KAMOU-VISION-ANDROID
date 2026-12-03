@@ -243,7 +243,7 @@ class MainActivity : Activity() {
         labels.forEachIndexed { index, label -> menu.menu.add(0, index, index, label) }
         menu.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                0 -> { showFavoritesOnly = false; showTrackedOnly = false; searchField.setText(""); content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) } }
+                0 -> { showFavoritesOnly = false; showTrackedOnly = false; selectedJobTerms = emptyList(); selectedCountryFilter = ""; searchField.setText(""); content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) } }
                 1 -> showGuidedSearch()
                 2 -> { showFavoritesOnly = true; showTrackedOnly = false; renderOpportunities() }
                 3 -> { showTrackedOnly = true; showFavoritesOnly = false; renderOpportunities() }
@@ -367,12 +367,12 @@ class MainActivity : Activity() {
     }
 
     private fun showGuidedSearch() {
-        val jobs = arrayOf("Bâtiment / maçonnerie", "Agriculture / élevage", "Usine / production", "Hôtellerie / restauration", "Nettoyage", "Transport / logistique", "Tous les métiers")
+        val jobs = arrayOf("Bâtiment / maçonnerie", "Agriculture / élevage", "Usine / production", "Hôtellerie / restauration", "Nettoyage", "Transport / logistique", "Pêche / travail manuel", "Services / manutention", "Formation / apprentissage", "Tous les métiers")
         AlertDialog.Builder(this)
             .setTitle("1 sur 2 — Quel travail cherchez-vous ?")
             .setItems(jobs) { _, which ->
                 val job = jobs[which]
-                val countries = arrayOf("Tous les pays", "Italie", "Portugal", "France", "Allemagne", "Irlande", "Espagne", "Luxembourg")
+                val countries = arrayOf("Tous les pays", "Italie", "Portugal", "France", "Allemagne", "Irlande", "Espagne", "Luxembourg", "Belgique", "Pays-Bas", "Autriche", "Suisse", "Suède", "Norvège", "Danemark", "Finlande", "Pologne", "Croatie", "Malte", "Chypre")
                 AlertDialog.Builder(this)
                     .setTitle("2 sur 2 — Dans quel pays ?")
                     .setItems(countries) { _, countryIndex ->
@@ -384,6 +384,9 @@ class MainActivity : Activity() {
                             3 -> listOf("hôtel", "restaurant", "cuisine", "serveur", "hôtellerie")
                             4 -> listOf("nettoyage", "agent", "propreté", "entretien")
                             5 -> listOf("transport", "logistique", "chauffeur", "entrepôt", "magasinier")
+                            6 -> listOf("pêche", "marin", "poisson", "aquaculture", "manutention")
+                            7 -> listOf("service", "manutention", "emballage", "conditionnement", "préparateur", "agent")
+                            8 -> listOf("formation", "apprentissage", "alternance", "stage", "apprenti")
                             else -> emptyList()
                         }
                         selectedCountryFilter = if (country.startsWith("Tous")) "" else country
@@ -511,7 +514,18 @@ class MainActivity : Activity() {
                 opportunities.isEmpty() -> "Aucune offre disponible pour le moment. Réessayez plus tard."
                 else -> "Aucune offre ne correspond à votre recherche. Essayez un autre métier ou pays."
             }
-            results.addView(card().apply { addView(text(message, 15f, MUTED)) })
+            results.addView(card().apply {
+                addView(text(message, 15f, MUTED))
+                val hasFilters = showTrackedOnly || showFavoritesOnly || selectedCountryFilter.isNotBlank() || selectedJobTerms.isNotEmpty() || query.isNotBlank()
+                if (hasFilters) addView(actionButton("Effacer les filtres et voir toutes les offres", {
+                    showTrackedOnly = false
+                    showFavoritesOnly = false
+                    selectedCountryFilter = ""
+                    selectedJobTerms = emptyList()
+                    searchField.setText("")
+                    renderOpportunities()
+                }, true).apply { layoutParams = params().apply { topMargin = dp(12) } })
+            })
             return
         }
         visible.forEach { row ->
