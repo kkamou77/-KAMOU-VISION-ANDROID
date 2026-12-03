@@ -32,8 +32,12 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         favoriteIds = prefs.getStringSet("favorite_ids", emptySet())?.toSet() ?: emptySet()
-        val savedStatuses = org.json.JSONObject(prefs.getString("application_statuses", "{}") ?: "{}")
-        savedStatuses.keys().forEach { key -> applicationStatuses[key] = savedStatuses.optString(key) }
+        try {
+            val savedStatuses = org.json.JSONObject(prefs.getString("application_statuses", "{}") ?: "{}")
+            savedStatuses.keys().forEach { key -> applicationStatuses[key] = savedStatuses.optString(key) }
+        } catch (_: Exception) {
+            applicationStatuses.clear()
+        }
         requestNotificationPermission()
         scheduleSync()
         buildUi()
