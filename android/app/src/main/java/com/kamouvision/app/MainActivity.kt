@@ -169,6 +169,14 @@ class MainActivity : Activity() {
         learningCard.addView(actionButton("Tester mes connaissances", ::showMigrationQuiz))
         content.addView(learningCard)
 
+        val assistantCard = card()
+        assistantCard.addView(text("PRÉPARER MON PROJET DE DÉPART", 13f, GREEN, true))
+        assistantCard.addView(text("Un parcours simple pour préciser votre destination, votre objectif et les premières vérifications à effectuer.", 14f, INK).apply {
+            setPadding(0, dp(8), 0, dp(12))
+        })
+        assistantCard.addView(actionButton("Lancer mon assistant de préparation", ::showDepartureAssistant, true))
+        content.addView(assistantCard)
+
         val portalCard = card()
         portalCard.addView(text("CANDIDATER DEPUIS L'ÉTRANGER", 13f, GREEN, true))
         portalCard.addView(text("Portugal : le portail public IEFP propose des offres destinées aux candidats hors UE qui ne résident pas au Portugal. La sélection et le contrat restent nécessaires pour demander un visa.", 14f, INK).apply {
@@ -256,7 +264,7 @@ class MainActivity : Activity() {
             "Accueil", "Trouver un emploi", "Mes favoris", "Mes candidatures",
             "Mon profil", "Centre d'information et de prévention", "Visas et démarches par pays",
             "Vérifier une offre", "Aide", if (darkMode) "Mode clair" else "Mode sombre",
-            "Paramètres du serveur"
+            "Paramètres du serveur", "Préparer mon projet de départ"
         )
         labels.forEachIndexed { index, label -> menu.menu.add(0, index, index, label) }
         menu.setOnMenuItemClickListener { item ->
@@ -272,6 +280,7 @@ class MainActivity : Activity() {
                 8 -> showHelp()
                 9 -> { prefs.edit().putBoolean("dark_mode", !darkMode).apply(); recreate() }
                 10 -> configureServer()
+                11 -> showDepartureAssistant()
             }
             true
         }
@@ -428,6 +437,69 @@ class MainActivity : Activity() {
     }
 
 
+
+    private fun showDepartureAssistant() {
+        val destinationField = EditText(this).apply {
+            hint = "Ex. : Italie, Canada, Portugal…"
+            setSingleLine(true)
+            textSize = 16f
+            setText(prefs.getString("assistant_destination", ""))
+            contentDescription = "Pays de destination souhaité"
+        }
+        val nationality = prefs.getString("profile_nationality", "").orEmpty().ifBlank { "Non renseignée" }
+        val residence = prefs.getString("profile_country", "").orEmpty().ifBlank { "Non renseigné" }
+        val profession = prefs.getString("profile_profession", "").orEmpty().ifBlank { "Non renseigné" }
+        val experience = prefs.getString("profile_experience", "").orEmpty().ifBlank { "Non renseignée" }
+        AlertDialog.Builder(this)
+            .setTitle("Préparons votre projet — 1/2")
+            .setMessage("Votre profil actuel :\\nNationalité : $nationality\\nRésidence : $residence\\nMétier : $profession\\nExpérience : $experience ans\\n\\nIndiquez le pays qui vous intéresse. Vous pourrez modifier votre profil à tout moment.")
+            .setView(destinationField)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Continuer") { _, _ ->
+                val destination = destinationField.text.toString().trim()
+                if (destination.isBlank()) {
+                    Toast.makeText(this, "Indiquez un pays pour continuer.", Toast.LENGTH_LONG).show()
+                    showDepartureAssistant()
+                } else {
+                    prefs.edit().putString("assistant_destination", destination).apply()
+                    showDepartureObjective(destination)
+                }
+            }
+            .show()
+    }
+
+    private fun showDepartureObjective(destination: String) {
+        val objectives = arrayOf("Trouver un emploi salarié", "Travail saisonnier", "Études", "Formation ou apprentissage", "Regroupement familial (si éligible)", "Créer une activité / entreprendre", "Je ne sais pas encore")
+        AlertDialog.Builder(this)
+            .setTitle("Votre objectif — 2/2")
+            .setItems(objectives) { _, which ->
+                val objective = objectives[which]
+                val profession = prefs.getString("profile_profession", "").orEmpty().ifBlank { "À préciser dans votre profil" }
+                val experience = prefs.getString("profile_experience", "").orEmpty().ifBlank { "À préciser" }
+                val nationality = prefs.getString("profile_nationality", "").orEmpty().ifBlank { "À préciser" }
+                val residence = prefs.getString("profile_country", "").orEmpty().ifBlank { "À préciser" }
+                val common = "\\n\\nPREMIÈRES ÉTAPES\\n1. Vérifier que cette voie existe pour votre nationalité et votre résidence légale.\\n2. Consulter le portail officiel du pays et l'autorité consulaire compétente.\\n3. Vérifier les conditions exactes, les documents, les frais et les délais avant toute démarche.\\n4. Ne payer personne pour une promesse d'emploi ou de visa garanti."
+                val objectiveSteps = when (which) {
+                    0 -> "Rechercher un employeur identifiable, vérifier que le poste accepte les candidatures depuis l'étranger et confirmer qui doit demander l'autorisation de travail."
+                    1 -> "Vérifier le programme saisonnier, les périodes de recrutement, le contrat, les conditions de logement et l'autorisation requise."
+                    2 -> "Vérifier l'établissement reconnu, l'admission, les ressources exigées, l'assurance et les conditions de travail autorisées pour les étudiants."
+                    3 -> "Vérifier la reconnaissance de la formation, les conditions d'admission, le financement et le statut de séjour correspondant."
+                    4 -> "Vérifier le lien familial reconnu par la loi, les conditions de revenus ou de logement éventuelles et la procédure officielle. Cette voie n'est pas ouverte à toutes les situations."
+                    5 -> "Vérifier les règles d'immatriculation, les autorisations professionnelles, les ressources, la fiscalité et le titre de séjour permettant l'activité."
+                    else -> "Comparer les voies légales disponibles avant de choisir. Ne vous engagez pas financièrement tant que les conditions officielles ne sont pas confirmées."
+                }
+                val summary = "PROJET À EXAMINER\\nDestination : $destination\\nObjectif : $objective\\nNationalité : $nationality\\nRésidence actuelle : $residence\\nMétier déclaré : $profession\\nExpérience déclarée : $experience\\n\\nVÉRIFICATIONS PRIORITAIRES\\n$objectiveSteps$common\\n\\nIMPORTANT\\nCe parcours est une aide générale. Il ne confirme pas votre éligibilité et ne garantit ni emploi, ni visa, ni entrée dans le pays. Les règles varient selon votre situation et peuvent changer."
+                AlertDialog.Builder(this)
+                    .setTitle("Votre feuille de route")
+                    .setMessage(summary)
+                    .setPositiveButton("Voir les guides par pays") { _, _ -> showVisaGuides() }
+                    .setNeutralButton("Modifier mon profil") { _, _ -> showProfileEditor() }
+                    .setNegativeButton("Fermer", null)
+                    .show()
+            }
+            .setNegativeButton("Retour") { _, _ -> showDepartureAssistant() }
+            .show()
+    }
 
     private fun showMigrationQuiz() {
         data class Question(val title: String, val answers: List<String>, val correct: Int, val explanation: String)
