@@ -22,15 +22,17 @@ import java.util.concurrent.TimeUnit
 class MainActivity : Activity() {
     companion object {
         const val DEFAULT_API_BASE = "https://raw.githubusercontent.com/kkamou77/-KAMOU-VISION-ANDROID/main/docs"
-        private const val NAVY = 0xFF12313A.toInt()
-        private const val GOLD = 0xFFD5AD62.toInt()
-        private const val INK = 0xFF172B32.toInt()
-        private const val MUTED = 0xFF5D6C70.toInt()
-        private const val BG = 0xFFF4F7F6.toInt()
-        private const val GREEN = 0xFF176B55.toInt()
         private const val VOICE_REQUEST = 710
     }
 
+    private val darkMode: Boolean get() = prefs.getBoolean("dark_mode", false)
+    private val NAVY: Int get() = if (darkMode) 0xFF0D2028.toInt() else 0xFF12313A.toInt()
+    private val INK: Int get() = if (darkMode) 0xFFE8EFED.toInt() else 0xFF172B32.toInt()
+    private val MUTED: Int get() = if (darkMode) 0xFFB0BFBA.toInt() else 0xFF5D6C70.toInt()
+    private val BG: Int get() = if (darkMode) 0xFF101B20.toInt() else 0xFFF4F7F6.toInt()
+    private val GREEN: Int get() = if (darkMode) 0xFF7BD0AE.toInt() else 0xFF176B55.toInt()
+    private val SURFACE: Int get() = if (darkMode) 0xFF1B2A30.toInt() else 0xFFFFFFFF.toInt()
+    private val BORDER: Int get() = if (darkMode) 0xFF34464D.toInt() else 0xFFE2E9E6.toInt()
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private lateinit var status: TextView
@@ -46,6 +48,7 @@ class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("kamou", Context.MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(if (prefs.getBoolean("dark_mode", false)) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
         super.onCreate(savedInstanceState)
         favoriteIds = prefs.getStringSet("favorite_ids", emptySet())?.toSet() ?: emptySet()
         try {
@@ -76,9 +79,9 @@ class MainActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(16), dp(16), dp(16), dp(16))
         background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(0xFFFFFFFF.toInt())
+            setColor(SURFACE)
             cornerRadius = dp(18).toFloat()
-            setStroke(dp(1), 0xFFE2E9E6.toInt())
+            setStroke(dp(1), BORDER)
         }
         layoutParams = params().apply { bottomMargin = dp(12) }
     }
@@ -93,7 +96,7 @@ class MainActivity : Activity() {
             minimumHeight = dp(58)
             setPadding(dp(12), dp(10), dp(12), dp(10))
             setTextColor(if (primary) 0xFFFFFFFF.toInt() else NAVY)
-            backgroundTintList = android.content.res.ColorStateList.valueOf(if (primary) NAVY else 0xFFE6EEEA.toInt())
+            backgroundTintList = android.content.res.ColorStateList.valueOf(if (primary) NAVY else if (darkMode) 0xFF304149.toInt() else 0xFFE6EEEA.toInt())
             contentDescription = label
             setOnClickListener { action() }
         }
@@ -109,26 +112,6 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(22), dp(18), dp(18))
         }
 
-        val brand = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val mark = text("K", 25f, 0xFFFFFFFF.toInt(), true).apply {
-            gravity = Gravity.CENTER
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(NAVY); cornerRadius = dp(15).toFloat()
-            }
-            layoutParams = params(dp(52), dp(52))
-        }
-        brand.addView(mark)
-        val brandWords = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), 0, 0, 0)
-        }
-        brandWords.addView(text("KAMOU VISION", 22f, NAVY, true))
-        brandWords.addView(text("EMPLOI • MOBILITÉ • AVENIR", 11f, MUTED, true))
-        brand.addView(brandWords)
-        content.addView(brand)
         content.addView(text("Votre chemin vers un emploi légal en Europe.", 16f, INK, true).apply {
             setPadding(0, dp(20), 0, dp(12))
         })
@@ -141,10 +124,10 @@ class MainActivity : Activity() {
         profileCard.addView(actionButton("Créer / modifier mon profil", ::showProfileEditor, true))
         content.addView(profileCard)
 
-        status = text("Connexion au serveur…", 14f, 0xFF80520F.toInt(), true).apply {
+        status = text("Connexion au serveur…", 14f, if (darkMode) 0xFFFFC477.toInt() else 0xFF80520F.toInt(), true).apply {
             setPadding(dp(14), dp(13), dp(14), dp(13))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFFFFF1D9.toInt()); cornerRadius = dp(12).toFloat()
+                setColor(if (darkMode) 0xFF49391F.toInt() else 0xFFFFF1D9.toInt()); cornerRadius = dp(12).toFloat()
             }
         }
         content.addView(status, params().apply { bottomMargin = dp(16) })
@@ -197,8 +180,8 @@ class MainActivity : Activity() {
             setSingleLine(true)
             setPadding(dp(14), dp(10), dp(14), dp(10))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFFFFFFFF.toInt()); cornerRadius = dp(12).toFloat()
-                setStroke(dp(1), 0xFFD8E2DD.toInt())
+                setColor(SURFACE); cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), BORDER)
             }
             contentDescription = "Rechercher un métier, un pays ou une entreprise"
             addTextChangedListener(object : android.text.TextWatcher {
@@ -220,9 +203,59 @@ class MainActivity : Activity() {
         })
 
         scroll.addView(content)
+        root.addView(buildTopBar(), params())
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(buildBottomNavigation(), params())
         setContentView(root)
+    }
+
+    private fun buildTopBar(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(18), dp(10), dp(14), dp(10))
+        setBackgroundColor(NAVY)
+        val brand = LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text("KAMOU VISION", 19f, 0xFFFFFFFF.toInt(), true))
+            addView(text("EMPLOI • MOBILITÉ • AVENIR", 10f, 0xFFD5AD62.toInt(), true))
+        }
+        addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        val menuButton = Button(this@MainActivity).apply {
+            text = "☰"
+            textSize = 25f
+            isAllCaps = false
+            contentDescription = "Ouvrir le menu principal"
+            setTextColor(0xFFFFFFFF.toInt())
+            backgroundTintList = android.content.res.ColorStateList.valueOf(NAVY)
+            minWidth = dp(52)
+            minHeight = dp(50)
+            setOnClickListener { showMainMenu(this) }
+        }
+        addView(menuButton)
+    }
+
+    private fun showMainMenu(anchor: View) {
+        val menu = PopupMenu(this, anchor)
+        val labels = listOf(
+            "Accueil", "Trouver un emploi", "Mes favoris", "Mes candidatures",
+            "Mon profil", "Vérifier une offre", "Aide",
+            if (darkMode) "Mode clair" else "Mode sombre", "Paramètres du serveur"
+        )
+        labels.forEachIndexed { index, label -> menu.menu.add(0, index, index, label) }
+        menu.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                0 -> { showFavoritesOnly = false; showTrackedOnly = false; searchField.setText(""); content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) } }
+                1 -> showGuidedSearch()
+                2 -> { showFavoritesOnly = true; showTrackedOnly = false; renderOpportunities() }
+                3 -> { showTrackedOnly = true; showFavoritesOnly = false; renderOpportunities() }
+                4 -> showProfileEditor()
+                5 -> showVerificationHelp()
+                6 -> showHelp()
+                7 -> { prefs.edit().putBoolean("dark_mode", !darkMode).apply(); recreate() }
+                8 -> configureServer()
+            }
+            true
+        }
+        menu.show()
     }
 
     private fun horizontalRow() = LinearLayout(this).apply {
@@ -504,7 +537,7 @@ class MainActivity : Activity() {
                 setPadding(0, dp(10), 0, dp(4))
             })
             val statusText = if (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true)) "Statut : ${row.status}" else "À vérifier — ne signifie pas que l'embauche ou le visa est confirmé"
-            item.addView(text(statusText, 13f, if (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true)) GREEN else 0xFF8A570F.toInt(), true))
+            item.addView(text(statusText, 13f, if (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true)) GREEN else if (darkMode) 0xFFFFC477.toInt() else 0xFF8A570F.toInt(), true))
             if (row.lastVerifiedAt.isNotBlank()) item.addView(text(
                 "Dernier contrôle : ${row.lastVerifiedAt}" + if (row.reviewDueAt.isNotBlank()) " · À revoir : ${row.reviewDueAt}" else "",
                 12f, MUTED
