@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-03T10:26:59.923189+00:00",
+  "checked_at": "2026-12-03T10:34:06.828255+00:00",
   "note": "Diagnostic only: aucune source n'est activée automatiquement.",
   "results": [
     {
@@ -39,7 +39,7 @@
     {
       "source_id": "es_sepe_construction",
       "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
-      "feed_url": "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/Construccion.xml",
+      "feed_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
       "http_status": null,
       "content_type": null,
       "fetched": false,
@@ -51,7 +51,7 @@
     {
       "source_id": "es_sepe_agriculture",
       "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
-      "feed_url": "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/Agriculture%20_%20Jardineria%20_%20Alimentacion.xml",
+      "feed_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Agricultura_Jardineria_Alimentacion.xml",
       "http_status": null,
       "content_type": null,
       "fetched": false,
@@ -63,7 +63,7 @@
     {
       "source_id": "es_sepe_warehouses",
       "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
-      "feed_url": "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/Warehouses%20_%20Reponedores.xml",
+      "feed_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Almacenes_Reponedores.xml",
       "http_status": null,
       "content_type": null,
       "fetched": false,
@@ -75,7 +75,7 @@
     {
       "source_id": "es_sepe_industry",
       "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
-      "feed_url": "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/Factories%20_%20Industria.xml",
+      "feed_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Fabricas_Industria.xml",
       "http_status": null,
       "content_type": null,
       "fetched": false,
@@ -87,7 +87,7 @@
     {
       "source_id": "es_sepe_hospitality",
       "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
-      "feed_url": "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/Hotels%20_%20Turismo.xml",
+      "feed_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Hosteleria_Turismo.xml",
       "http_status": null,
       "content_type": null,
       "fetched": false,
@@ -99,7 +99,7 @@
     {
       "source_id": "es_sepe_cleaning_care",
       "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
-      "feed_url": "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/cleanup%20_%20CuidadoDePersonas.xml",
+      "feed_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Limpieza_CuidadoDePersonas.xml",
       "http_status": null,
       "content_type": null,
       "fetched": false,
@@ -111,7 +111,7 @@
     {
       "source_id": "es_sepe_metal_mechanics",
       "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
-      "feed_url": "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/Metal%20_%20Mecanica.xml",
+      "feed_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Metal_Mecanica.xml",
       "http_status": null,
       "content_type": null,
       "fetched": false,
@@ -123,7 +123,7 @@
     {
       "source_id": "es_sepe_transport",
       "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
-      "feed_url": "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/drivers%20_%20Transporte.xml",
+      "feed_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Conductores_Transporte.xml",
       "http_status": null,
       "content_type": null,
       "fetched": false,
