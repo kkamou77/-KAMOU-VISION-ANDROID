@@ -17,7 +17,7 @@ import androidx.work.*
 import java.util.concurrent.TimeUnit
 
 class MainActivity : Activity() {
-    companion object { const val DEFAULT_API_BASE = "https://kkamou77.github.io/-KAMOU-VISION-ANDROID" }
+    companion object { const val DEFAULT_API_BASE = "https://raw.githubusercontent.com/kkamou77/-KAMOU-VISION-ANDROID/main/docs" }
     private lateinit var root: LinearLayout
     private lateinit var status: TextView
     private lateinit var results: LinearLayout
