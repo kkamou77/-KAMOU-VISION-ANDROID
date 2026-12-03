@@ -54,7 +54,7 @@ class MainActivity : Activity() {
 
     private fun configureServer() {
         val field = EditText(this).apply { hint = "Adresse HTTPS de l’API"; setSingleLine(true); setText(prefs.getString("api_base", DEFAULT_API_BASE)) }
-        AlertDialog.Builder(this).setTitle("Adresse du serveur KAMOU").setMessage("Adresse HTTPS de l'API. Le serveur distant doit être déployé avant de recevoir les offres.")
+        AlertDialog.Builder(this).setTitle("Adresse du serveur KAMOU").setMessage("Adresse HTTPS de l’API publique gratuite KAMOU VISION. L’adresse GitHub Pages est préremplie automatiquement.")
             .setView(field).setNegativeButton("Annuler", null).setPositiveButton("Enregistrer") { _, _ ->
                 val value = field.text.toString().trim().trimEnd('/')
                 if (value.startsWith("https://")) { prefs.edit().putString("api_base", value).apply(); refresh() }
@@ -64,10 +64,10 @@ class MainActivity : Activity() {
 
     private fun refresh() {
         results.removeAllViews()
-        val base = prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE
+        val base = (prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
         if (base.isBlank()) {
-            status.text = "Configuration requise : connecte l'adresse HTTPS du serveur. Le moteur de recherche existant n'est pas encore exposé en API."
-            results.addView(TextView(this).apply { text = "Aucune offre affichée : aucune donnée réelle n'est encore connectée."; textSize = 14f; setPadding(0, 12, 0, 12) })
+            status.text = "Configuration de l’API gratuite KAMOU VISION indisponible."
+            results.addView(TextView(this).apply { text = "Aucune offre collectée pour le moment. La connexion à l’API est configurée automatiquement."; textSize = 14f; setPadding(0, 12, 0, 12) })
             return
         }
         status.text = "Connexion au serveur…"
