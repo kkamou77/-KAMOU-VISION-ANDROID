@@ -739,6 +739,15 @@ class MainActivity : Activity() {
             editors[key] = editor
             panel.addView(editor, params().apply { bottomMargin = dp(7) })
         }
+        editors["trade"]?.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val examples = portfolioExamplesForTrade(s?.toString().orEmpty())
+                editors["tasks"]?.hint = examples.first
+                editors["tools"]?.hint = examples.second
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
         val scroll = ScrollView(this).apply { addView(panel) }
         AlertDialog.Builder(this)
             .setTitle("Mon savoir-faire professionnel")
