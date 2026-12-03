@@ -112,9 +112,8 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(22), dp(18), dp(18))
         }
 
-        content.addView(text("Votre avenir, par les voies légales : emploi, études et formation dans le monde.", 16f, INK, true).apply {
-            setPadding(0, dp(20), 0, dp(12))
-        })
+        content.addView(buildHomeShowcase())
+        content.addView(buildServiceGrid())
 
         val profileCard = card()
         profileCard.addView(text("VOTRE PROFIL PROFESSIONNEL", 13f, GREEN, true))
@@ -231,6 +230,131 @@ class MainActivity : Activity() {
         root.addView(buildTopBar(), params())
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
+    }
+
+    private fun buildHomeShowcase(): LinearLayout {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xFF12313A.toInt(), 0xFF1B4B50.toInt(), 0xFF245B50.toInt())
+            ).apply { cornerRadius = dp(24).toFloat() }
+            layoutParams = params().apply { bottomMargin = dp(16) }
+        }
+
+        panel.addView(text("EMPLOI  •  MOBILITÉ  •  ÉDUCATION", 11f, 0xFFFFD477.toInt(), true))
+        panel.addView(text("Il existe d'autres chemins.", 27f, 0xFFFFFFFF.toInt(), true).apply {
+            setPadding(0, dp(9), 0, dp(5))
+        })
+        panel.addView(text(
+            "Travail, agriculture, formation et voyage légal : découvrez des étapes concrètes pour construire votre avenir.",
+            14f, 0xFFE5EFEC.toInt()
+        ).apply { setPadding(0, 0, 0, dp(12)) })
+
+        panel.addView(text("🏖️     🏙️     🏗️     🌾     🎓     ✈️", 27f, 0xFFFFFFFF.toInt()).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(5), 0, dp(10))
+            contentDescription = "Plage, destinations, construction, agriculture, études et voyage"
+        })
+
+        val explore = Button(this).apply {
+            text = "Découvrir les voies légales"
+            textSize = 15f
+            isAllCaps = false
+            typeface = Typeface.DEFAULT_BOLD
+            minHeight = dp(52)
+            setTextColor(0xFF12313A.toInt())
+            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFFFD477.toInt())
+            contentDescription = "Découvrir les informations sur les voies légales"
+            setOnClickListener { showLearningCenter() }
+        }
+        panel.addView(explore, params().apply { topMargin = dp(4) })
+        panel.addView(text("La mer ne doit plus être le seul espoir.", 14f, 0xFFFFD477.toInt(), true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(12), 0, 0)
+        })
+        animateEntrance(panel, 0L)
+        return panel
+    }
+
+    private fun buildServiceGrid(): LinearLayout {
+        val section = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = params().apply { bottomMargin = dp(12) }
+        }
+        section.addView(text("EXPLOREZ KAMOU VISION", 13f, MUTED, true).apply {
+            setPadding(dp(2), 0, 0, dp(9))
+        })
+
+        val rowOne = horizontalRow()
+        val employment = featureTile("💼", "Emploi & métiers", "Offres et secteurs", ::showGuidedSearch)
+        val agriculture = featureTile("🌱", "Agriculture", "Champs, fermes, serres", ::showGuidedSearch)
+        rowOne.addView(employment, tileParams())
+        rowOne.addView(agriculture, tileParams().apply { leftMargin = dp(9) })
+        section.addView(rowOne, params().apply { bottomMargin = dp(9) })
+
+        val rowTwo = horizontalRow()
+        val education = featureTile("🎓", "Études & formation", "Apprendre un métier", ::showLearningCenter)
+        val travel = featureTile("🌍", "Voyage & visas", "Comprendre les démarches", ::showVisaGuides)
+        rowTwo.addView(education, tileParams())
+        rowTwo.addView(travel, tileParams().apply { leftMargin = dp(9) })
+        section.addView(rowTwo, params().apply { bottomMargin = dp(9) })
+
+        val rowThree = horizontalRow()
+        val safety = featureTile("🛡️", "Offres vérifiées", "Repérer les arnaques", ::showVerificationHelp)
+        val pathway = featureTile("🧭", "Mon parcours", "Être guidé étape par étape", ::showDepartureAssistant)
+        rowThree.addView(safety, tileParams())
+        rowThree.addView(pathway, tileParams().apply { leftMargin = dp(9) })
+        section.addView(rowThree)
+
+        listOf(employment, agriculture, education, travel, safety, pathway).forEachIndexed { index, view ->
+            animateEntrance(view, 70L + index * 55L)
+        }
+        return section
+    }
+
+    private fun tileParams() = LinearLayout.LayoutParams(0, dp(116), 1f)
+
+    private fun featureTile(
+        symbol: String,
+        title: String,
+        subtitle: String,
+        action: () -> Unit
+    ): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(12), dp(11), dp(10), dp(11))
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(SURFACE)
+            cornerRadius = dp(17).toFloat()
+            setStroke(dp(1), BORDER)
+        }
+        isClickable = true
+        isFocusable = true
+        contentDescription = "$title. $subtitle"
+        setOnClickListener { action() }
+        addView(text(symbol, 27f, INK).apply {
+            setPadding(0, 0, 0, dp(4))
+            contentDescription = null
+        })
+        addView(text(title, 14f, INK, true))
+        addView(text(subtitle, 11f, MUTED).apply {
+            setPadding(0, dp(3), 0, 0)
+        })
+    }
+
+    private fun animateEntrance(view: View, delayMs: Long) {
+        view.alpha = 0f
+        view.translationY = dp(12).toFloat()
+        view.post {
+            view.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay(delayMs)
+                .setDuration(380L)
+                .start()
+        }
     }
 
     private fun buildTopBar(): LinearLayout = LinearLayout(this).apply {
