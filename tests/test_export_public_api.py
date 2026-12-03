@@ -16,9 +16,11 @@ def test_iefp_curated_offers_are_included_and_not_marked_confirmed():
         REPO_ROOT / "data/curated_opportunities.json",
         today=date(2026, 12, 3),
     )
-    assert len(offers) == 3
+    assert len(offers) == 7
     assert {offer["id"] for offer in offers} == {
-        "pt-iefp-1329538", "pt-iefp-1329017", "pt-iefp-1329635"
+        "pt-iefp-1329538", "pt-iefp-1329017", "pt-iefp-1329635",
+        "pt-iefp-1330120", "pt-iefp-1330915", "pt-iefp-1331419",
+        "pt-iefp-1330445"
     }
     assert all(offer["status"] == "A_VERIFIER" for offer in offers)
     assert all(offer["source_id"] == "pt_iefp_nonresident" for offer in offers)
@@ -72,7 +74,7 @@ def test_public_export_merges_curated_offers(tmp_path: Path):
         REPO_ROOT / "data/curated_opportunities.json",
         today=date(2026, 12, 3),
     )
-    assert len(items) == 3
+    assert len(items) == 7
     assert items[0]["country"] == "Portugal"
     assert items[0]["last_verified_at"] == "2026-12-03"
     assert items[0]["review_due_at"] == "2026-12-04"
