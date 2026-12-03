@@ -23,10 +23,13 @@ class MainActivity : Activity() {
     private lateinit var results: LinearLayout
     private lateinit var searchField: EditText
     private var opportunities: List<Opportunity> = emptyList()
+    private var favoriteIds: Set<String> = emptySet()
+    private var showFavoritesOnly = false
     private val prefs by lazy { getSharedPreferences("kamou", Context.MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        favoriteIds = prefs.getStringSet("favorite_ids", emptySet())?.toSet() ?: emptySet()
         requestNotificationPermission()
         scheduleSync()
         buildUi()
@@ -44,6 +47,11 @@ class MainActivity : Activity() {
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, 14, 0, 14) }
         actions.addView(button("Actualiser", ::refresh), LinearLayout.LayoutParams(0, -2, 1f))
         actions.addView(button("Serveur", ::configureServer), LinearLayout.LayoutParams(0, -2, 1f))
+        actions.addView(button("Favoris", {
+            showFavoritesOnly = !showFavoritesOnly
+            status.text = if (showFavoritesOnly) "Affichage des opportunités enregistrées" else "Affichage de toutes les opportunités"
+            renderOpportunities()
+        }), LinearLayout.LayoutParams(0, -2, 1f))
         content.addView(actions)
         content.addView(TextView(this).apply { text = "OPPORTUNITÉS DÉTECTÉES"; textSize = 13f; typeface = Typeface.DEFAULT_BOLD; setTextColor(0xFF0B3328.toInt()); setPadding(0, 8, 0, 12) })
         results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -108,9 +116,16 @@ class MainActivity : Activity() {
     private fun renderOpportunities() {
         results.removeAllViews()
         val query = if (::searchField.isInitialized) searchField.text.toString().trim().lowercase() else ""
-        val visible = opportunities.filter { query.isBlank() || listOf(it.title, it.employer, it.country, it.summary).any { value -> value.lowercase().contains(query) } }
+        val visible = opportunities.filter { row ->
+            (!showFavoritesOnly || favoriteIds.contains(row.id)) &&
+                (query.isBlank() || listOf(row.title, row.employer, row.country, row.summary).any { value -> value.lowercase().contains(query) })
+        }
         if (visible.isEmpty()) {
-            results.addView(TextView(this).apply { text = if (opportunities.isEmpty()) "Aucune opportunité publiée pour le moment. Les annonces apparaîtront après validation des sources." else "Aucun résultat pour cette recherche."; textSize = 14f; setTextColor(0xFF52645D.toInt()); setPadding(0, 12, 0, 12) })
+            results.addView(TextView(this).apply { text = when {
+                showFavoritesOnly && opportunities.isNotEmpty() -> "Aucun favori enregistré pour le moment."
+                opportunities.isEmpty() -> "Aucune opportunité publiée pour le moment. Les annonces apparaîtront après validation des sources."
+                else -> "Aucun résultat pour cette recherche."
+            }; textSize = 14f; setTextColor(0xFF52645D.toInt()); setPadding(0, 12, 0, 12) })
             return
         }
         visible.forEach { row ->
@@ -119,11 +134,22 @@ class MainActivity : Activity() {
                         card.addView(TextView(this).apply { text = "${row.employer} · ${row.country}\nStatut : ${row.status}"; textSize = 13f; setTextColor(0xFF52645D.toInt()); setPadding(0, 6, 0, 0) })
                         if (row.summary.isNotBlank()) card.addView(TextView(this).apply { text = row.summary; textSize = 13f; setTextColor(0xFF34443D.toInt()); setPadding(0, 8, 0, 0) })
                         card.addView(TextView(this).apply { text = if (row.url.isNotBlank()) "Ouvrir l'annonce ↗" else "Lien non disponible"; textSize = 13f; setTextColor(0xFF126B50.toInt()); setPadding(0, 10, 0, 0) })
+                        card.addView(button(
+                            if (favoriteIds.contains(row.id)) "Retirer des favoris" else "Ajouter aux favoris"
+                        ) { toggleFavorite(row.id) })
                         if (row.url.startsWith("https://")) {
                             card.setOnClickListener { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(row.url))) } catch (_: Exception) { Toast.makeText(this, "Impossible d'ouvrir ce lien", Toast.LENGTH_SHORT).show() } }
                         }
                         results.addView(card)
         }
+    }
+
+    private fun toggleFavorite(id: String) {
+        val updated = favoriteIds.toMutableSet()
+        if (!updated.add(id)) updated.remove(id)
+        favoriteIds = updated.toSet()
+        prefs.edit().putStringSet("favorite_ids", favoriteIds).apply()
+        renderOpportunities()
     }
 
     private fun scheduleSync() {
