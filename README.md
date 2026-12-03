@@ -435,6 +435,6 @@ Un premier client Android natif est disponible dans `android/`. Il se connecte �
 
 Depuis la version 0.36.0, l’API accepte les filtres facultatifs `status` et `q` (recherche littérale dans le titre et le résumé). Les cartes Android affichent le résumé et permettent d’ouvrir le lien HTTPS/HTTP de l’annonce. La version 0.37.0 ajoute un premier registre documentaire européen : EURES, annuaire des services publics de l’emploi, EU Immigration Portal et règles européennes sur le travail saisonnier hors UE. Ces sources sont documentées mais non connectées automatiquement; EURES interdit l’extraction automatisée non autorisée et réserve l’accès API aux organisations partenaires reconnues.
 
-Le workflow `.github/workflows/android-apk.yml` compile un APK debug et le publie comme artefact GitHub Actions. Le présent paquet contient le code source, pas un APK compilé ou signé pour distribution.
+Le workflow `.github/workflows/android-apk.yml` compile un APK debug et le publie comme artefact GitHub Actions. Le workflow Android compile un APK debug téléchargeable depuis les artefacts GitHub Actions. Cet APK debug sert aux essais et n'est pas une version release signée pour publication sur un store.
 
 Tests du noyau et de l'API : `PYTHONPATH=src pytest -q`.
