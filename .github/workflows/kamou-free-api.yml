@@ -49,5 +49,9 @@ jobs:
           git add docs/api/v1/opportunities.json
           if ! git diff --cached --quiet; then
             git commit -m "chore: refresh public opportunities API"
-            git push
+            # Rebase the generated JSON commit on the latest main to avoid
+            # rejecting a scheduled run when another workflow/user pushed meanwhile.
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:main
           fi
