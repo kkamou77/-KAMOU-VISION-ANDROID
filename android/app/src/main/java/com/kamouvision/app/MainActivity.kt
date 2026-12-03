@@ -274,54 +274,68 @@ class MainActivity : Activity() {
     private fun buildHomeShowcase(): LinearLayout {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(18))
+            setPadding(dp(20), dp(20), dp(20), dp(18))
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xFF12313A.toInt(), 0xFF176B62.toInt(), 0xFF218477.toInt())
-            ).apply { cornerRadius = dp(24).toFloat() }
-            layoutParams = params().apply { bottomMargin = dp(16) }
+                intArrayOf(0xFF101E35.toInt(), 0xFF1A3450.toInt(), 0xFF23445A.toInt())
+            ).apply { cornerRadius = dp(26).toFloat() }
+            layoutParams = params().apply { bottomMargin = dp(18) }
         }
 
-        panel.addView(text("VOTRE ESPACE KAMOU VISION", 11f, 0xFFFFD477.toInt(), true))
-        panel.addView(text("Bonjour !", 27f, 0xFFFFFFFF.toInt(), true).apply {
-            setPadding(0, dp(7), 0, dp(3))
+        val topLine = horizontalRow()
+        topLine.gravity = Gravity.CENTER_VERTICAL
+        topLine.addView(text("KAMOU VISION  ·  TON ESPACE", 11f, 0xFFB9F36A.toInt(), true),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        topLine.addView(text("MOBILITÉ • AVENIR", 9f, 0xFFB9C8D8.toInt(), true))
+        panel.addView(topLine)
+
+        panel.addView(text("Bonjour !", 16f, 0xFFB9C8D8.toInt(), true).apply {
+            setPadding(0, dp(17), 0, dp(4))
+        })
+        panel.addView(text("Le monde offre\nd'autres chemins.", 29f, 0xFFFFFFFF.toInt(), true).apply {
+            setLineSpacing(dp(1).toFloat(), 1f)
+            setPadding(0, 0, 0, dp(8))
         })
         panel.addView(text(
-            "Construisez votre projet professionnel et découvrez des voies légales pour avancer.",
-            14f, 0xFFE5EFEC.toInt()
+            "Travail, formation et mobilité légale : préparez votre projet avec des informations fiables.",
+            14f, 0xFFD5E0EA.toInt()
         ).apply { setPadding(0, 0, 0, dp(16)) })
 
-        val metrics = horizontalRow()
-        fun metric(value: String, label: String): LinearLayout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(11), dp(11), dp(8), dp(11))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0x26FFFFFF.toInt())
-                cornerRadius = dp(15).toFloat()
-                setStroke(dp(1), 0x44FFFFFF.toInt())
-            }
-            addView(text(value, 23f, 0xFFFFFFFF.toInt(), true))
-            addView(text(label, 11f, 0xFFE2F0EB.toInt(), true).apply {
-                setPadding(0, dp(3), 0, 0)
-            })
-        }
-        metrics.addView(metric(opportunities.size.toString(), "Pistes emploi"), LinearLayout.LayoutParams(0, dp(76), 1f))
-        metrics.addView(metric(favoriteIds.size.toString(), "Favoris"), LinearLayout.LayoutParams(0, dp(76), 1f).apply { leftMargin = dp(8) })
-        metrics.addView(metric(applicationStatuses.size.toString(), "Candidatures"), LinearLayout.LayoutParams(0, dp(76), 1f).apply { leftMargin = dp(8) })
-        panel.addView(metrics)
-
         val explore = Button(this).apply {
-            text = "Trouver une opportunité  →"
+            text = "Explorer les opportunités   ↗"
             textSize = 15f
             isAllCaps = false
             typeface = Typeface.DEFAULT_BOLD
             minHeight = dp(54)
-            setTextColor(0xFF12313A.toInt())
-            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFFFD477.toInt())
-            contentDescription = "Trouver une opportunité d'emploi"
+            setTextColor(0xFF101E35.toInt())
+            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFB9F36A.toInt())
+            contentDescription = "Explorer les opportunités de travail et de formation"
             setOnClickListener { showGuidedSearch() }
         }
-        panel.addView(explore, params().apply { topMargin = dp(14) })
+        panel.addView(explore, params().apply { bottomMargin = dp(14) })
+
+        val metrics = horizontalRow()
+        fun metric(value: String, label: String): LinearLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(11), dp(10), dp(8), dp(10))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0x1FFFFFFF)
+                cornerRadius = dp(14).toFloat()
+                setStroke(dp(1), 0x35FFFFFF)
+            }
+            addView(text(value, 22f, 0xFFFFFFFF.toInt(), true))
+            addView(text(label, 10f, 0xFFD5E0EA.toInt(), true).apply {
+                setPadding(0, dp(2), 0, 0)
+            })
+        }
+        metrics.addView(metric(opportunities.size.toString(), "Pistes emploi"),
+            LinearLayout.LayoutParams(0, dp(68), 1f))
+        metrics.addView(metric(favoriteIds.size.toString(), "Favoris"),
+            LinearLayout.LayoutParams(0, dp(68), 1f).apply { leftMargin = dp(8) })
+        metrics.addView(metric(applicationStatuses.size.toString(), "Candidatures"),
+            LinearLayout.LayoutParams(0, dp(68), 1f).apply { leftMargin = dp(8) })
+        panel.addView(metrics)
+
         animateEntrance(panel, 0L)
         return panel
     }
@@ -426,11 +440,11 @@ class MainActivity : Activity() {
     ): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(12), dp(11), dp(10), dp(11))
+        setPadding(dp(13), dp(12), dp(11), dp(11))
 
         val tileShape = android.graphics.drawable.GradientDrawable().apply {
             setColor(SURFACE)
-            cornerRadius = dp(17).toFloat()
+            cornerRadius = dp(19).toFloat()
             setStroke(dp(1), BORDER)
         }
         background = android.graphics.drawable.RippleDrawable(
@@ -447,10 +461,17 @@ class MainActivity : Activity() {
         contentDescription = "$title. $subtitle. Ouvrir cette rubrique."
         setOnClickListener { action() }
 
-        addView(FeatureIconView(this@MainActivity, iconName).apply {
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, LinearLayout.LayoutParams(dp(38), dp(38)).apply {
-            bottomMargin = dp(5)
+        val iconTile = FrameLayout(this@MainActivity).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(if (darkMode) 0xFF304149.toInt() else 0xFFE6F2EE.toInt())
+                cornerRadius = dp(13).toFloat()
+            }
+            addView(FeatureIconView(this@MainActivity, iconName).apply {
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER))
+        }
+        addView(iconTile, LinearLayout.LayoutParams(dp(44), dp(44)).apply {
+            bottomMargin = dp(7)
         })
         addView(text(title, 14f, INK, true).apply {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
