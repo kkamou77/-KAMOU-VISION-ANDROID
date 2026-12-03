@@ -1,3 +1,11 @@
+val releaseKeystorePath = System.getenv("KAMOU_RELEASE_KEYSTORE_PATH")
+val releaseKeystorePassword = System.getenv("KAMOU_RELEASE_KEYSTORE_PASSWORD")
+val releaseKeyAlias = System.getenv("KAMOU_RELEASE_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("KAMOU_RELEASE_KEY_PASSWORD")
+val releaseSigningEnabled = listOf(
+    releaseKeystorePath, releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword
+).all { !it.isNullOrBlank() }
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -12,6 +20,24 @@ android {
         targetSdk = 35
         versionCode = 42
         versionName = "0.42.0"
+    }
+    signingConfigs {
+        if (releaseSigningEnabled) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            if (releaseSigningEnabled) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
     }
     buildFeatures { buildConfig = true }
     compileOptions {
