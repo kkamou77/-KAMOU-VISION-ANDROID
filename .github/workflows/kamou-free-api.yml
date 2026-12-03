@@ -68,6 +68,11 @@ jobs:
           git fetch origin main
           git rebase -X ours origin/main
 
+          # Keep the feed diagnostic report so source qualification is auditable.
+          if [ -f data/candidate_feed_probe.json ]; then
+            git add data/candidate_feed_probe.json
+          fi
+
           # Rebuild the public JSON from the database that survived the rebase.
           python scripts/export_public_api.py --db data/collection.sqlite3 --output docs/api/v1/opportunities.json
           git add docs/api/v1/opportunities.json
