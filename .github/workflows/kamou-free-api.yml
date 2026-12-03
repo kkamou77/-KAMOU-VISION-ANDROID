@@ -16,9 +16,7 @@ on:
     - cron: '17 */6 * * *'
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
   group: kamou-pages
@@ -44,18 +42,13 @@ jobs:
         run: kamou-scheduler --db data/collection.sqlite3 --limit 10
       - name: Export Android JSON API
         run: python scripts/export_public_api.py --db data/collection.sqlite3 --output docs/api/v1/opportunities.json
-      - name: Upload static API for GitHub Pages
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: docs
-  deploy:
-    if: github.event_name != 'pull_request'
-    needs: build-api
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy HTTPS API
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Publish updated JSON API to repository
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/api/v1/opportunities.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh public opportunities API"
+            git push
+          fi
