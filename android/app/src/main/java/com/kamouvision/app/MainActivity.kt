@@ -245,7 +245,7 @@ class MainActivity : Activity() {
             canvas.drawCircle(w/2f, h/2f, minOf(w,h)*0.48f, p)
             p.color = 0xFF12313A.toInt()
             canvas.drawCircle(w/2f, h/2f, minOf(w,h)*0.39f, p)
-            p.color = 0xFFFFD477.toInt(); p.style = Paint.Style.STROKE; p.strokeWidth = dp(1.5).toFloat()
+            p.color = 0xFFFFD477.toInt(); p.style = Paint.Style.STROKE; p.strokeWidth = dp(2).toFloat()
             canvas.drawCircle(w/2f, h/2f, minOf(w,h)*0.27f, p)
             canvas.drawOval(w*0.34f,h*0.23f,w*0.66f,h*0.77f,p)
             canvas.drawLine(w*0.24f,h*0.5f,w*0.76f,h*0.5f,p)
@@ -255,7 +255,7 @@ class MainActivity : Activity() {
             }
             p.strokeWidth = dp(2).toFloat(); p.style = Paint.Style.STROKE
             canvas.drawPath(route,p); p.style = Paint.Style.FILL
-            canvas.drawCircle(w*0.72f,h*0.34f,dp(2.5).toFloat(),p)
+            canvas.drawCircle(w*0.72f,h*0.34f,dp(3).toFloat(),p)
         }
     }
 
