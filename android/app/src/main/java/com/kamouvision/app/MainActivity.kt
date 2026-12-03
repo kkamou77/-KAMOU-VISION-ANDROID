@@ -663,7 +663,15 @@ class MainActivity : Activity() {
             "tools" to "Outils, machines et équipements maîtrisés",
             "sectors" to "Types de chantiers ou secteurs connus",
             "evidence" to "Preuves disponibles (attestations, photos, références, certificats…)",
-            "reference" to "Référence professionnelle (nom/fonction, facultatif)"
+            "reference" to "Référence professionnelle (nom/fonction, facultatif)",
+            "languages" to "Langues parlées et niveau réel (comprendre, parler, lire, écrire)",
+            "digital" to "Compétences numériques (téléphone, e-mail, ordinateur, logiciels, outils numériques)",
+            "safety" to "Sécurité, hygiène et prévention (consignes, équipements de protection, gestes sûrs)",
+            "teamwork" to "Compétences de travail (équipe, autonomie, organisation, ponctualité) — donnez des exemples",
+            "licenses" to "Permis, autorisations et habilitations réellement détenus (précisez le pays et la validité)",
+            "training" to "Formations suivies et apprentissages pratiques (avec ou sans diplôme)",
+            "availability" to "Disponibilité, horaires et mobilité géographique",
+            "other_skills" to "Autres compétences utiles pour travailler dans un autre secteur"
         )
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -675,15 +683,18 @@ class MainActivity : Activity() {
                 this.hint = hint
                 textSize = 15f
                 setText(prefs.getString("portfolio_$key", ""))
-                setSingleLine(key == "years" || key == "trade")
+                val multiLine = key in setOf(
+                    "tasks", "tools", "sectors", "evidence", "languages", "digital", "safety",
+                    "teamwork", "licenses", "training", "availability", "other_skills"
+                )
+                setSingleLine(!multiLine && key != "years")
                 inputType = when {
                     key == "years" -> android.text.InputType.TYPE_CLASS_NUMBER
-                    key == "tasks" || key == "tools" || key == "sectors" || key == "evidence" ->
-                        android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
-                            android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                    multiLine -> android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                        android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
                     else -> android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
                 }
-                minLines = if (key == "tasks" || key == "tools" || key == "evidence") 2 else 1
+                minLines = if (multiLine) 2 else 1
                 gravity = if (minLines > 1) Gravity.TOP else Gravity.CENTER_VERTICAL
                 contentDescription = hint
             }
@@ -717,7 +728,15 @@ class MainActivity : Activity() {
             "tools" to "Outils et équipements",
             "sectors" to "Chantiers et secteurs",
             "evidence" to "Preuves disponibles",
-            "reference" to "Référence professionnelle"
+            "reference" to "Référence professionnelle",
+            "languages" to "Langues et niveaux déclarés",
+            "digital" to "Compétences numériques",
+            "safety" to "Sécurité et hygiène",
+            "teamwork" to "Compétences de travail et exemples",
+            "licenses" to "Permis et habilitations",
+            "training" to "Formations et apprentissages",
+            "availability" to "Disponibilité et mobilité",
+            "other_skills" to "Autres compétences"
         )
         val details = labels.mapNotNull { (key, label) ->
             prefs.getString("portfolio_$key", "")?.takeIf { it.isNotBlank() }?.let { "$label :\n$it" }
