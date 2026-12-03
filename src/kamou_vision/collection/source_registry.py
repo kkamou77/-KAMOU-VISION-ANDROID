@@ -72,13 +72,9 @@ ITALY_REGISTRY: tuple[RegistryEntry, ...] = tuple(
         cannot_support=tuple(claim.value for claim in record.cannot_prove),
         access_policy=record.access_note + " " + record.operational_note,
         collection_enabled=False,
-        # Lien RSS découvert directement dans le pied de page officiel du Ministère.
-        # Candidat documentaire uniquement : le test réseau depuis cet environnement
-        # échoue avant HTTP (DNS sortant indisponible), donc aucune activation.
-        feed_url=(
-            "https://www.lavoro.gov.it/_layouts/15/Lavoro.Web/AppPages/RSS"
-            if record.source.source_id == "it_min_lavoro_flussi" else None
-        ),
+        # Le RSS ministériel a été écarté comme source d'offres : les 50 éléments
+        # testés sont des actualités institutionnelles, pas des annonces d'emploi.
+        feed_url=None,
     )
     for record in ITALY_SOURCES
 )
