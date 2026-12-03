@@ -725,14 +725,26 @@ class MainActivity : Activity() {
         val message = if (details.isEmpty()) {
             "Votre portfolio est encore vide. Ajoutez votre métier, vos tâches et les preuves que vous pouvez présenter."
         } else {
-            details.joinToString("\n\n") +
-                "\n\nSTATUT : informations déclarées par l'utilisateur, non vérifiées par KAMOU VISION."
+            "PORTFOLIO PROFESSIONNEL\\n" + details.joinToString("\\n\\n") +
+                "\\n\\nSTATUT : informations déclarées par l'utilisateur, non vérifiées par KAMOU VISION."
         }
         AlertDialog.Builder(this)
             .setTitle("Mon portfolio de compétences")
             .setMessage(message)
-            .setPositiveButton("Modifier") { _, _ -> showSkillsPortfolio() }
-            .setNegativeButton("Fermer", null)
+            .setPositiveButton("Copier le résumé") { _, _ ->
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Portfolio professionnel", message))
+                Toast.makeText(this, "Résumé copié. Vérifiez-le avant de l'envoyer.", Toast.LENGTH_LONG).show()
+            }
+            .setNeutralButton("Partager") { _, _ ->
+                val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(android.content.Intent.EXTRA_SUBJECT, "Mon portfolio professionnel")
+                    putExtra(android.content.Intent.EXTRA_TEXT, message)
+                }
+                startActivity(android.content.Intent.createChooser(shareIntent, "Partager mon portfolio"))
+            }
+            .setNegativeButton("Modifier") { _, _ -> showSkillsPortfolio() }
             .show()
     }
 
