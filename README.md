@@ -23,6 +23,7 @@ Version du noyau Python : **0.37.0** ; application Android : **0.43.0**. Le noya
 
 ## Confidentialité et conditions d'utilisation
 
+- [Guide d'utilisation](docs/USER_GUIDE.md)
 - [Politique de confidentialité](docs/PRIVACY_POLICY.md)
 - [Conditions d'utilisation et sécurité des candidatures](docs/TERMS_OF_USE.md)
 - [Signature de l'APK release](docs/ANDROID_RELEASE_SIGNING.md)
