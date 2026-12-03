@@ -174,6 +174,15 @@ class MainActivity : Activity() {
         learningCard.addView(actionButton("Tester mes connaissances", ::showMigrationQuiz))
         content.addView(learningCard)
 
+        val skillsCard = card()
+        skillsCard.addView(text("VALORISER MON EXPÉRIENCE", 13f, GREEN, true))
+        skillsCard.addView(text("Présentez les métiers pratiqués, les tâches maîtrisées et les preuves que vous pouvez fournir. Aucun diplôme n'est présumé.", 14f, INK).apply {
+            setPadding(0, dp(8), 0, dp(12))
+        })
+        skillsCard.addView(actionButton("Créer mon portfolio de compétences", ::showSkillsPortfolio, true))
+        skillsCard.addView(actionButton("Voir mon savoir-faire enregistré", ::showSkillsPortfolioSummary))
+        content.addView(skillsCard)
+
         val assistantCard = card()
         assistantCard.addView(text("PRÉPARER MON PROJET DE DÉPART", 13f, GREEN, true))
         assistantCard.addView(text("Un parcours simple pour préciser votre destination, votre objectif et les premières vérifications à effectuer.", 14f, INK).apply {
@@ -645,6 +654,86 @@ class MainActivity : Activity() {
         setOnClickListener { action() }
     }
 
+
+    private fun showSkillsPortfolio() {
+        val fields = listOf(
+            "trade" to "Métier réellement pratiqué",
+            "years" to "Années d'expérience (nombre)",
+            "tasks" to "Tâches que je sais réellement effectuer",
+            "tools" to "Outils, machines et équipements maîtrisés",
+            "sectors" to "Types de chantiers ou secteurs connus",
+            "evidence" to "Preuves disponibles (attestations, photos, références, certificats…)",
+            "reference" to "Référence professionnelle (nom/fonction, facultatif)"
+        )
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+        }
+        val editors = linkedMapOf<String, EditText>()
+        fields.forEach { (key, hint) ->
+            val editor = EditText(this).apply {
+                this.hint = hint
+                textSize = 15f
+                setText(prefs.getString("portfolio_$key", ""))
+                setSingleLine(key == "years" || key == "trade")
+                inputType = if (key == "years") {
+                    android.text.InputType.TYPE_CLASS_NUMBER
+                } else {
+                    android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
+                        if (key == "tasks" || key == "tools" || key == "sectors" || key == "evidence") android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0
+                }
+                minLines = if (key == "tasks" || key == "tools" || key == "evidence") 2 else 1
+                gravity = if (minLines > 1) Gravity.TOP else Gravity.CENTER_VERTICAL
+                contentDescription = hint
+            }
+            editors[key] = editor
+            panel.addView(editor, params().apply { bottomMargin = dp(7) })
+        }
+        val scroll = ScrollView(this).apply { addView(panel) }
+        AlertDialog.Builder(this)
+            .setTitle("Mon savoir-faire professionnel")
+            .setMessage("Décrivez uniquement ce que vous avez réellement fait. Ces informations sont déclarées par vous et ne sont pas certifiées par KAMOU VISION.")
+            .setView(scroll)
+            .setNeutralButton("Voir le résumé") { _, _ -> showSkillsPortfolioSummary() }
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Enregistrer") { _, _ ->
+                val editor = prefs.edit()
+                editors.forEach { (key, field) ->
+                    editor.putString("portfolio_$key", field.text.toString().trim())
+                }
+                editor.putBoolean("portfolio_self_declared", true)
+                editor.apply()
+                Toast.makeText(this, "Votre portfolio a été enregistré sur cet appareil.", Toast.LENGTH_LONG).show()
+            }
+            .show()
+    }
+
+    private fun showSkillsPortfolioSummary() {
+        val labels = listOf(
+            "trade" to "Métier",
+            "years" to "Expérience déclarée (années)",
+            "tasks" to "Tâches maîtrisées",
+            "tools" to "Outils et équipements",
+            "sectors" to "Chantiers et secteurs",
+            "evidence" to "Preuves disponibles",
+            "reference" to "Référence professionnelle"
+        )
+        val details = labels.mapNotNull { (key, label) ->
+            prefs.getString("portfolio_$key", "")?.takeIf { it.isNotBlank() }?.let { "$label :\n$it" }
+        }
+        val message = if (details.isEmpty()) {
+            "Votre portfolio est encore vide. Ajoutez votre métier, vos tâches et les preuves que vous pouvez présenter."
+        } else {
+            details.joinToString("\n\n") +
+                "\n\nSTATUT : informations déclarées par l'utilisateur, non vérifiées par KAMOU VISION."
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Mon portfolio de compétences")
+            .setMessage(message)
+            .setPositiveButton("Modifier") { _, _ -> showSkillsPortfolio() }
+            .setNegativeButton("Fermer", null)
+            .show()
+    }
 
     private fun showProfileEditor() {
         val fields = listOf(
