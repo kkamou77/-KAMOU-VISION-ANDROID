@@ -31,7 +31,7 @@ class MainActivity : Activity() {
     }
 
     private val darkMode: Boolean get() = prefs.getBoolean("dark_mode", false)
-    private val NAVY: Int get() = if (darkMode) 0xFF0D2028.toInt() else 0xFF12313A.toInt()
+    private val NAVY: Int get() = if (darkMode) 0xFF0D1728.toInt() else 0xFF101E35.toInt()
     private val INK: Int get() = if (darkMode) 0xFFE8EFED.toInt() else 0xFF172B32.toInt()
     private val MUTED: Int get() = if (darkMode) 0xFFB0BFBA.toInt() else 0xFF5D6C70.toInt()
     private val BG: Int get() = if (darkMode) 0xFF101B20.toInt() else 0xFFF4F7F6.toInt()
@@ -583,21 +583,21 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER
         setPadding(dp(8), dp(7), dp(8), dp(7))
         setBackgroundColor(NAVY)
-        addView(navButton("Accueil") {
+        addView(navButton("⌂  Accueil") {
             showFavoritesOnly = false; showTrackedOnly = false
             searchField.setText("")
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) }
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("Offres") {
+        addView(navButton("⌕  Offres") {
             showFavoritesOnly = false; showTrackedOnly = false
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("Suivi") {
+        addView(navButton("▤  Suivi") {
             showTrackedOnly = true; showFavoritesOnly = false
             renderOpportunities()
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("Aide") { showHelp() }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        addView(navButton("ⓘ  Aide") { showHelp() }, LinearLayout.LayoutParams(0, dp(54), 1f))
     }
 
     private fun navButton(label: String, action: () -> Unit) = Button(this).apply {
