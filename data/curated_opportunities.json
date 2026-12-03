@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "source_id": "pt_iefp_nonresident",
+  "note": "Offres consultées le 2026-12-03 sur le filtre officiel IEFP réservé aux candidats de pays tiers non résidents au Portugal. Statut A_VERIFIER; revalidation requise avant candidature. Les employeurs non nommés ne sont pas inventés.",
+  "items": [
+    {
+      "id": "pt-iefp-1329538",
+      "title": "Pedreiro (M/F) – maçon polyvalent",
+      "employer": "OFM Construções",
+      "country": "Portugal",
+      "location": "Seixezelo, Vila Nova de Gaia",
+      "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1329538&nav=true&posAbs=9",
+      "summary": "5 postes · Contrat sans terme, temps complet · 1 475 EUR brut/mois + 8,50 EUR/jour de repas · expérience minimale 18 mois · portugais oral bon · permis de conduire non exigé · travaux de maçonnerie, carrelage, pladur, enduits et finitions · transport quotidien en véhicule de l'entreprise. Offre affichée dans la rubrique IEFP pour candidats hors UE non résidents.",
+      "source_id": "pt_iefp_nonresident",
+      "last_verified_at": "2026-12-03",
+      "review_due_at": "2026-12-04"
+    },
+    {
+      "id": "pt-iefp-1329017",
+      "title": "Pedreiro / aide-maçon",
+      "employer": "",
+      "country": "Portugal",
+      "location": "São João da Pesqueira e Várzea de Trevões",
+      "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1329017&nav=true&posAbs=8",
+      "summary": "3 postes · Contrat sans terme, temps complet · 920 EUR brut/mois + 5,35 EUR/jour de repas · expérience préalable non exigée · formation assurée par l'entreprise · permis de conduire non exigé. L'employeur n'est pas nommé sur la fiche publique. Offre affichée dans la rubrique IEFP pour candidats hors UE non résidents.",
+      "source_id": "pt_iefp_nonresident",
+      "last_verified_at": "2026-12-03",
+      "review_due_at": "2026-12-04"
+    },
+    {
+      "id": "pt-iefp-1329635",
+      "title": "Pedreiro (M/F) – maçon",
+      "employer": "",
+      "country": "Portugal",
+      "location": "Entroncamento",
+      "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1329635&nav=true&posAbs=10",
+      "summary": "13 postes · Contrat sans terme, temps complet · 970 EUR brut/mois + 6 EUR/jour de repas · expérience minimale 12 mois · 12e année d'études requise · portugais oral très bon, écrit et lecture bons · certificat professionnel requis · permis de conduire non exigé · début prévu le 20/02/2027. L'employeur n'est pas nommé sur la fiche publique. Offre affichée dans la rubrique IEFP pour candidats hors UE non résidents.",
+      "source_id": "pt_iefp_nonresident",
+      "last_verified_at": "2026-12-03",
+      "review_due_at": "2026-12-04"
+    }
+  ]
+}
