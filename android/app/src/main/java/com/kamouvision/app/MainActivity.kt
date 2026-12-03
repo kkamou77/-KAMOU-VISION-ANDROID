@@ -199,7 +199,7 @@ class MainActivity : Activity() {
     private fun chooseApplicationStatus(id: String) {
         val choices = arrayOf("Non commencé", "À étudier", "Candidature envoyée", "Entretien", "Offre reçue", "Refusée", "Abandonnée")
         val current = applicationStatuses[id]
-        val selected = (choices.indexOf(current)).coerceAtLeast(0)
+        val selected = choices.indexOf(current ?: "Non commencé").coerceAtLeast(0)
         AlertDialog.Builder(this)
             .setTitle("Suivi de candidature")
             .setSingleChoiceItems(choices, selected) { dialog, which ->
