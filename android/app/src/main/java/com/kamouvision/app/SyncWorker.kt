@@ -12,7 +12,7 @@ import org.json.JSONArray
 class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val prefs = applicationContext.getSharedPreferences("kamou", Context.MODE_PRIVATE)
-        val base = prefs.getString("api_base", MainActivity.DEFAULT_API_BASE) ?: MainActivity.DEFAULT_API_BASE
+        val base = (prefs.getString("api_base", MainActivity.DEFAULT_API_BASE) ?: MainActivity.DEFAULT_API_BASE).ifBlank { MainActivity.DEFAULT_API_BASE }
         if (base.isBlank()) return Result.success()
         return try {
             val payload = Api.get(base, Api.OPPORTUNITIES_PATH)
