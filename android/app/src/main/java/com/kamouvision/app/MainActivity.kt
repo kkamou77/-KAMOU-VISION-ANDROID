@@ -452,7 +452,7 @@ class MainActivity : Activity() {
         val experience = prefs.getString("profile_experience", "").orEmpty().ifBlank { "Non renseignée" }
         AlertDialog.Builder(this)
             .setTitle("Préparons votre projet — 1/2")
-            .setMessage("Votre profil actuel :\\nNationalité : $nationality\\nRésidence : $residence\\nMétier : $profession\\nExpérience : $experience ans\\n\\nIndiquez le pays qui vous intéresse. Vous pourrez modifier votre profil à tout moment.")
+            .setMessage("Votre profil actuel :\nNationalité : $nationality\nRésidence : $residence\nMétier : $profession\nExpérience : $experience ans\n\nIndiquez le pays qui vous intéresse. Vous pourrez modifier votre profil à tout moment.")
             .setView(destinationField)
             .setNegativeButton("Annuler", null)
             .setPositiveButton("Continuer") { _, _ ->
@@ -478,7 +478,7 @@ class MainActivity : Activity() {
                 val experience = prefs.getString("profile_experience", "").orEmpty().ifBlank { "À préciser" }
                 val nationality = prefs.getString("profile_nationality", "").orEmpty().ifBlank { "À préciser" }
                 val residence = prefs.getString("profile_country", "").orEmpty().ifBlank { "À préciser" }
-                val common = "\\n\\nPREMIÈRES ÉTAPES\\n1. Vérifier que cette voie existe pour votre nationalité et votre résidence légale.\\n2. Consulter le portail officiel du pays et l'autorité consulaire compétente.\\n3. Vérifier les conditions exactes, les documents, les frais et les délais avant toute démarche.\\n4. Ne payer personne pour une promesse d'emploi ou de visa garanti."
+                val common = "\n\nPREMIÈRES ÉTAPES\n1. Vérifier que cette voie existe pour votre nationalité et votre résidence légale.\n2. Consulter le portail officiel du pays et l'autorité consulaire compétente.\n3. Vérifier les conditions exactes, les documents, les frais et les délais avant toute démarche.\n4. Ne payer personne pour une promesse d'emploi ou de visa garanti."
                 val objectiveSteps = when (which) {
                     0 -> "Rechercher un employeur identifiable, vérifier que le poste accepte les candidatures depuis l'étranger et confirmer qui doit demander l'autorisation de travail."
                     1 -> "Vérifier le programme saisonnier, les périodes de recrutement, le contrat, les conditions de logement et l'autorisation requise."
@@ -488,7 +488,7 @@ class MainActivity : Activity() {
                     5 -> "Vérifier les règles d'immatriculation, les autorisations professionnelles, les ressources, la fiscalité et le titre de séjour permettant l'activité."
                     else -> "Comparer les voies légales disponibles avant de choisir. Ne vous engagez pas financièrement tant que les conditions officielles ne sont pas confirmées."
                 }
-                val summary = "PROJET À EXAMINER\\nDestination : $destination\\nObjectif : $objective\\nNationalité : $nationality\\nRésidence actuelle : $residence\\nMétier déclaré : $profession\\nExpérience déclarée : $experience\\n\\nVÉRIFICATIONS PRIORITAIRES\\n$objectiveSteps$common\\n\\nIMPORTANT\\nCe parcours est une aide générale. Il ne confirme pas votre éligibilité et ne garantit ni emploi, ni visa, ni entrée dans le pays. Les règles varient selon votre situation et peuvent changer."
+                val summary = "PROJET À EXAMINER\nDestination : $destination\nObjectif : $objective\nNationalité : $nationality\nRésidence actuelle : $residence\nMétier déclaré : $profession\nExpérience déclarée : $experience\n\nVÉRIFICATIONS PRIORITAIRES\n$objectiveSteps$common\n\nIMPORTANT\nCe parcours est une aide générale. Il ne confirme pas votre éligibilité et ne garantit ni emploi, ni visa, ni entrée dans le pays. Les règles varient selon votre situation et peuvent changer."
                 AlertDialog.Builder(this)
                     .setTitle("Votre feuille de route")
                     .setMessage(summary)
