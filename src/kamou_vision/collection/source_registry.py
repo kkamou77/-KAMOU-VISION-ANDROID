@@ -125,9 +125,37 @@ SPAIN_REGISTRY: tuple[RegistryEntry, ...] = tuple(
     )
 )
 
+# Portail public portugais : rubrique dédiée aux candidats de pays tiers
+# qui ne résident pas au Portugal. Le portail confirme la candidature depuis
+# l'étranger et la possibilité de demander le visa de travail après sélection.
+# Aucun flux automatisé public n'est déclaré ici : consultation manuelle uniquement.
+PORTUGAL_REGISTRY: tuple[RegistryEntry, ...] = (
+    RegistryEntry(
+        source_id="pt_iefp_nonresident",
+        publisher="IEFP Online - Vagas para não residentes / Países Terceiros",
+        official_domain="iefponline.iefp.pt",
+        reference_url="https://iefponline.iefp.pt/IEFP/ofertas/emprego/recrutamento-internacional/estados-terceiros.jsp",
+        source_kind="job_board",
+        documentary_status="DOMAINE_ET_REFERENCE_VERIFIES",
+        checked_on="2026-12-03",
+        can_support=("published_offer", "senegal_candidate", "work_authorization"),
+        cannot_support=("legal_existence", "official_domain", "employer_contact",
+                        "non_eu_recruitment_by_employer", "employer_permit_support"),
+        access_policy=(
+            "Le portail IEFP publie une rubrique destinée aux citoyens de pays tiers non "
+            "résidents au Portugal et leur permet de consulter les offres et de transmettre "
+            "leur CV aux employeurs. La consultation et la candidature sont manuelles; "
+            "aucune API ou autorisation de collecte automatisée n'a été confirmée."
+        ),
+        collection_enabled=False,
+        feed_url=None,
+        publisher_reference_url="https://www.iefp.pt/recrutar-no-estrangeiro",
+    ),
+)
+
 # Le planificateur connaît plusieurs pays, mais aucune source n'est activée
 # tant que le test HTTP/MIME/contenu et les règles d'accès ne sont pas validés.
-ALL_REGISTRY: tuple[RegistryEntry, ...] = ITALY_REGISTRY + SPAIN_REGISTRY
+ALL_REGISTRY: tuple[RegistryEntry, ...] = ITALY_REGISTRY + SPAIN_REGISTRY + PORTUGAL_REGISTRY
 
 def validate_registry(entries: tuple[RegistryEntry, ...] = ITALY_REGISTRY) -> tuple[str, ...]:
     """Retourne les erreurs de cohérence; tuple vide signifie registre cohérent."""
