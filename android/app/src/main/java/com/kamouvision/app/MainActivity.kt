@@ -17,6 +17,7 @@ import androidx.work.*
 import java.util.concurrent.TimeUnit
 
 class MainActivity : Activity() {
+    companion object { const val DEFAULT_API_BASE = "https://kkamou77.github.io/-KAMOU-VISION-ANDROID" }
     private lateinit var root: LinearLayout
     private lateinit var status: TextView
     private lateinit var results: LinearLayout
@@ -45,14 +46,14 @@ class MainActivity : Activity() {
         content.addView(TextView(this).apply { text = "OPPORTUNITÉS DÉTECTÉES"; textSize = 13f; typeface = Typeface.DEFAULT_BOLD; setTextColor(0xFF0B3328.toInt()); setPadding(0, 8, 0, 12) })
         results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(results)
-        content.addView(TextView(this).apply { text = "La surveillance en arrière-plan est programmée par Android. Pour des alertes réellement immédiates 24h/24, le serveur KAMOU devra être hébergé en ligne et envoyer des notifications push."; textSize = 12f; setTextColor(0xFF63736C.toInt()); setPadding(0, 22, 0, 12) })
+        content.addView(TextView(this).apply { text = "Synchronisation périodique par Android. Les offres collectées restent à vérifier tant que les preuves relatives à l’employeur, au recrutement depuis le Sénégal et au visa ne sont pas confirmées."; textSize = 12f; setTextColor(0xFF63736C.toInt()); setPadding(0, 22, 0, 12) })
         scroll.addView(content); root.addView(scroll); setContentView(root)
     }
 
     private fun button(label: String, action: () -> Unit): Button = Button(this).apply { text = label; setOnClickListener { action() } }
 
     private fun configureServer() {
-        val field = EditText(this).apply { hint = "https://votre-serveur.example"; setSingleLine(true); setText(prefs.getString("api_base", "")) }
+        val field = EditText(this).apply { hint = "Adresse HTTPS de l’API"; setSingleLine(true); setText(prefs.getString("api_base", DEFAULT_API_BASE)) }
         AlertDialog.Builder(this).setTitle("Adresse du serveur KAMOU").setMessage("Adresse HTTPS de l'API. Le serveur distant doit être déployé avant de recevoir les offres.")
             .setView(field).setNegativeButton("Annuler", null).setPositiveButton("Enregistrer") { _, _ ->
                 val value = field.text.toString().trim().trimEnd('/')
@@ -63,7 +64,7 @@ class MainActivity : Activity() {
 
     private fun refresh() {
         results.removeAllViews()
-        val base = prefs.getString("api_base", "") ?: ""
+        val base = prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE
         if (base.isBlank()) {
             status.text = "Configuration requise : connecte l'adresse HTTPS du serveur. Le moteur de recherche existant n'est pas encore exposé en API."
             results.addView(TextView(this).apply { text = "Aucune offre affichée : aucune donnée réelle n'est encore connectée."; textSize = 14f; setPadding(0, 12, 0, 12) })
@@ -72,7 +73,7 @@ class MainActivity : Activity() {
         status.text = "Connexion au serveur…"
         Thread {
             try {
-                val json = Api.get(base, "/api/v1/opportunities?limit=50")
+                val json = Api.get(base, Api.OPPORTUNITIES_PATH)
                 val arr = json.optJSONArray("items") ?: org.json.JSONArray()
                 val rows = mutableListOf<Opportunity>()
                 for (i in 0 until arr.length()) {
