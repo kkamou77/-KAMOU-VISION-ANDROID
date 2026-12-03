@@ -169,7 +169,7 @@ class MainActivity : Activity() {
 
     private fun buildUi() {
         val yellow = 0xFFFFD21F.toInt()
-        val primaryText = if (darkMode) primaryText else INK
+        val primaryText = if (darkMode) 0xFFFFFFFF.toInt() else INK
         val black = if (darkMode) 0xFF090D14.toInt() else BG
         val tileBlue = if (darkMode) 0xFF17243A.toInt() else SURFACE
         val brightBlue = if (darkMode) 0xFF174B91.toInt() else 0xFF176B55.toInt()
