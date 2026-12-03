@@ -1,13 +1,14 @@
 from datetime import date
 import json
 from pathlib import Path
+import sys
 
 import pytest
 
-from scripts.export_public_api import export_items, load_curated_opportunities
-
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+from export_public_api import export_items, load_curated_opportunities
 
 
 def test_iefp_curated_offers_are_included_and_not_marked_confirmed():
