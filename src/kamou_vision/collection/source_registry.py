@@ -29,6 +29,7 @@ class RegistryEntry:
     access_policy: str
     collection_enabled: bool = False
     feed_url: str | None = None
+    publisher_reference_url: str | None = None
 
     def __post_init__(self) -> None:
         if not self.source_id or not self.publisher:
@@ -43,6 +44,10 @@ class RegistryEntry:
             raise ValueError("Statut documentaire inconnu")
         if self.collection_enabled and not self.feed_url:
             raise ValueError("Une source activée doit fournir un flux explicitement validé")
+        if self.publisher_reference_url:
+            publisher_ref = urlsplit(self.publisher_reference_url)
+            if publisher_ref.scheme != "https" or not publisher_ref.hostname:
+                raise ValueError("La référence du portail éditeur doit être une URL HTTPS")
         if self.feed_url:
             feed = urlsplit(self.feed_url)
             if feed.scheme != "https" or not feed.hostname:
@@ -106,6 +111,7 @@ SPAIN_REGISTRY: tuple[RegistryEntry, ...] = tuple(
         ),
         collection_enabled=False,
         feed_url=_SEPE_RSS_BASE + feed_name,
+        publisher_reference_url="https://sede.sepe.gob.es/portalSede/en/informacion/canales-RSS",
     )
     for source_id, feed_name in (
         ("es_sepe_construction", "Construccion.xml"),
