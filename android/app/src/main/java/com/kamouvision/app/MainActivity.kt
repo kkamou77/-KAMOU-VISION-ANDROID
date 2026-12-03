@@ -117,6 +117,8 @@ class MainActivity : Activity() {
                 "track" -> { circle(5f,6f,1f); circle(5f,12f,1f); circle(5f,18f,1f); line(9f,6f,21f,6f); line(9f,12f,21f,12f); line(9f,18f,21f,18f) }
                 "profile" -> { circle(12f,8f,4f); path(4f,21f,5f,17f,8f,15f,16f,15f,19f,17f,20f,21f) }
                 "info" -> { circle(12f,12f,9f); circle(12f,7f,0.7f); line(12f,11f,12f,17f) }
+                "menu" -> { line(4f,6f,20f,6f); line(4f,12f,20f,12f); line(4f,18f,20f,18f) }
+                "bell" -> { path(5f,17f,7f,15f,7f,10f,9f,6f,12f,5f,15f,6f,17f,10f,17f,15f,19f,17f,5f,17f); path(10f,20f,12f,21f,14f,20f) }
                 else -> { circle(12f,12f,8f); line(12f,7f,12f,17f); line(7f,12f,17f,12f) }
             }
             canvas.restoreToCount(save)
@@ -233,6 +235,7 @@ class MainActivity : Activity() {
                 }
                 isClickable = true
                 isFocusable = true
+                elevation = dp(3).toFloat()
                 contentDescription = label
                 addView(lineIcon(icon, yellow, 28), params(dp(32), dp(32)))
                 addView(text(label, 12f, 0xFFFFFFFF.toInt(), true).apply {
@@ -273,6 +276,7 @@ class MainActivity : Activity() {
                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
                 intArrayOf(yellow, 0xFFFFA900.toInt())
             ).apply { cornerRadius = dp(18).toFloat() }
+            elevation = dp(4).toFloat()
             addView(text("KAMOU VISION • EMPLOI & MOBILITÉ", 11f, 0xFF17243A.toInt(), true))
             addView(text("Trouvez une voie légale vers votre avenir en Europe", 20f, 0xFF101722.toInt(), true).apply {
                 setPadding(0, dp(8), 0, dp(8))
@@ -302,6 +306,7 @@ class MainActivity : Activity() {
                     setColor(tileBlue); cornerRadius = dp(14).toFloat()
                     setStroke(dp(1), 0xFF2A3C59.toInt())
                 }
+                elevation = dp(2).toFloat()
                 addView(lineIcon(icon, yellow, 25), params(dp(30), dp(30)))
                 addView(text(title, 13f, 0xFFFFFFFF.toInt(), true).apply { setPadding(0, dp(5), 0, dp(3)) })
                 addView(text(subtitle, 11f, 0xFFB9C5D8.toInt()))
@@ -442,36 +447,30 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(12), dp(7), dp(10), dp(7))
         setBackgroundColor(0xFFFFD21F.toInt())
-        val menuButton = Button(this@MainActivity).apply {
-            text = "☰"
-            textSize = 23f
-            isAllCaps = false
+        val menuButton = LinearLayout(this@MainActivity).apply {
+            gravity = Gravity.CENTER
             contentDescription = "Ouvrir le menu principal"
-            setTextColor(0xFF101722.toInt())
-            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFFFD21F.toInt())
-            minWidth = dp(46)
-            minHeight = dp(48)
+            isClickable = true
+            isFocusable = true
+            addView(lineIcon("menu", 0xFF101722.toInt(), 25))
             setOnClickListener { showMainMenu(this) }
         }
-        addView(menuButton)
+        addView(menuButton, params(dp(46), dp(48)))
         val brand = LinearLayout(this@MainActivity).apply {
             orientation = LinearLayout.VERTICAL
             addView(text("KAMOU VISION", 18f, 0xFF101722.toInt(), true))
             addView(text("EMPLOI • MOBILITÉ • AVENIR", 9f, 0xFF263348.toInt(), true))
         }
         addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        val alert = Button(this@MainActivity).apply {
-            text = "ⓘ"
-            textSize = 20f
-            isAllCaps = false
+        val alert = LinearLayout(this@MainActivity).apply {
+            gravity = Gravity.CENTER
             contentDescription = "Notifications et informations"
-            setTextColor(0xFF101722.toInt())
-            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFFFD21F.toInt())
-            minWidth = dp(44)
-            minHeight = dp(48)
+            isClickable = true
+            isFocusable = true
+            addView(lineIcon("bell", 0xFF101722.toInt(), 23))
             setOnClickListener { showLearningCenter() }
         }
-        addView(alert)
+        addView(alert, params(dp(44), dp(48)))
     }
 
 
