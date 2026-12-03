@@ -676,11 +676,12 @@ class MainActivity : Activity() {
                 textSize = 15f
                 setText(prefs.getString("portfolio_$key", ""))
                 setSingleLine(key == "years" || key == "trade")
-                inputType = if (key == "years") {
-                    android.text.InputType.TYPE_CLASS_NUMBER
-                } else {
-                    android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
-                        if (key == "tasks" || key == "tools" || key == "sectors" || key == "evidence") android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0
+                inputType = when {
+                    key == "years" -> android.text.InputType.TYPE_CLASS_NUMBER
+                    key == "tasks" || key == "tools" || key == "sectors" || key == "evidence" ->
+                        android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                            android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                    else -> android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
                 }
                 minLines = if (key == "tasks" || key == "tools" || key == "evidence") 2 else 1
                 gravity = if (minLines > 1) Gravity.TOP else Gravity.CENTER_VERTICAL
