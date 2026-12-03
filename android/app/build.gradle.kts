@@ -10,8 +10,8 @@ android {
         applicationId = "com.kamouvision.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 41
-        versionName = "0.41.0"
+        versionCode = 42
+        versionName = "0.42.0"
     }
     buildFeatures { buildConfig = true }
     compileOptions {
