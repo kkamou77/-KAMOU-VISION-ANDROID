@@ -48,7 +48,7 @@ def test_feed_must_be_https_and_on_official_domain():
 
 def test_ministry_rss_endpoint_is_registered_as_candidate_but_not_enabled():
     ministry = next(item for item in ITALY_REGISTRY if item.source_id == "it_min_lavoro_flussi")
-    assert ministry.feed_url == "https://www.lavoro.gov.it/_layouts/15/Lavoro.Web/AppPages/RSS"
+    assert ministry.feed_url is None
     assert ministry.collection_enabled is False
     report = registry_report()
     assert report["enabled_count"] == 0
