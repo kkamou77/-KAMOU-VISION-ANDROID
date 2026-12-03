@@ -40,6 +40,8 @@ class MainActivity : Activity() {
     private var favoriteIds: Set<String> = emptySet()
     private var showFavoritesOnly = false
     private var showTrackedOnly = false
+    private var selectedJobTerms: List<String> = emptyList()
+    private var selectedCountryFilter: String = ""
     private var applicationStatuses: MutableMap<String, String> = mutableMapOf()
     private val prefs by lazy { getSharedPreferences("kamou", Context.MODE_PRIVATE) }
 
