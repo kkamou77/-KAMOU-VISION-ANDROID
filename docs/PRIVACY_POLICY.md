@@ -8,6 +8,7 @@ KAMOU VISION ne demande pas de créer un compte et ne collecte pas le nom, l'adr
 
 Les données suivantes sont conservées uniquement sur l'appareil :
 - identifiants des offres marquées comme favorites ;
+- statuts de suivi des candidatures (à étudier, envoyée, entretien, offre reçue, refusée ou abandonnée) ;
 - identifiants des offres déjà vues par le système de notification ;
 - adresse HTTPS de l'API si l'utilisateur la modifie ;
 - indicateur de première synchronisation.
