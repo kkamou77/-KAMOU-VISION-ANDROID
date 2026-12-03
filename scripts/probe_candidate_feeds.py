@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -71,12 +72,16 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default="data/candidate_feed_probe.json")
     args = parser.parse_args()
-    fetcher = SafeFetcher(timeout=10, max_bytes=1_000_000)
+    fetcher = SafeFetcher(timeout=6, max_bytes=1_000_000)
     candidates = [entry for entry in ALL_REGISTRY if entry.feed_url]
+    # Plusieurs flux peuvent être indisponibles; les tester en parallèle évite
+    # qu'un délai réseau par source bloque toute la publication pendant des minutes.
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        results = list(pool.map(lambda entry: probe(entry, fetcher), candidates))
     report = {
         "checked_at": datetime.now(timezone.utc).isoformat(),
         "note": "Diagnostic only: aucune source n'est activée automatiquement.",
-        "results": [probe(entry, fetcher) for entry in candidates],
+        "results": results,
     }
     target = Path(args.output)
     target.parent.mkdir(parents=True, exist_ok=True)
