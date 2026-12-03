@@ -54,7 +54,7 @@ class MainActivity : Activity() {
 
     private fun configureServer() {
         val field = EditText(this).apply { hint = "Adresse HTTPS de l’API"; setSingleLine(true); setText(prefs.getString("api_base", DEFAULT_API_BASE)) }
-        AlertDialog.Builder(this).setTitle("Adresse du serveur KAMOU").setMessage("Adresse HTTPS de l’API publique gratuite KAMOU VISION. L’adresse GitHub Pages est préremplie automatiquement.")
+        AlertDialog.Builder(this).setTitle("Adresse du serveur KAMOU").setMessage("Adresse HTTPS de l’API publique gratuite KAMOU VISION. L’adresse HTTPS gratuite est préremplie automatiquement.")
             .setView(field).setNegativeButton("Annuler", null).setPositiveButton("Enregistrer") { _, _ ->
                 val value = field.text.toString().trim().trimEnd('/')
                 if (value.startsWith("https://")) { prefs.edit().putString("api_base", value).apply(); refresh() }
