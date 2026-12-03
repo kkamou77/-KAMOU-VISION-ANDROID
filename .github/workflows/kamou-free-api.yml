@@ -99,6 +99,13 @@ jobs:
             if [ "$attempt" -lt 3 ]; then
               git fetch origin main
               git rebase -X ours origin/main
+              # Rebuild derived files after rebasing in case the source data changed.
+              python -m kamou_vision.collection.source_registry_cli --scope all --output data/source_registry_europe.json
+              python scripts/export_public_api.py --db data/collection.sqlite3 --output docs/api/v1/opportunities.json
+              git add data/source_registry_europe.json docs/api/v1/opportunities.json
+              if ! git diff --cached --quiet; then
+                git commit -m "chore: refresh derived public data after rebase"
+              fi
             fi
           done
           echo "Publication impossible après 3 tentatives de synchronisation."
