@@ -11,6 +11,7 @@ on:
       - 'src/**'
       - 'scripts/export_public_api.py'
       - 'scripts/validate_collection_db.py'
+      - 'scripts/probe_candidate_feeds.py'
       - 'pyproject.toml'
       - 'docs/api/**'
       - '.github/workflows/kamou-free-api.yml'
@@ -40,6 +41,9 @@ jobs:
         run: PYTHONPATH=src pytest -q
       - name: Run one safe collection cycle
         run: kamou-scheduler --db data/collection.sqlite3 --limit 10
+      - name: Probe candidate public RSS feeds (diagnostic only)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: python scripts/probe_candidate_feeds.py --output data/candidate_feed_probe.json
       - name: Validate persistent SQLite database
         run: python scripts/validate_collection_db.py --db data/collection.sqlite3
       - name: Export Android JSON API
