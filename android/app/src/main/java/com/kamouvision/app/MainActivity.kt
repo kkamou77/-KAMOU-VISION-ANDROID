@@ -681,26 +681,53 @@ class MainActivity : Activity() {
             Guide("Estonie", "Les possibilités dépendent de l'enregistrement de l'emploi, de la durée du séjour et du titre de séjour requis. Vérifier la catégorie et les conditions auprès des autorités estoniennes.", "Passeport, offre ou contrat, preuve de qualification et documents liés au séjour selon la procédure.", "https://workinestonia.com/"),
             Guide("Suisse", "L'accès au marché du travail est soumis à des règles spécifiques pour les ressortissants hors UE/AELE, avec conditions de qualification, intérêt économique et quotas selon les cas. L'employeur joue un rôle central.", "Passeport, contrat, CV, diplômes et preuves d'expérience ; pièces complémentaires selon l'autorisation cantonale.", "https://www.ch.ch/en/work/working-in-switzerland-as-a-foreign-national/")
         )
-        AlertDialog.Builder(this)
-            .setTitle("Choisissez votre pays")
-            .setItems(guides.map { it.country }.toTypedArray()) { _, which ->
-                val guide = guides[which]
-                val nationality = prefs.getString("profile_nationality", "").orEmpty().ifBlank { "Non renseignée" }
-                val residence = prefs.getString("profile_country", "").orEmpty().ifBlank { "Non renseigné" }
-                val message = "${guide.steps}\n\nVOTRE SITUATION\nNationalité : $nationality\nPays de résidence : $residence\n\nDOCUMENTS À PRÉPARER\n${guide.documents}\n\nIMPORTANT\nCette fiche est un repère général. L'éligibilité et le lieu de dépôt dépendent de votre nationalité, de votre résidence légale, du métier, du contrat et de la catégorie de visa. Les frais, délais, quotas et documents doivent être vérifiés sur le portail officiel et auprès du consulat compétent avant tout paiement. Ne payez jamais un intermédiaire pour garantir un emploi ou un visa.\n\nPortail officiel : consultez le lien ci-dessous."
-                AlertDialog.Builder(this)
-                    .setTitle("Travailler légalement — ${guide.country}")
-                    .setMessage(message)
-                    .setPositiveButton("Site officiel") { _, _ ->
-                        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(guide.officialUrl))) }
-                        catch (_: Exception) { Toast.makeText(this, "Impossible d'ouvrir le site officiel", Toast.LENGTH_LONG).show() }
-                    }
-                    .setNeutralButton("Autres pays") { _, _ -> showVisaGuides() }
-                    .setNegativeButton("Fermer", null)
-                    .show()
-            }
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+        }
+        val filter = EditText(this).apply {
+            hint = "Rechercher un pays ou une région…"
+            setSingleLine(true)
+            textSize = 16f
+        }
+        val list = ListView(this)
+        val names = guides.map { it.country }
+        val adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, names)
+        list.adapter = adapter
+        panel.addView(filter)
+        panel.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(440)))
+        val picker = AlertDialog.Builder(this)
+            .setTitle("Guides officiels par pays")
+            .setMessage("Recherchez une destination puis ouvrez sa fiche.")
+            .setView(panel)
             .setNegativeButton("Fermer", null)
-            .show()
+            .create()
+        fun openGuide(guide: Guide) {
+            val nationality = prefs.getString("profile_nationality", "").orEmpty().ifBlank { "Non renseignée" }
+            val residence = prefs.getString("profile_country", "").orEmpty().ifBlank { "Non renseigné" }
+            val message = "${guide.steps}\n\nVOTRE SITUATION\nNationalité : $nationality\nPays de résidence : $residence\n\nDOCUMENTS À PRÉPARER\n${guide.documents}\n\nÀ VÉRIFIER AVANT DE COMMENCER\n• La catégorie de visa correspond-elle à votre objectif ?\n• Votre nationalité et votre résidence permettent-elles de déposer dans ce consulat ?\n• L'employeur et le contrat sont-ils vérifiables ?\n• Les frais, délais, quotas et documents sont-ils confirmés par une source officielle ?\n\nIMPORTANT\nCette fiche est un repère général, pas une confirmation d'éligibilité. Les règles peuvent changer. Ne payez jamais un intermédiaire pour garantir un emploi ou un visa.\n\nSource officielle : ouvrez le portail indiqué."
+            AlertDialog.Builder(this)
+                .setTitle("Guide — ${guide.country}")
+                .setMessage(message)
+                .setPositiveButton("Ouvrir le site officiel") { _, _ ->
+                    try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(guide.officialUrl))) }
+                    catch (_: Exception) { Toast.makeText(this, "Impossible d'ouvrir le site officiel", Toast.LENGTH_LONG).show() }
+                }
+                .setNeutralButton("Retour aux pays") { _, _ -> showVisaGuides() }
+                .setNegativeButton("Fermer", null)
+                .show()
+        }
+        list.setOnItemClickListener { _, _, position, _ ->
+            val selectedName = adapter.getItem(position)
+            guides.firstOrNull { it.country == selectedName }?.let { openGuide(it) }
+            picker.dismiss()
+        }
+        filter.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) { adapter.filter.filter(text) }
+            override fun afterTextChanged(editable: android.text.Editable?) {}
+        })
+        picker.show()
     }
 
     private fun showVerificationHelp() {
