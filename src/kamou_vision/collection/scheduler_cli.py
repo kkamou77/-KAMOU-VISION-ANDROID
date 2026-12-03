@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 from kamou_vision.collection.feed_connector import FeedConnector
 from kamou_vision.collection.scheduler import CollectionScheduler, ScheduledSource, SchedulePolicy
-from kamou_vision.collection.source_registry import ITALY_REGISTRY
+from kamou_vision.collection.source_registry import ALL_REGISTRY
 from kamou_vision.collection.sources import Source
 from kamou_vision.collection.store import CollectionStore
 
@@ -17,7 +17,7 @@ def main() -> int:
     parser.add_argument("--limit", type=int, default=10, help="Nombre maximal de sources par cycle")
     args = parser.parse_args()
     scheduled = []
-    for entry in ITALY_REGISTRY:
+    for entry in ALL_REGISTRY:
         host = entry.official_domain
         allowed_hosts = {host}
         if entry.feed_url and urlsplit(entry.feed_url).hostname:
