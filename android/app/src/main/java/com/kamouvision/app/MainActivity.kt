@@ -78,127 +78,222 @@ class MainActivity : Activity() {
         background = android.graphics.drawable.GradientDrawable().apply {
             setColor(0xFFFFFFFF.toInt())
             cornerRadius = dp(18).toFloat()
-            setStroke(dp(1), 0xFFE2E9E6.toInt())
+            setStroke(dp(1), 0xFFE1E7EE.toInt())
         }
+        elevation = dp(1).toFloat()
         layoutParams = params().apply { bottomMargin = dp(12) }
     }
 
     private fun actionButton(label: String, action: () -> Unit, primary: Boolean = false): Button =
         Button(this).apply {
             text = label
-            textSize = 15f
+            textSize = 14f
             isAllCaps = false
             typeface = Typeface.DEFAULT_BOLD
-            minHeight = dp(58)
-            minimumHeight = dp(58)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            setTextColor(if (primary) 0xFFFFFFFF.toInt() else NAVY)
-            backgroundTintList = android.content.res.ColorStateList.valueOf(if (primary) NAVY else 0xFFE6EEEA.toInt())
+            minHeight = dp(50)
+            minimumHeight = dp(50)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setTextColor(NAVY)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(if (primary) GOLD.toInt() else 0xFFF5F7FA.toInt())
+                cornerRadius = dp(14).toFloat()
+                if (!primary) setStroke(dp(1), 0xFFDCE4EC.toInt())
+            }
+            elevation = dp(1).toFloat()
             contentDescription = label
             setOnClickListener { action() }
         }
 
     private fun buildUi() {
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, true)
+        window.statusBarColor = NAVY
+        window.navigationBarColor = NAVY
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(BG)
         }
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            view.setPadding(0, bars.top, 0, bars.bottom)
+            insets
+        }
         val scroll = ScrollView(this).apply { isFillViewport = true }
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(22), dp(18), dp(18))
+            setPadding(dp(16), dp(12), dp(16), dp(28))
         }
 
-        val brand = LinearLayout(this).apply {
+        val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(2), dp(4), dp(2), dp(14))
         }
-        val mark = text("K", 25f, 0xFFFFFFFF.toInt(), true).apply {
+        val mark = text("K", 27f, GOLD, true).apply {
             gravity = Gravity.CENTER
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(NAVY); cornerRadius = dp(15).toFloat()
+                setColor(NAVY)
+                setShape(android.graphics.drawable.GradientDrawable.OVAL)
+                setStroke(dp(2), GOLD)
             }
-            layoutParams = params(dp(52), dp(52))
+            layoutParams = params(dp(54), dp(54))
         }
-        brand.addView(mark)
+        topBar.addView(mark)
         val brandWords = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), 0, 0, 0)
+            setPadding(dp(11), 0, 0, 0)
         }
-        brandWords.addView(text("KAMOU VISION", 22f, NAVY, true))
-        brandWords.addView(text("EMPLOI • MOBILITÉ • AVENIR", 11f, MUTED, true))
-        brand.addView(brandWords)
-        content.addView(brand)
-        content.addView(text("Votre chemin vers un emploi légal en Europe.", 16f, INK, true).apply {
-            setPadding(0, dp(20), 0, dp(12))
-        })
+        brandWords.addView(text("KAMOU VISION", 19f, NAVY, true))
+        brandWords.addView(text("EMPLOI • MOBILITÉ • AVENIR", 10f, MUTED, true))
+        topBar.addView(brandWords, LinearLayout.LayoutParams(0, -2, 1f))
+        val menuButton = TextView(this).apply {
+            text = "☰"
+            textSize = 28f
+            setTextColor(NAVY)
+            gravity = Gravity.CENTER
+            contentDescription = "Ouvrir le menu principal"
+            setPadding(dp(12), dp(5), dp(8), dp(5))
+            setOnClickListener { showMainMenu(this) }
+        }
+        topBar.addView(menuButton, params(dp(52), dp(52)))
+        content.addView(topBar)
 
-        val profileCard = card()
-        profileCard.addView(text("VOTRE PROFIL PROFESSIONNEL", 13f, GREEN, true))
-        profileCard.addView(text("Préparez vos informations pour mieux cibler les offres. Vos données restent enregistrées sur cet appareil.", 14f, INK).apply {
-            setPadding(0, dp(7), 0, dp(10))
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(22), dp(20), dp(20))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(NAVY, 0xFF174C6B.toInt())
+            ).apply { cornerRadius = dp(24).toFloat() }
+            elevation = dp(3).toFloat()
+        }
+        hero.addView(text("BIENVENUE SUR", 12f, 0xFFE8C77E.toInt(), true))
+        hero.addView(text("KAMOU VISION", 27f, 0xFFFFFFFF.toInt(), true).apply {
+            setPadding(0, dp(3), 0, dp(5))
         })
-        profileCard.addView(actionButton("Créer / modifier mon profil", ::showProfileEditor, true))
-        content.addView(profileCard)
+        hero.addView(text("Découvrez les opportunités d'emploi en Europe et avancez vers un projet professionnel légal.", 15f, 0xFFF2F6FA.toInt()).apply {
+            setPadding(0, 0, 0, dp(16))
+        })
+        hero.addView(actionButton("⌕  Explorer les offres  ›", {
+            showFavoritesOnly = false
+            showTrackedOnly = false
+            (content.parent as? ScrollView)?.smoothScrollTo(0, results.top)
+        }, true))
+        content.addView(hero, params().apply { bottomMargin = dp(18) })
 
-        status = text("Connexion au serveur…", 14f, 0xFF80520F.toInt(), true).apply {
-            setPadding(dp(14), dp(13), dp(14), dp(13))
+        status = text("Connexion au serveur…", 12f, 0xFF77551B.toInt(), true).apply {
+            setPadding(dp(13), dp(11), dp(13), dp(11))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFFFFF1D9.toInt()); cornerRadius = dp(12).toFloat()
+                setColor(0xFFFFF3D9.toInt())
+                cornerRadius = dp(13).toFloat()
             }
         }
-        content.addView(status, params().apply { bottomMargin = dp(16) })
+        content.addView(status, params().apply { bottomMargin = dp(18) })
 
-        content.addView(text("QUE VOULEZ-VOUS FAIRE ?", 13f, MUTED, true).apply {
-            setPadding(0, dp(2), 0, dp(10))
+        val dashboardHeading = horizontalRow()
+        dashboardHeading.addView(text("Votre tableau de bord", 18f, NAVY, true),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        dashboardHeading.addView(text("EN UN COUP D'ŒIL", 9f, MUTED, true))
+        content.addView(dashboardHeading, params().apply { bottomMargin = dp(10) })
+
+        val stats = horizontalRow()
+        val offersCount = opportunities.size
+        val trackedCount = applicationStatuses.size
+        val alertsCount = opportunities.count {
+            it.status.contains("VERIF", true) || it.status.contains("A_VERIFIER", true)
+        }
+        stats.addView(statCard(offersCount.toString(), "Offres", "▣", NAVY), LinearLayout.LayoutParams(0, -2, 1f))
+        stats.addView(statCard(favoriteIds.size.toString(), "Favoris", "♥", GOLD.toInt()), LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(7) })
+        stats.addView(statCard(trackedCount.toString(), "Suivis", "▤", NAVY), LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(7) })
+        stats.addView(statCard(alertsCount.toString(), "À vérifier", "!", GOLD.toInt()), LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(7) })
+        content.addView(stats, params().apply { bottomMargin = dp(20) })
+
+        content.addView(text("Accès rapide", 18f, NAVY, true).apply {
+            setPadding(0, 0, 0, dp(10))
         })
-        val firstRow = horizontalRow()
-        firstRow.addView(actionButton("⌕  Trouver un emploi", ::showGuidedSearch, true), weighted())
-        firstRow.addView(actionButton("✓  Vérifier une offre", ::showVerificationHelp), weighted().apply { leftMargin = dp(8) })
-        content.addView(firstRow, params().apply { bottomMargin = dp(8) })
-        val secondRow = horizontalRow()
-        secondRow.addView(actionButton("♡  Mes favoris", {
-            showFavoritesOnly = !showFavoritesOnly
+        val quickRow1 = horizontalRow()
+        quickRow1.addView(quickCard("⌕", "Recherche guidée") { showGuidedSearch() },
+            LinearLayout.LayoutParams(0, dp(100), 1f))
+        quickRow1.addView(quickCard("✓", "Vérifier une offre") { showVerificationHelp() },
+            LinearLayout.LayoutParams(0, dp(100), 1f).apply { leftMargin = dp(9) })
+        content.addView(quickRow1, params().apply { bottomMargin = dp(9) })
+
+        val quickRow2 = horizontalRow()
+        quickRow2.addView(quickCard("♥", "Mes favoris") {
+            showFavoritesOnly = true
             showTrackedOnly = false
             renderOpportunities()
-        }), weighted())
-        secondRow.addView(actionButton("▤  Mes candidatures", {
-            showTrackedOnly = !showTrackedOnly
+            (content.parent as? ScrollView)?.smoothScrollTo(0, results.top)
+        }, LinearLayout.LayoutParams(0, dp(100), 1f))
+        quickRow2.addView(quickCard("▤", "Mes candidatures") {
+            showTrackedOnly = true
             showFavoritesOnly = false
             renderOpportunities()
-        }), weighted().apply { leftMargin = dp(8) })
-        content.addView(secondRow, params().apply { bottomMargin = dp(18) })
+            (content.parent as? ScrollView)?.smoothScrollTo(0, results.top)
+        }, LinearLayout.LayoutParams(0, dp(100), 1f).apply { leftMargin = dp(9) })
+        content.addView(quickRow2, params().apply { bottomMargin = dp(18) })
 
-        val helpCard = card()
-        helpCard.addView(text("BESOIN D'ÊTRE GUIDÉ ?", 13f, GREEN, true))
-        helpCard.addView(text("Répondez à quelques questions simples. KAMOU VISION vous aide à trouver les offres qui correspondent à votre métier.", 14f, INK).apply {
-            setPadding(0, dp(7), 0, dp(12))
+        val opportunityBanner = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(15), dp(14), dp(15), dp(14))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFFFFF5E2.toInt())
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), 0xFFF0D9A8.toInt())
+            }
+            setOnClickListener {
+                showFavoritesOnly = false
+                showTrackedOnly = false
+                (content.parent as? ScrollView)?.smoothScrollTo(0, results.top)
+            }
+        }
+        opportunityBanner.addView(text("✓", 24f, NAVY, true).apply {
+            gravity = Gravity.CENTER
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(GOLD.toInt())
+                setShape(android.graphics.drawable.GradientDrawable.OVAL)
+            }
+            layoutParams = params(dp(44), dp(44))
         })
-        helpCard.addView(actionButton("Commencer la recherche guidée", ::showGuidedSearch, true))
-        content.addView(helpCard)
+        opportunityBanner.addView(text("Pistes d'emploi à examiner\nChaque annonce doit être vérifiée", 13f, INK, true).apply {
+            setPadding(dp(12), 0, 0, 0)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        opportunityBanner.addView(text("›", 28f, NAVY, true))
+        content.addView(opportunityBanner, params().apply { bottomMargin = dp(20) })
+
+        val profileCard = card()
+        profileCard.addView(text("VOTRE PROFIL PROFESSIONNEL", 12f, NAVY, true))
+        profileCard.addView(text("Complétez vos informations pour mieux cibler les offres adaptées à votre expérience.", 14f, INK).apply {
+            setPadding(0, dp(6), 0, dp(10))
+        })
+        profileCard.addView(actionButton("Créer / modifier mon profil", ::showProfileEditor, false))
+        content.addView(profileCard)
 
         val portalCard = card()
-        portalCard.addView(text("CANDIDATER DEPUIS L'ÉTRANGER", 13f, GREEN, true))
-        portalCard.addView(text("Portugal : le portail public IEFP propose des offres destinées aux candidats hors UE qui ne résident pas au Portugal. La sélection et le contrat restent nécessaires pour demander un visa.", 14f, INK).apply {
-            setPadding(0, dp(8), 0, dp(12))
+        portalCard.addView(text("CANDIDATER DEPUIS L'ÉTRANGER", 12f, NAVY, true))
+        portalCard.addView(text("Consultez aussi les offres officielles ouvertes aux candidats hors UE. Un recrutement et un visa restent soumis aux conditions légales.", 14f, INK).apply {
+            setPadding(0, dp(6), 0, dp(10))
         })
-        portalCard.addView(actionButton("Voir les offres officielles du Portugal", ::openOfficialPortugalPortal))
+        portalCard.addView(actionButton("Voir les offres officielles du Portugal", ::openOfficialPortugalPortal, false))
         content.addView(portalCard)
 
         val heading = horizontalRow()
-        heading.addView(text("OPPORTUNITÉS D'EMPLOI", 16f, NAVY, true), LinearLayout.LayoutParams(0, -2, 1f))
-        heading.addView(actionButton("Actualiser", ::refresh), params(dp(112), dp(48)))
-        content.addView(heading, params().apply { topMargin = dp(6); bottomMargin = dp(10) })
+        heading.addView(text("Offres d'emploi", 18f, NAVY, true), LinearLayout.LayoutParams(0, -2, 1f))
+        heading.addView(actionButton("Actualiser", ::refresh, false), params(dp(112), dp(46)))
+        content.addView(heading, params().apply { topMargin = dp(8); bottomMargin = dp(10) })
 
         val searchRow = horizontalRow()
         searchField = EditText(this).apply {
             hint = "Métier, pays ou entreprise"
-            textSize = 16f
+            textSize = 15f
             setSingleLine(true)
+            setTextColor(INK)
+            setHintTextColor(MUTED)
             setPadding(dp(14), dp(10), dp(14), dp(10))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFFFFFFFF.toInt()); cornerRadius = dp(12).toFloat()
-                setStroke(dp(1), 0xFFD8E2DD.toInt())
+                setColor(0xFFFFFFFF.toInt())
+                cornerRadius = dp(14).toFloat()
+                setStroke(dp(1), 0xFFDCE4EB.toInt())
             }
             contentDescription = "Rechercher un métier, un pays ou une entreprise"
             addTextChangedListener(object : android.text.TextWatcher {
@@ -208,7 +303,7 @@ class MainActivity : Activity() {
             })
         }
         searchRow.addView(searchField, LinearLayout.LayoutParams(0, dp(54), 1f))
-        searchRow.addView(actionButton("🎙", ::startVoiceSearch).apply {
+        searchRow.addView(actionButton("🎙", ::startVoiceSearch, false).apply {
             contentDescription = "Rechercher en parlant"
         }, params(dp(58), dp(54)).apply { leftMargin = dp(8) })
         content.addView(searchRow, params().apply { bottomMargin = dp(12) })
@@ -221,8 +316,87 @@ class MainActivity : Activity() {
 
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(buildBottomNavigation(), params())
         setContentView(root)
+        androidx.core.view.ViewCompat.requestApplyInsets(root)
+    }
+
+    private fun statCard(value: String, label: String, symbol: String, accent: Int): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(4), dp(11), dp(4), dp(11))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(if (accent == GOLD.toInt()) 0xFFFFF7E9.toInt() else 0xFFFFFFFF.toInt())
+                cornerRadius = dp(16).toFloat()
+                setStroke(dp(1), 0xFFE1E8EF.toInt())
+            }
+            addView(text(symbol, 18f, accent, true).apply { gravity = Gravity.CENTER })
+            addView(text(value, 22f, INK, true).apply { gravity = Gravity.CENTER })
+            addView(text(label, 10f, MUTED, true).apply { gravity = Gravity.CENTER })
+        }
+
+    private fun quickCard(symbol: String, label: String, action: () -> Unit): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(10), dp(8), dp(10))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFFFFFFFF.toInt())
+                cornerRadius = dp(17).toFloat()
+                setStroke(dp(1), 0xFFE0E7EF.toInt())
+            }
+            elevation = dp(1).toFloat()
+            addView(text(symbol, 27f, NAVY, true).apply { gravity = Gravity.CENTER })
+            addView(text(label, 12f, INK, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(4), 0, 0)
+            })
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { action() }
+        }
+
+    private fun showMainMenu(anchor: View) {
+        val popup = PopupMenu(this, anchor)
+        val items = listOf(
+            "Accueil", "Offres d'emploi", "Recherche guidée", "Vérifier une offre",
+            "Mes favoris", "Mes candidatures", "Mon profil", "Aide", "Configuration du serveur"
+        )
+        items.forEach { popup.menu.add(it) }
+        popup.setOnMenuItemClickListener { item ->
+            when (items.indexOf(item.title.toString())) {
+                0 -> {
+                    showFavoritesOnly = false
+                    showTrackedOnly = false
+                    searchField.setText("")
+                    (content.parent as? ScrollView)?.smoothScrollTo(0, 0)
+                }
+                1 -> {
+                    showFavoritesOnly = false
+                    showTrackedOnly = false
+                    (content.parent as? ScrollView)?.smoothScrollTo(0, results.top)
+                }
+                2 -> showGuidedSearch()
+                3 -> showVerificationHelp()
+                4 -> {
+                    showFavoritesOnly = true
+                    showTrackedOnly = false
+                    renderOpportunities()
+                    (content.parent as? ScrollView)?.smoothScrollTo(0, results.top)
+                }
+                5 -> {
+                    showTrackedOnly = true
+                    showFavoritesOnly = false
+                    renderOpportunities()
+                    (content.parent as? ScrollView)?.smoothScrollTo(0, results.top)
+                }
+                6 -> showProfileEditor()
+                7 -> showHelp()
+                8 -> configureServer()
+            }
+            true
+        }
+        popup.show()
     }
 
     private fun horizontalRow() = LinearLayout(this).apply {
