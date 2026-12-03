@@ -62,6 +62,9 @@ jobs:
             git commit -m "chore: persist collection database"
           fi
 
+          # Discard the pre-rebase generated JSON; it is rebuilt from the
+          # database after rebasing, so it cannot block the rebase as unstaged.
+          git restore docs/api/v1/opportunities.json
           git fetch origin main
           git rebase -X ours origin/main
 
