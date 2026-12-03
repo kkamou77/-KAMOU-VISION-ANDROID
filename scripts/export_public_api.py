@@ -48,6 +48,7 @@ def load_curated_opportunities(path: str | Path, today: date | None = None) -> l
             "first_seen_at": item["last_verified_at"],
             "last_seen_at": item["last_verified_at"],
             "last_verified_at": item["last_verified_at"],
+            "review_due_at": item["review_due_at"],
             "source_id": item["source_id"],
         })
     return items
