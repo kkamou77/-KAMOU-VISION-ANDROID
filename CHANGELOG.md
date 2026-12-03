@@ -1,3 +1,11 @@
+## 0.55.0 — Confidentialité et contrôle des données locales
+
+- Ajout d'une rubrique « Confidentialité et effacement des données » dans le menu.
+- Explication des données enregistrées localement, de la synchronisation HTTPS, des notifications et de la recherche vocale Android.
+- Ajout d'une suppression confirmée du profil, des favoris, du suivi et des préférences locales.
+- Annulation du travail périodique avant effacement; la synchronisation est recréée au prochain lancement.
+- Mise à jour de la politique de confidentialité et des conditions d'utilisation.
+
 ## 0.37.0 — Premier registre documentaire européen
 
 - Ajout de quatre sources officielles européennes : EURES, annuaire des services publics de l’emploi, EU Immigration Portal et règles Your Europe sur les travailleurs saisonniers hors UE.
