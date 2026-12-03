@@ -25,7 +25,7 @@ class MainActivity : Activity() {
         private const val VOICE_REQUEST = 710
     }
 
-    private val darkMode: Boolean get() = prefs.getBoolean("dark_mode", false)
+    private val darkMode: Boolean get() = prefs.getBoolean("dark_mode", true)
     private val NAVY: Int get() = if (darkMode) 0xFF0D2028.toInt() else 0xFF12313A.toInt()
     private val INK: Int get() = if (darkMode) 0xFFE8EFED.toInt() else 0xFF172B32.toInt()
     private val MUTED: Int get() = if (darkMode) 0xFFB0BFBA.toInt() else 0xFF5D6C70.toInt()
@@ -48,7 +48,7 @@ class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("kamou", Context.MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        setTheme(if (prefs.getBoolean("dark_mode", false)) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
+        setTheme(if (prefs.getBoolean("dark_mode", true)) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
         super.onCreate(savedInstanceState)
         favoriteIds = prefs.getStringSet("favorite_ids", emptySet())?.toSet() ?: emptySet()
         try {
@@ -169,9 +169,10 @@ class MainActivity : Activity() {
 
     private fun buildUi() {
         val yellow = 0xFFFFD21F.toInt()
-        val black = 0xFF090D14.toInt()
-        val tileBlue = 0xFF17243A.toInt()
-        val brightBlue = 0xFF174B91.toInt()
+        val primaryText = if (darkMode) primaryText else INK
+        val black = if (darkMode) 0xFF090D14.toInt() else BG
+        val tileBlue = if (darkMode) 0xFF17243A.toInt() else SURFACE
+        val brightBlue = if (darkMode) 0xFF174B91.toInt() else 0xFF176B55.toInt()
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(black)
@@ -202,12 +203,12 @@ class MainActivity : Activity() {
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(tileBlue)
                 cornerRadius = dp(13).toFloat()
-                setStroke(dp(1), 0xFF2A3C59.toInt())
+                setStroke(dp(1), BORDER)
             }
             addView(lineIcon("info", yellow, 20), params(dp(24), dp(24)))
             val tickerText = text(
                 "  ACTUALITÉS  •  Nouvelles pistes en Italie  •  Recrutement international  •  Conseils visa et permis de travail  •  Offres à vérifier  •  ",
-                12f, 0xFFE5EDF8.toInt(), true
+                12f, if (darkMode) 0xFFE5EDF8.toInt() else INK, true
             ).apply {
                 isSingleLine = true
                 ellipsize = android.text.TextUtils.TruncateAt.MARQUEE
@@ -219,7 +220,7 @@ class MainActivity : Activity() {
         }
         content.addView(newsTicker, params().apply { bottomMargin = dp(16) })
 
-        content.addView(text("EXPLORER LES OPPORTUNITÉS", 12f, 0xFFB9C5D8.toInt(), true).apply {
+        content.addView(text("EXPLORER LES OPPORTUNITÉS", 12f, if (darkMode) 0xFFB9C5D8.toInt() else MUTED, true).apply {
             setPadding(0, dp(4), 0, dp(10))
         })
 
@@ -337,7 +338,7 @@ class MainActivity : Activity() {
         status = text("Connexion au serveur…", 13f, 0xFFFFD875.toInt(), true).apply {
             setPadding(dp(12), dp(11), dp(12), dp(11))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF282334.toInt()); cornerRadius = dp(11).toFloat()
+                setColor(if (darkMode) 0xFF282334.toInt() else SURFACE); cornerRadius = dp(11).toFloat()
             }
         }
         content.addView(status, params().apply { bottomMargin = dp(12) })
@@ -358,7 +359,7 @@ class MainActivity : Activity() {
             setSingleLine(true)
             setPadding(dp(13), dp(9), dp(13), dp(9))
             setTextColor(0xFFFFFFFF.toInt())
-            setHintTextColor(0xFF9BAAC0.toInt())
+            setHintTextColor(if (darkMode) 0xFF9BAAC0.toInt() else MUTED)
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(tileBlue); cornerRadius = dp(12).toFloat()
                 setStroke(dp(1), 0xFF2A3C59.toInt())
