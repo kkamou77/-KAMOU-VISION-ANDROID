@@ -61,7 +61,7 @@ def test_spain_sepe_rss_categories_are_registered_but_disabled():
     assert all(item.collection_enabled is False for item in SPAIN_REGISTRY)
     assert all(item.publisher_reference_url == "https://sede.sepe.gob.es/portalSede/en/informacion/canales-RSS" for item in SPAIN_REGISTRY)
     assert all(item.feed_url.startswith(
-        "https://bnde.sistemanacionalempleo.es/en/portaltrabaja/resources/rss/"
+        "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/"
     ) for item in SPAIN_REGISTRY)
     assert len({item.source_id for item in ALL_REGISTRY}) == len(ALL_REGISTRY)
 
