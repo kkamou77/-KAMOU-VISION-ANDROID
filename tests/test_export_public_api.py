@@ -74,3 +74,5 @@ def test_public_export_merges_curated_offers(tmp_path: Path):
     )
     assert len(items) == 3
     assert items[0]["country"] == "Portugal"
+    assert items[0]["last_verified_at"] == "2026-12-03"
+    assert items[0]["review_due_at"] == "2026-12-04"
