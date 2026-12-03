@@ -25,6 +25,7 @@ Version du noyau Python : **0.37.0** ; application Android : **0.42.0**. Le noya
 
 - [Politique de confidentialité](docs/PRIVACY_POLICY.md)
 - [Conditions d'utilisation et sécurité des candidatures](docs/TERMS_OF_USE.md)
+- [Signature de l'APK release](docs/ANDROID_RELEASE_SIGNING.md)
 
 ## Offres IEFP du Portugal pour candidats non-résidents
 
