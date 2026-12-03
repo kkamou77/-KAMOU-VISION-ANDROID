@@ -403,39 +403,81 @@ class MainActivity : Activity() {
             .setTitle("1 sur 2 — Quel travail cherchez-vous ?")
             .setItems(jobs) { _, which ->
                 val job = jobs[which]
-                val countries = arrayOf(
-                    "Tous les pays", "Afrique — tous les pays", "Europe — tous les pays", "Amériques — tous les pays", "Asie — tous les pays", "Océanie — tous les pays",
+                val countries = listOf(
                     "Afrique du Sud", "Algérie", "Allemagne", "Arabie saoudite", "Australie", "Autriche", "Belgique", "Bénin", "Botswana", "Brésil", "Burkina Faso", "Cameroun", "Canada", "Chili", "Chine", "Chypre", "Colombie", "Comores", "Congo", "Corée du Sud", "Côte d'Ivoire", "Croatie", "Danemark", "Égypte", "Émirats arabes unis", "Espagne", "Estonie", "États-Unis", "Éthiopie", "Finlande", "France", "Gabon", "Gambie", "Ghana", "Grèce", "Guinée", "Inde", "Irlande", "Islande", "Italie", "Japon", "Kenya", "Lettonie", "Libéria", "Libye", "Lituanie", "Luxembourg", "Madagascar", "Malaisie", "Malawi", "Mali", "Malte", "Maroc", "Maurice", "Mauritanie", "Mexique", "Mozambique", "Namibie", "Niger", "Nigeria", "Norvège", "Nouvelle-Zélande", "Ouganda", "Pays-Bas", "Pologne", "Portugal", "Qatar", "Royaume-Uni", "Rwanda", "Sénégal", "Sierra Leone", "Singapour", "Somalie", "Soudan", "Suède", "Suisse", "Tanzanie", "Tchad", "Tchéquie", "Togo", "Tunisie", "Turquie", "Zambie", "Zimbabwe"
                 )
-                AlertDialog.Builder(this)
-                    .setTitle("2 sur 2 — Dans quel pays ?")
-                    .setItems(countries) { _, countryIndex ->
-                        val country = countries[countryIndex]
-                        selectedJobTerms = when (which) {
-                            0 -> listOf("maçon", "maçonnerie", "bâtiment", "coffreur", "ferrailleur")
-                            1 -> listOf("agriculture", "agricole", "élevage", "ferme", "saisonnier")
-                            2 -> listOf("usine", "production", "ouvrier", "fabrication", "industrie")
-                            3 -> listOf("hôtel", "restaurant", "cuisine", "serveur", "hôtellerie")
-                            4 -> listOf("nettoyage", "agent", "propreté", "entretien")
-                            5 -> listOf("transport", "logistique", "chauffeur", "entrepôt", "magasinier")
-                            6 -> listOf("pêche", "marin", "poisson", "aquaculture", "manutention")
-                            7 -> listOf("service", "manutention", "emballage", "conditionnement", "préparateur", "agent")
-                            8 -> listOf("formation", "apprentissage", "alternance", "stage", "apprenti")
-                            else -> emptyList()
-                        }
-                        selectedCountryFilter = if (country.startsWith("Tous") || country.contains("tous les pays")) "" else country.substringAfter(" — ", country)
-                        searchField.setText("")
-                        showFavoritesOnly = false; showTrackedOnly = false
-                        renderOpportunities()
-                        Toast.makeText(this, "Filtres appliqués : $job · $country", Toast.LENGTH_LONG).show()
+                val regions = linkedMapOf(
+                    "Tous les pays" to countries,
+                    "Afrique" to countries.filter { it in setOf("Afrique du Sud", "Algérie", "Bénin", "Botswana", "Burkina Faso", "Cameroun", "Comores", "Congo", "Côte d'Ivoire", "Égypte", "Éthiopie", "Gabon", "Gambie", "Ghana", "Guinée", "Kenya", "Libéria", "Libye", "Madagascar", "Malawi", "Mali", "Maroc", "Maurice", "Mauritanie", "Mozambique", "Namibie", "Niger", "Nigeria", "Ouganda", "Rwanda", "Sénégal", "Sierra Leone", "Somalie", "Soudan", "Tanzanie", "Tchad", "Togo", "Tunisie", "Zambie", "Zimbabwe") },
+                    "Europe" to countries.filter { it in setOf("Allemagne", "Autriche", "Belgique", "Chypre", "Croatie", "Danemark", "Espagne", "Estonie", "Finlande", "France", "Grèce", "Irlande", "Islande", "Italie", "Lettonie", "Lituanie", "Luxembourg", "Malte", "Norvège", "Pays-Bas", "Pologne", "Portugal", "Royaume-Uni", "Suède", "Suisse", "Tchéquie", "Turquie") },
+                    "Amériques" to countries.filter { it in setOf("Brésil", "Canada", "Chili", "Colombie", "États-Unis", "Mexique") },
+                    "Asie" to countries.filter { it in setOf("Arabie saoudite", "Chine", "Corée du Sud", "Émirats arabes unis", "Inde", "Japon", "Malaisie", "Qatar", "Singapour") },
+                    "Océanie" to countries.filter { it in setOf("Australie", "Nouvelle-Zélande") }
+                )
+                val entries = mutableListOf("Tous les pays").apply {
+                    addAll(listOf("Afrique — tous les pays", "Europe — tous les pays", "Amériques — tous les pays", "Asie — tous les pays", "Océanie — tous les pays"))
+                    addAll(countries)
+                }
+                val panel = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(18), dp(8), dp(18), dp(8))
+                }
+                val filter = EditText(this).apply {
+                    hint = "Rechercher un pays…"
+                    setSingleLine(true)
+                    textSize = 16f
+                }
+                val list = ListView(this)
+                val adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, entries)
+                list.adapter = adapter
+                panel.addView(filter)
+                panel.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(420)))
+                val dialog = AlertDialog.Builder(this)
+                    .setTitle("2 sur 2 — Choisissez un pays ou une région")
+                    .setView(panel)
+                    .setNegativeButton("Annuler", null)
+                    .create()
+                fun applyCountry(selection: String) {
+                    selectedJobTerms = when (which) {
+                        0 -> listOf("maçon", "maçonnerie", "bâtiment", "coffreur", "ferrailleur")
+                        1 -> listOf("agriculture", "agricole", "élevage", "ferme", "saisonnier")
+                        2 -> listOf("usine", "production", "ouvrier", "fabrication", "industrie")
+                        3 -> listOf("hôtel", "restaurant", "cuisine", "serveur", "hôtellerie")
+                        4 -> listOf("nettoyage", "agent", "propreté", "entretien")
+                        5 -> listOf("transport", "logistique", "chauffeur", "entrepôt", "magasinier")
+                        6 -> listOf("pêche", "marin", "poisson", "aquaculture", "manutention")
+                        7 -> listOf("service", "manutention", "emballage", "conditionnement", "préparateur", "agent")
+                        8 -> listOf("formation", "apprentissage", "alternance", "stage", "apprenti")
+                        else -> emptyList()
                     }
-                    .setNegativeButton("Retour", null)
-                    .show()
+                    selectedCountryFilter = when {
+                        selection == "Tous les pays" -> ""
+                        selection.endsWith(" — tous les pays") -> {
+                            val region = selection.substringBefore(" —")
+                            regions[region]?.joinToString("|") ?: ""
+                        }
+                        else -> selection
+                    }
+                    searchField.setText("")
+                    showFavoritesOnly = false
+                    showTrackedOnly = false
+                    renderOpportunities()
+                    Toast.makeText(this, "Filtres appliqués : $job · $selection", Toast.LENGTH_LONG).show()
+                }
+                list.setOnItemClickListener { _, _, position, _ ->
+                    applyCountry(adapter.getItem(position).orEmpty())
+                    dialog.dismiss()
+                }
+                filter.addTextChangedListener(object : android.text.TextWatcher {
+                    override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) {}
+                    override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) { adapter.filter.filter(text) }
+                    override fun afterTextChanged(editable: android.text.Editable?) {}
+                })
+                dialog.show()
             }
             .setNegativeButton("Annuler", null)
             .show()
     }
-
 
 
     private fun showDepartureAssistant() {
@@ -760,7 +802,7 @@ class MainActivity : Activity() {
         val visible = opportunities.filter { row ->
             (!showFavoritesOnly || favoriteIds.contains(row.id)) &&
                 (!showTrackedOnly || applicationStatuses.containsKey(row.id)) &&
-                (selectedCountryFilter.isBlank() || row.country.contains(selectedCountryFilter, ignoreCase = true)) &&
+                (selectedCountryFilter.isBlank() || selectedCountryFilter.split("|").any { country -> row.country.contains(country, ignoreCase = true) }) &&
                 (selectedJobTerms.isEmpty() || selectedJobTerms.any { term ->
                     listOf(row.title, row.summary, row.employer).any { value -> value.contains(term, ignoreCase = true) }
                 }) &&
