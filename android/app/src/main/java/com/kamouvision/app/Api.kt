@@ -7,6 +7,7 @@ import java.net.URL
  data class Opportunity(val id: String, val title: String, val employer: String, val country: String, val status: String, val url: String, val summary: String = "")
 
 object Api {
+    const val OPPORTUNITIES_PATH = "/api/v1/opportunities.json"
     fun get(base: String, path: String): JSONObject {
         val clean = base.trim().trimEnd('/')
         require(clean.startsWith("https://")) { "L'adresse du serveur doit commencer par https://" }
