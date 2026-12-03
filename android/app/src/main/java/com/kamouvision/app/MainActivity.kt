@@ -112,7 +112,7 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(22), dp(18), dp(18))
         }
 
-        content.addView(text("Votre chemin vers un emploi légal en Europe.", 16f, INK, true).apply {
+        content.addView(text("Votre avenir, par les voies légales : emploi, études et formation dans le monde.", 16f, INK, true).apply {
             setPadding(0, dp(20), 0, dp(12))
         })
 
@@ -159,6 +159,14 @@ class MainActivity : Activity() {
         })
         helpCard.addView(actionButton("Commencer la recherche guidée", ::showGuidedSearch, true))
         content.addView(helpCard)
+
+        val learningCard = card()
+        learningCard.addView(text("APPRENDRE À MIGRER LÉGALEMENT", 13f, GREEN, true))
+        learningCard.addView(text("Comprenez les voies légales, préparez votre projet et apprenez à reconnaître les arnaques avant de prendre une décision importante.", 14f, INK).apply {
+            setPadding(0, dp(8), 0, dp(12))
+        })
+        learningCard.addView(actionButton("Ouvrir le centre d'information", ::showLearningCenter, true))
+        content.addView(learningCard)
 
         val portalCard = card()
         portalCard.addView(text("CANDIDATER DEPUIS L'ÉTRANGER", 13f, GREEN, true))
@@ -245,8 +253,9 @@ class MainActivity : Activity() {
         val menu = PopupMenu(this, anchor)
         val labels = listOf(
             "Accueil", "Trouver un emploi", "Mes favoris", "Mes candidatures",
-            "Mon profil", "Visas et démarches par pays", "Vérifier une offre", "Aide",
-            if (darkMode) "Mode clair" else "Mode sombre", "Paramètres du serveur"
+            "Mon profil", "Centre d'information et de prévention", "Visas et démarches par pays",
+            "Vérifier une offre", "Aide", if (darkMode) "Mode clair" else "Mode sombre",
+            "Paramètres du serveur"
         )
         labels.forEachIndexed { index, label -> menu.menu.add(0, index, index, label) }
         menu.setOnMenuItemClickListener { item ->
@@ -256,11 +265,12 @@ class MainActivity : Activity() {
                 2 -> { showFavoritesOnly = true; showTrackedOnly = false; renderOpportunities() }
                 3 -> { showTrackedOnly = true; showFavoritesOnly = false; renderOpportunities() }
                 4 -> showProfileEditor()
-                5 -> showVisaGuides()
-                6 -> showVerificationHelp()
-                7 -> showHelp()
-                8 -> { prefs.edit().putBoolean("dark_mode", !darkMode).apply(); recreate() }
-                9 -> configureServer()
+                5 -> showLearningCenter()
+                6 -> showVisaGuides()
+                7 -> showVerificationHelp()
+                8 -> showHelp()
+                9 -> { prefs.edit().putBoolean("dark_mode", !darkMode).apply(); recreate() }
+                10 -> configureServer()
             }
             true
         }
@@ -413,6 +423,38 @@ class MainActivity : Activity() {
                     .show()
             }
             .setNegativeButton("Annuler", null)
+            .show()
+    }
+
+
+    private fun showLearningCenter() {
+        val topics = arrayOf(
+            "1. Les voies légales de mobilité",
+            "2. Comprendre visa et autorisation de travail",
+            "3. Préparer son projet et ses documents",
+            "4. Reconnaître les arnaques et faux recruteurs",
+            "5. Les dangers des routes irrégulières",
+            "6. Mes étapes avant de partir"
+        )
+        val explanations = arrayOf(
+            "Il existe plusieurs voies possibles selon le pays et votre situation : emploi salarié avec autorisation, travail saisonnier, études, formation ou apprentissage, mobilité pour certaines professions, regroupement familial lorsque les conditions sont réunies et autres programmes prévus par la loi.\n\nAucune voie n'est automatique. Vérifiez toujours les critères officiels du pays de destination, votre nationalité, votre résidence légale et votre situation personnelle.",
+            "Un visa d'entrée, une autorisation de travail et un titre de séjour sont des documents différents. Selon le pays, l'employeur doit parfois demander une autorisation avant que le candidat dépose sa demande de visa. Dans d'autres cas, une procédure particulière s'applique.\n\nNe voyagez pas avec un visa de tourisme en pensant qu'il autorise automatiquement à travailler. Consultez la fiche du pays et son portail gouvernemental.",
+            "Préparez un passeport valide, un CV exact, les preuves de vos expériences, diplômes ou formations, références professionnelles si disponibles, et les documents demandés pour la procédure visée. Faites traduire ou légaliser les documents uniquement lorsque l'autorité compétente l'exige.\n\nNe fournissez jamais de faux diplôme, faux contrat ou fausse expérience. Les exigences varient selon le pays, le métier et le type de visa.",
+            "Méfiez-vous des promesses de visa garanti, des contrats sans employeur identifiable, des adresses électroniques douteuses, des demandes de paiement sur un compte personnel et des pressions pour payer immédiatement.\n\nVérifiez l'existence de l'entreprise dans les registres officiels, contactez-la par ses coordonnées publiques et confirmez l'offre auprès de l'employeur. Un paiement à un intermédiaire ne garantit ni emploi ni visa. Ne remettez pas votre passeport original à un recruteur.",
+            "Les traversées maritimes et les trajets clandestins dans le désert exposent à des risques graves : noyade, déshydratation, violences, exploitation, abandon et disparition. Les passeurs ne garantissent ni sécurité ni arrivée.\n\nCette application encourage les démarches légales et la recherche d'informations fiables. Si une personne est en danger immédiat, contactez les services d'urgence ou les autorités compétentes du lieu où elle se trouve.",
+            "Avant tout départ : 1) identifier une voie légale adaptée ; 2) vérifier les règles sur un site gouvernemental ; 3) vérifier l'employeur et le contrat ; 4) confirmer l'autorisation et le visa requis ; 5) calculer les frais réels et prévoir un budget ; 6) conserver des copies de ses documents et les coordonnées utiles.\n\nNe démissionnez pas, ne vendez pas vos biens et ne payez pas de frais importants sur la base d'une simple promesse."
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Centre d'information KAMOU VISION")
+            .setItems(topics) { _, index ->
+                AlertDialog.Builder(this)
+                    .setTitle(topics[index])
+                    .setMessage(explanations[index] + "\n\nÀ retenir : les règles changent et dépendent de chaque pays. Cette information est pédagogique et ne remplace pas une décision officielle ni un conseil juridique adapté.")
+                    .setPositiveButton("Compris", null)
+                    .setNeutralButton("Voir les démarches par pays") { _, _ -> showVisaGuides() }
+                    .show()
+            }
+            .setNegativeButton("Fermer", null)
             .show()
     }
 
