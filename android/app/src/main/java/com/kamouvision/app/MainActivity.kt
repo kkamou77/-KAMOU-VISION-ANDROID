@@ -655,6 +655,39 @@ class MainActivity : Activity() {
     }
 
 
+    private fun portfolioExamplesForTrade(trade: String): Pair<String, String> {
+        val value = trade.lowercase(java.util.Locale.ROOT)
+        return when {
+            listOf("maçon", "coffreur", "ferrailleur", "bâtiment", "construction", "chantier").any { value.contains(it) } ->
+                "Exemples : monter des murs, coffrer, ferrailler, couler du béton, lire un plan, faire des finitions." to
+                    "Exemples : truelle, niveau, bétonnière, matériel de coffrage, outils de ferraillage, équipements de protection."
+            listOf("agric", "ferme", "élevage", "jardin", "maraîch").any { value.contains(it) } ->
+                "Exemples : semer, planter, irriguer, récolter, trier, nourrir les animaux, nettoyer les installations." to
+                    "Exemples : outils agricoles, système d'irrigation, tracteur ou engins (si réellement utilisés), matériel d'élevage."
+            listOf("usine", "production", "industrie", "emballage", "conditionnement").any { value.contains(it) } ->
+                "Exemples : alimenter une ligne, assembler, contrôler la qualité, emballer, étiqueter, respecter une cadence." to
+                    "Exemples : outils d'assemblage, appareils de mesure, machines de production (préciser lesquelles), scanner."
+            listOf("cuisine", "restaurant", "hôtel", "hôtellerie", "serveur", "pâtiss").any { value.contains(it) } ->
+                "Exemples : préparer les ingrédients, cuisiner, dresser, servir, accueillir, nettoyer et appliquer les règles d'hygiène." to
+                    "Exemples : couteaux professionnels, four, matériel de cuisson, caisse, équipement de service."
+            listOf("nettoyage", "propreté", "entretien", "ménage").any { value.contains(it) } ->
+                "Exemples : nettoyer les sols, sanitaires et vitres, désinfecter, trier les déchets, entretenir les locaux." to
+                    "Exemples : aspirateur, autolaveuse, nettoyeur haute pression, produits et équipements de protection."
+            listOf("transport", "chauffeur", "logistique", "magasinier", "entrepôt", "livraison").any { value.contains(it) } ->
+                "Exemples : réceptionner, stocker, préparer des commandes, charger, livrer, inventorier, suivre des colis." to
+                    "Exemples : transpalette, chariot élévateur (si habilité), scanner, logiciel de stock, véhicule (permis requis selon le poste)."
+            listOf("pêche", "marin", "poisson").any { value.contains(it) } ->
+                "Exemples : préparer le matériel, participer aux opérations de pêche, trier, conserver et manutentionner les produits." to
+                    "Exemples : filets, cordages, matériel de tri et de conservation, équipements de sécurité maritime."
+            listOf("vente", "commerce", "accueil", "client", "service").any { value.contains(it) } ->
+                "Exemples : accueillir, conseiller, présenter les produits, encaisser, ranger, gérer les demandes des clients." to
+                    "Exemples : caisse, terminal de paiement, téléphone, ordinateur, outils de gestion (si utilisés)."
+            else ->
+                "Décrivez des tâches précises que vous avez déjà réalisées, avec des exemples concrets." to
+                    "Indiquez les outils, machines et équipements que vous savez réellement utiliser."
+        }
+    }
+
     private fun showSkillsPortfolio() {
         val fields = listOf(
             "trade" to "Métier réellement pratiqué",
@@ -680,7 +713,12 @@ class MainActivity : Activity() {
         val editors = linkedMapOf<String, EditText>()
         fields.forEach { (key, hint) ->
             val editor = EditText(this).apply {
-                this.hint = hint
+                val examples = portfolioExamplesForTrade(prefs.getString("portfolio_trade", "") ?: "")
+                this.hint = when (key) {
+                    "tasks" -> examples.first
+                    "tools" -> examples.second
+                    else -> hint
+                }
                 textSize = 15f
                 setText(prefs.getString("portfolio_$key", ""))
                 val multiLine = key in setOf(
