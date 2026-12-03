@@ -12,6 +12,7 @@ on:
       - 'scripts/export_public_api.py'
       - 'scripts/validate_collection_db.py'
       - 'scripts/probe_candidate_feeds.py'
+      - 'data/curated_opportunities.json'
       - 'pyproject.toml'
       - 'docs/api/**'
       - '.github/workflows/kamou-free-api.yml'
