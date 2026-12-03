@@ -393,7 +393,7 @@ class MainActivity : Activity() {
 
         val rowOne = horizontalRow()
         val employment = featureTile("briefcase", "Emploi & métiers", "Offres et secteurs", ::showGuidedSearch)
-        val agriculture = featureTile("leaf", "Agriculture", "Champs, fermes, serres", ::showGuidedSearch)
+        val agriculture = featureTile("leaf", "Agriculture", "Champs, fermes, serres") { showGuidedSearch(1) }
         rowOne.addView(employment, tileParams())
         rowOne.addView(agriculture, tileParams().apply { leftMargin = dp(9) })
         section.addView(rowOne, params().apply { bottomMargin = dp(9) })
@@ -717,9 +717,9 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun showGuidedSearch() {
+    private fun showGuidedSearch(initialJobIndex: Int? = null) {
         val jobs = arrayOf("Bâtiment / maçonnerie", "Agriculture / élevage", "Usine / production", "Hôtellerie / restauration", "Nettoyage", "Transport / logistique", "Pêche / travail manuel", "Services / manutention", "Formation / apprentissage", "Tous les métiers")
-        AlertDialog.Builder(this)
+        val jobDialog = AlertDialog.Builder(this)
             .setTitle("1 sur 2 — Quel travail cherchez-vous ?")
             .setItems(jobs) { _, which ->
                 val job = jobs[which]
@@ -797,6 +797,20 @@ class MainActivity : Activity() {
             }
             .setNegativeButton("Annuler", null)
             .show()
+
+        // The Agriculture shortcut opens directly on the agriculture pathway.
+        initialJobIndex?.takeIf { it in jobs.indices }?.let { index ->
+            jobDialog.listView.post {
+                val list = jobDialog.listView
+                if (jobDialog.isShowing && index < list.count) {
+                    list.performItemClick(
+                        list.getChildAt(index),
+                        index,
+                        list.adapter.getItemId(index)
+                    )
+                }
+            }
+        }
     }
 
 
