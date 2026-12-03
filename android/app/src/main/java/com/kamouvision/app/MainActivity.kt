@@ -1,12 +1,17 @@
 package com.kamouvision.app
 
 import android.Manifest
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -26,7 +31,7 @@ class MainActivity : Activity() {
     }
 
     private val darkMode: Boolean get() = prefs.getBoolean("dark_mode", false)
-    private val NAVY: Int get() = if (darkMode) 0xFF0D2028.toInt() else 0xFF12313A.toInt()
+    private val NAVY: Int get() = if (darkMode) 0xFF0D1728.toInt() else 0xFF101E35.toInt()
     private val INK: Int get() = if (darkMode) 0xFFE8EFED.toInt() else 0xFF172B32.toInt()
     private val MUTED: Int get() = if (darkMode) 0xFFB0BFBA.toInt() else 0xFF5D6C70.toInt()
     private val BG: Int get() = if (darkMode) 0xFF101B20.toInt() else 0xFFF4F7F6.toInt()
@@ -112,9 +117,9 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(22), dp(18), dp(18))
         }
 
-        content.addView(text("Votre avenir, par les voies légales : emploi, études et formation dans le monde.", 16f, INK, true).apply {
-            setPadding(0, dp(20), 0, dp(12))
-        })
+        content.addView(buildHomeShowcase())
+        content.addView(buildServiceGrid())
+        content.addView(buildJourneyCard())
 
         val profileCard = card()
         profileCard.addView(text("VOTRE PROFIL PROFESSIONNEL", 13f, GREEN, true))
@@ -168,6 +173,15 @@ class MainActivity : Activity() {
         learningCard.addView(actionButton("Ouvrir le centre d'information", ::showLearningCenter, true))
         learningCard.addView(actionButton("Tester mes connaissances", ::showMigrationQuiz))
         content.addView(learningCard)
+
+        val skillsCard = card()
+        skillsCard.addView(text("VALORISER MON EXPÉRIENCE", 13f, GREEN, true))
+        skillsCard.addView(text("Présentez les métiers pratiqués, les tâches maîtrisées et les preuves que vous pouvez fournir. Aucun diplôme n'est présumé.", 14f, INK).apply {
+            setPadding(0, dp(8), 0, dp(12))
+        })
+        skillsCard.addView(actionButton("Créer mon portfolio de compétences", ::showSkillsPortfolio, true))
+        skillsCard.addView(actionButton("Voir mon savoir-faire enregistré", ::showSkillsPortfolioSummary))
+        content.addView(skillsCard)
 
         val assistantCard = card()
         assistantCard.addView(text("PRÉPARER MON PROJET DE DÉPART", 13f, GREEN, true))
@@ -230,7 +244,268 @@ class MainActivity : Activity() {
         scroll.addView(content)
         root.addView(buildTopBar(), params())
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(buildBottomNavigation(), params())
         setContentView(root)
+    }
+
+    private inner class BrandMarkView(context: Context) : View(context) {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val w = width.toFloat(); val h = height.toFloat()
+            p.color = 0xFFFFD477.toInt()
+            canvas.drawCircle(w/2f, h/2f, minOf(w,h)*0.48f, p)
+            p.color = 0xFF12313A.toInt()
+            canvas.drawCircle(w/2f, h/2f, minOf(w,h)*0.39f, p)
+            p.color = 0xFFFFD477.toInt(); p.style = Paint.Style.STROKE; p.strokeWidth = dp(2).toFloat()
+            canvas.drawCircle(w/2f, h/2f, minOf(w,h)*0.27f, p)
+            canvas.drawOval(w*0.34f,h*0.23f,w*0.66f,h*0.77f,p)
+            canvas.drawLine(w*0.24f,h*0.5f,w*0.76f,h*0.5f,p)
+            p.style = Paint.Style.FILL
+            val route = Path().apply {
+                moveTo(w*0.28f,h*0.64f); cubicTo(w*0.4f,h*0.47f,w*0.57f,h*0.7f,w*0.72f,h*0.34f)
+            }
+            p.strokeWidth = dp(2).toFloat(); p.style = Paint.Style.STROKE
+            canvas.drawPath(route,p); p.style = Paint.Style.FILL
+            canvas.drawCircle(w*0.72f,h*0.34f,dp(3).toFloat(),p)
+        }
+    }
+
+    private fun buildHomeShowcase(): LinearLayout {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(20), dp(20), dp(18))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xFF101E35.toInt(), 0xFF1A3450.toInt(), 0xFF23445A.toInt())
+            ).apply { cornerRadius = dp(26).toFloat() }
+            layoutParams = params().apply { bottomMargin = dp(18) }
+        }
+
+        val topLine = horizontalRow()
+        topLine.gravity = Gravity.CENTER_VERTICAL
+        topLine.addView(text("KAMOU VISION  ·  TON ESPACE", 11f, 0xFFB9F36A.toInt(), true),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        topLine.addView(text("MOBILITÉ • AVENIR", 9f, 0xFFB9C8D8.toInt(), true))
+        panel.addView(topLine)
+
+        panel.addView(text("Bonjour !", 16f, 0xFFB9C8D8.toInt(), true).apply {
+            setPadding(0, dp(17), 0, dp(4))
+        })
+        panel.addView(text("Le monde offre\nd'autres chemins.", 29f, 0xFFFFFFFF.toInt(), true).apply {
+            setLineSpacing(dp(1).toFloat(), 1f)
+            setPadding(0, 0, 0, dp(8))
+        })
+        panel.addView(text(
+            "Travail, formation et mobilité légale : préparez votre projet avec des informations fiables.",
+            14f, 0xFFD5E0EA.toInt()
+        ).apply { setPadding(0, 0, 0, dp(16)) })
+
+        val explore = Button(this).apply {
+            text = "Explorer les opportunités   ↗"
+            textSize = 15f
+            isAllCaps = false
+            typeface = Typeface.DEFAULT_BOLD
+            minHeight = dp(54)
+            setTextColor(0xFF101E35.toInt())
+            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFB9F36A.toInt())
+            contentDescription = "Explorer les opportunités de travail et de formation"
+            setOnClickListener { showGuidedSearch() }
+        }
+        panel.addView(explore, params().apply { bottomMargin = dp(14) })
+
+        val metrics = horizontalRow()
+        fun metric(value: String, label: String): LinearLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(11), dp(10), dp(8), dp(10))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0x1FFFFFFF)
+                cornerRadius = dp(14).toFloat()
+                setStroke(dp(1), 0x35FFFFFF)
+            }
+            addView(text(value, 22f, 0xFFFFFFFF.toInt(), true))
+            addView(text(label, 10f, 0xFFD5E0EA.toInt(), true).apply {
+                setPadding(0, dp(2), 0, 0)
+            })
+        }
+        metrics.addView(metric(opportunities.size.toString(), "Pistes emploi"),
+            LinearLayout.LayoutParams(0, dp(68), 1f))
+        metrics.addView(metric(favoriteIds.size.toString(), "Favoris"),
+            LinearLayout.LayoutParams(0, dp(68), 1f).apply { leftMargin = dp(8) })
+        metrics.addView(metric(applicationStatuses.size.toString(), "Candidatures"),
+            LinearLayout.LayoutParams(0, dp(68), 1f).apply { leftMargin = dp(8) })
+        panel.addView(metrics)
+
+        animateEntrance(panel, 0L)
+        return panel
+    }
+
+    private fun buildServiceGrid(): LinearLayout {
+        val section = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = params().apply { bottomMargin = dp(12) }
+        }
+        section.addView(text("EXPLOREZ KAMOU VISION", 13f, MUTED, true).apply {
+            setPadding(dp(2), 0, 0, dp(9))
+        })
+
+        val rowOne = horizontalRow()
+        val employment = featureTile("briefcase", "Emploi & métiers", "Offres et secteurs", ::showGuidedSearch)
+        val agriculture = featureTile("leaf", "Agriculture", "Champs, fermes, serres") { showGuidedSearch(1) }
+        rowOne.addView(employment, tileParams())
+        rowOne.addView(agriculture, tileParams().apply { leftMargin = dp(9) })
+        section.addView(rowOne, params().apply { bottomMargin = dp(9) })
+
+        val rowTwo = horizontalRow()
+        val education = featureTile("book", "Études & formation", "Apprendre un métier", ::showLearningCenter)
+        val travel = featureTile("globe", "Voyage & visas", "Comprendre les démarches", ::showVisaGuides)
+        rowTwo.addView(education, tileParams())
+        rowTwo.addView(travel, tileParams().apply { leftMargin = dp(9) })
+        section.addView(rowTwo, params().apply { bottomMargin = dp(9) })
+
+        val rowThree = horizontalRow()
+        val safety = featureTile("shield", "Offres vérifiées", "Repérer les arnaques", ::showVerificationHelp)
+        val pathway = featureTile("route", "Mon parcours", "Être guidé étape par étape", ::showDepartureAssistant)
+        rowThree.addView(safety, tileParams())
+        rowThree.addView(pathway, tileParams().apply { leftMargin = dp(9) })
+        section.addView(rowThree)
+
+        listOf(employment, agriculture, education, travel, safety, pathway).forEachIndexed { index, view ->
+            animateEntrance(view, 70L + index * 55L)
+        }
+        return section
+    }
+
+    private fun tileParams() = LinearLayout.LayoutParams(0, dp(116), 1f)
+
+
+    private inner class FeatureIconView(context: Context, private val iconName: String) : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(2).toFloat()
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            paint.color = if (darkMode) 0xFFFFD477.toInt() else 0xFF176B62.toInt()
+            val save = canvas.save()
+            val scale = minOf(width, height) / 36f
+            canvas.translate((width - 36f * scale) / 2f, (height - 36f * scale) / 2f)
+            canvas.scale(scale, scale)
+            when (iconName) {
+                "briefcase" -> {
+                    canvas.drawRoundRect(RectF(5f, 12f, 31f, 29f), 3f, 3f, paint)
+                    canvas.drawRoundRect(RectF(12f, 7f, 24f, 14f), 2f, 2f, paint)
+                    canvas.drawLine(5f, 19f, 31f, 19f, paint)
+                }
+                "leaf" -> {
+                    val leaf = Path().apply { moveTo(7f, 27f); cubicTo(7f, 8f, 22f, 4f, 30f, 7f); cubicTo(30f, 23f, 20f, 31f, 7f, 27f); close() }
+                    canvas.drawPath(leaf, paint)
+                    canvas.drawLine(8f, 28f, 24f, 12f, paint)
+                }
+                "book" -> {
+                    val left = Path().apply { moveTo(18f, 10f); cubicTo(13f, 7f, 8f, 8f, 5f, 11f); lineTo(5f, 28f); cubicTo(10f, 25f, 14f, 26f, 18f, 29f); close() }
+                    val right = Path().apply { moveTo(18f, 10f); cubicTo(23f, 7f, 28f, 8f, 31f, 11f); lineTo(31f, 28f); cubicTo(26f, 25f, 22f, 26f, 18f, 29f); close() }
+                    canvas.drawPath(left, paint); canvas.drawPath(right, paint)
+                    canvas.drawLine(18f, 10f, 18f, 29f, paint)
+                }
+                "globe" -> {
+                    canvas.drawCircle(18f, 18f, 13f, paint)
+                    canvas.drawOval(RectF(12f, 5f, 24f, 31f), paint)
+                    canvas.drawLine(6f, 18f, 30f, 18f, paint)
+                }
+                "shield" -> {
+                    val shield = Path().apply { moveTo(18f, 4f); lineTo(29f, 8f); lineTo(28f, 20f); cubicTo(27f, 26f, 22f, 30f, 18f, 32f); cubicTo(14f, 30f, 9f, 26f, 8f, 20f); lineTo(7f, 8f); close() }
+                    canvas.drawPath(shield, paint)
+                    canvas.drawLine(12f, 18f, 16f, 22f, paint)
+                    canvas.drawLine(16f, 22f, 24f, 14f, paint)
+                }
+                else -> {
+                    val route = Path().apply { moveTo(8f, 27f); cubicTo(5f, 17f, 14f, 14f, 18f, 18f); cubicTo(23f, 24f, 30f, 20f, 28f, 9f) }
+                    canvas.drawPath(route, paint)
+                    canvas.drawCircle(8f, 27f, 3f, paint)
+                    canvas.drawCircle(28f, 9f, 3f, paint)
+                }
+            }
+            canvas.restoreToCount(save)
+        }
+    }
+
+    private fun featureTile(
+        iconName: String,
+        title: String,
+        subtitle: String,
+        action: () -> Unit
+    ): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(13), dp(12), dp(11), dp(11))
+
+        val tileShape = android.graphics.drawable.GradientDrawable().apply {
+            setColor(SURFACE)
+            cornerRadius = dp(19).toFloat()
+            setStroke(dp(1), BORDER)
+        }
+        background = android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(
+                if (darkMode) 0x33FFFFFF else 0x18000000
+            ),
+            tileShape,
+            null
+        )
+
+        isClickable = true
+        isFocusable = true
+        minimumHeight = dp(116)
+        contentDescription = "$title. $subtitle. Ouvrir cette rubrique."
+        setOnClickListener { action() }
+
+        val iconTile = FrameLayout(this@MainActivity).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(if (darkMode) 0xFF304149.toInt() else 0xFFE6F2EE.toInt())
+                cornerRadius = dp(13).toFloat()
+            }
+            addView(FeatureIconView(this@MainActivity, iconName).apply {
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER))
+        }
+        addView(iconTile, LinearLayout.LayoutParams(dp(44), dp(44)).apply {
+            bottomMargin = dp(7)
+        })
+        addView(text(title, 14f, INK, true).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        })
+        addView(text(subtitle, 11f, MUTED).apply {
+            setPadding(0, dp(3), 0, 0)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        })
+    }
+
+    private fun animateEntrance(view: View, delayMs: Long) {
+        // Respect Android's system animation setting (including "Remove animations").
+        // The content remains fully visible and usable when motion is disabled.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ValueAnimator.areAnimatorsEnabled()) {
+            view.alpha = 1f
+            view.translationY = 0f
+            return
+        }
+
+        view.alpha = 0f
+        view.translationY = dp(12).toFloat()
+        view.post {
+            if (!view.isAttachedToWindow) {
+                view.alpha = 1f
+                view.translationY = 0f
+                return@post
+            }
+            view.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay(delayMs)
+                .setDuration(320L)
+                .start()
+        }
     }
 
     private fun buildTopBar(): LinearLayout = LinearLayout(this).apply {
@@ -239,9 +514,17 @@ class MainActivity : Activity() {
         setPadding(dp(18), dp(10), dp(14), dp(10))
         setBackgroundColor(NAVY)
         val brand = LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(text("KAMOU VISION", 19f, 0xFFFFFFFF.toInt(), true))
-            addView(text("EMPLOI • MOBILITÉ • AVENIR", 10f, 0xFFD5AD62.toInt(), true))
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(BrandMarkView(this@MainActivity), LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+                rightMargin = dp(10)
+            })
+            val brandText = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(text("KAMOU VISION", 19f, 0xFFFFFFFF.toInt(), true))
+                addView(text("EMPLOI • MOBILITÉ • AVENIR", 10f, 0xFFD5AD62.toInt(), true))
+            }
+            addView(brandText)
         }
         addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         val menuButton = Button(this@MainActivity).apply {
@@ -300,21 +583,21 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER
         setPadding(dp(8), dp(7), dp(8), dp(7))
         setBackgroundColor(NAVY)
-        addView(navButton("Accueil") {
+        addView(navButton("⌂  Accueil") {
             showFavoritesOnly = false; showTrackedOnly = false
             searchField.setText("")
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) }
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("Offres") {
+        addView(navButton("⌕  Offres") {
             showFavoritesOnly = false; showTrackedOnly = false
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("Suivi") {
+        addView(navButton("▤  Suivi") {
             showTrackedOnly = true; showFavoritesOnly = false
             renderOpportunities()
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("Aide") { showHelp() }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        addView(navButton("ⓘ  Aide") { showHelp() }, LinearLayout.LayoutParams(0, dp(54), 1f))
     }
 
     private fun navButton(label: String, action: () -> Unit) = Button(this).apply {
@@ -325,6 +608,166 @@ class MainActivity : Activity() {
         setOnClickListener { action() }
     }
 
+
+    private fun portfolioExamplesForTrade(trade: String): Pair<String, String> {
+        val value = trade.lowercase(java.util.Locale.ROOT)
+        return when {
+            listOf("maçon", "coffreur", "ferrailleur", "bâtiment", "construction", "chantier").any { value.contains(it) } ->
+                "Exemples : monter des murs, coffrer, ferrailler, couler du béton, lire un plan, faire des finitions." to
+                    "Exemples : truelle, niveau, bétonnière, matériel de coffrage, outils de ferraillage, équipements de protection."
+            listOf("agric", "ferme", "élevage", "jardin", "maraîch").any { value.contains(it) } ->
+                "Exemples : semer, planter, irriguer, récolter, trier, nourrir les animaux, nettoyer les installations." to
+                    "Exemples : outils agricoles, système d'irrigation, tracteur ou engins (si réellement utilisés), matériel d'élevage."
+            listOf("usine", "production", "industrie", "emballage", "conditionnement").any { value.contains(it) } ->
+                "Exemples : alimenter une ligne, assembler, contrôler la qualité, emballer, étiqueter, respecter une cadence." to
+                    "Exemples : outils d'assemblage, appareils de mesure, machines de production (préciser lesquelles), scanner."
+            listOf("cuisine", "restaurant", "hôtel", "hôtellerie", "serveur", "pâtiss").any { value.contains(it) } ->
+                "Exemples : préparer les ingrédients, cuisiner, dresser, servir, accueillir, nettoyer et appliquer les règles d'hygiène." to
+                    "Exemples : couteaux professionnels, four, matériel de cuisson, caisse, équipement de service."
+            listOf("nettoyage", "propreté", "entretien", "ménage").any { value.contains(it) } ->
+                "Exemples : nettoyer les sols, sanitaires et vitres, désinfecter, trier les déchets, entretenir les locaux." to
+                    "Exemples : aspirateur, autolaveuse, nettoyeur haute pression, produits et équipements de protection."
+            listOf("transport", "chauffeur", "logistique", "magasinier", "entrepôt", "livraison").any { value.contains(it) } ->
+                "Exemples : réceptionner, stocker, préparer des commandes, charger, livrer, inventorier, suivre des colis." to
+                    "Exemples : transpalette, chariot élévateur (si habilité), scanner, logiciel de stock, véhicule (permis requis selon le poste)."
+            listOf("pêche", "marin", "poisson").any { value.contains(it) } ->
+                "Exemples : préparer le matériel, participer aux opérations de pêche, trier, conserver et manutentionner les produits." to
+                    "Exemples : filets, cordages, matériel de tri et de conservation, équipements de sécurité maritime."
+            listOf("vente", "commerce", "accueil", "client", "service").any { value.contains(it) } ->
+                "Exemples : accueillir, conseiller, présenter les produits, encaisser, ranger, gérer les demandes des clients." to
+                    "Exemples : caisse, terminal de paiement, téléphone, ordinateur, outils de gestion (si utilisés)."
+            else ->
+                "Décrivez des tâches précises que vous avez déjà réalisées, avec des exemples concrets." to
+                    "Indiquez les outils, machines et équipements que vous savez réellement utiliser."
+        }
+    }
+
+    private fun showSkillsPortfolio() {
+        val fields = listOf(
+            "trade" to "Métier réellement pratiqué",
+            "years" to "Années d'expérience (nombre)",
+            "tasks" to "Tâches que je sais réellement effectuer",
+            "tools" to "Outils, machines et équipements maîtrisés",
+            "sectors" to "Types de chantiers ou secteurs connus",
+            "evidence" to "Preuves disponibles (attestations, photos, références, certificats…)",
+            "reference" to "Référence professionnelle (nom/fonction, facultatif)",
+            "languages" to "Langues parlées et niveau réel (comprendre, parler, lire, écrire)",
+            "digital" to "Compétences numériques (téléphone, e-mail, ordinateur, logiciels, outils numériques)",
+            "safety" to "Sécurité, hygiène et prévention (consignes, équipements de protection, gestes sûrs)",
+            "teamwork" to "Compétences de travail (équipe, autonomie, organisation, ponctualité) — donnez des exemples",
+            "licenses" to "Permis, autorisations et habilitations réellement détenus (précisez le pays et la validité)",
+            "training" to "Formations suivies et apprentissages pratiques (avec ou sans diplôme)",
+            "availability" to "Disponibilité, horaires et mobilité géographique",
+            "other_skills" to "Autres compétences utiles pour travailler dans un autre secteur"
+        )
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+        }
+        val editors = linkedMapOf<String, EditText>()
+        fields.forEach { (key, hint) ->
+            val editor = EditText(this).apply {
+                val examples = portfolioExamplesForTrade(prefs.getString("portfolio_trade", "") ?: "")
+                this.hint = when (key) {
+                    "tasks" -> examples.first
+                    "tools" -> examples.second
+                    else -> hint
+                }
+                textSize = 15f
+                setText(prefs.getString("portfolio_$key", ""))
+                val multiLine = key in setOf(
+                    "tasks", "tools", "sectors", "evidence", "languages", "digital", "safety",
+                    "teamwork", "licenses", "training", "availability", "other_skills"
+                )
+                setSingleLine(!multiLine && key != "years")
+                inputType = when {
+                    key == "years" -> android.text.InputType.TYPE_CLASS_NUMBER
+                    multiLine -> android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                        android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                    else -> android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                }
+                minLines = if (multiLine) 2 else 1
+                gravity = if (minLines > 1) Gravity.TOP else Gravity.CENTER_VERTICAL
+                contentDescription = hint
+            }
+            editors[key] = editor
+            panel.addView(editor, params().apply { bottomMargin = dp(7) })
+        }
+        editors["trade"]?.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val examples = portfolioExamplesForTrade(s?.toString().orEmpty())
+                editors["tasks"]?.hint = examples.first
+                editors["tools"]?.hint = examples.second
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        val scroll = ScrollView(this).apply { addView(panel) }
+        AlertDialog.Builder(this)
+            .setTitle("Mon savoir-faire professionnel")
+            .setMessage("Décrivez uniquement ce que vous avez réellement fait. Ces informations sont déclarées par vous et ne sont pas certifiées par KAMOU VISION.")
+            .setView(scroll)
+            .setNeutralButton("Voir le résumé") { _, _ -> showSkillsPortfolioSummary() }
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Enregistrer") { _, _ ->
+                val editor = prefs.edit()
+                editors.forEach { (key, field) ->
+                    editor.putString("portfolio_$key", field.text.toString().trim())
+                }
+                editor.putBoolean("portfolio_self_declared", true)
+                editor.apply()
+                Toast.makeText(this, "Votre portfolio a été enregistré sur cet appareil.", Toast.LENGTH_LONG).show()
+            }
+            .show()
+    }
+
+    private fun showSkillsPortfolioSummary() {
+        val labels = listOf(
+            "trade" to "Métier",
+            "years" to "Expérience déclarée (années)",
+            "tasks" to "Tâches maîtrisées",
+            "tools" to "Outils et équipements",
+            "sectors" to "Chantiers et secteurs",
+            "evidence" to "Preuves disponibles",
+            "reference" to "Référence professionnelle",
+            "languages" to "Langues et niveaux déclarés",
+            "digital" to "Compétences numériques",
+            "safety" to "Sécurité et hygiène",
+            "teamwork" to "Compétences de travail et exemples",
+            "licenses" to "Permis et habilitations",
+            "training" to "Formations et apprentissages",
+            "availability" to "Disponibilité et mobilité",
+            "other_skills" to "Autres compétences"
+        )
+        val details = labels.mapNotNull { (key, label) ->
+            prefs.getString("portfolio_$key", "")?.takeIf { it.isNotBlank() }?.let { "$label :\n$it" }
+        }
+        val separator = System.lineSeparator()
+        val message = if (details.isEmpty()) {
+            "Votre portfolio est encore vide. Ajoutez votre métier, vos tâches et les preuves que vous pouvez présenter."
+        } else {
+            "PORTFOLIO PROFESSIONNEL" + separator + details.joinToString(separator + separator) +
+                separator + separator + "STATUT : informations déclarées par l'utilisateur, non vérifiées par KAMOU VISION."
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Mon portfolio de compétences")
+            .setMessage(message)
+            .setPositiveButton("Copier le résumé") { _, _ ->
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Portfolio professionnel", message))
+                Toast.makeText(this, "Résumé copié. Vérifiez-le avant de l'envoyer.", Toast.LENGTH_LONG).show()
+            }
+            .setNeutralButton("Partager") { _, _ ->
+                val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(android.content.Intent.EXTRA_SUBJECT, "Mon portfolio professionnel")
+                    putExtra(android.content.Intent.EXTRA_TEXT, message)
+                }
+                startActivity(android.content.Intent.createChooser(shareIntent, "Partager mon portfolio"))
+            }
+            .setNegativeButton("Modifier") { _, _ -> showSkillsPortfolio() }
+            .show()
+    }
 
     private fun showProfileEditor() {
         val fields = listOf(
@@ -398,9 +841,9 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun showGuidedSearch() {
+    private fun showGuidedSearch(initialJobIndex: Int? = null) {
         val jobs = arrayOf("Bâtiment / maçonnerie", "Agriculture / élevage", "Usine / production", "Hôtellerie / restauration", "Nettoyage", "Transport / logistique", "Pêche / travail manuel", "Services / manutention", "Formation / apprentissage", "Tous les métiers")
-        AlertDialog.Builder(this)
+        val jobDialog = AlertDialog.Builder(this)
             .setTitle("1 sur 2 — Quel travail cherchez-vous ?")
             .setItems(jobs) { _, which ->
                 val job = jobs[which]
@@ -478,6 +921,20 @@ class MainActivity : Activity() {
             }
             .setNegativeButton("Annuler", null)
             .show()
+
+        // The Agriculture shortcut opens directly on the agriculture pathway.
+        initialJobIndex?.takeIf { it in jobs.indices }?.let { index ->
+            jobDialog.listView.post {
+                val list = jobDialog.listView
+                if (jobDialog.isShowing && index < list.count) {
+                    list.performItemClick(
+                        list.getChildAt(index),
+                        index,
+                        list.adapter.getItemId(index)
+                    )
+                }
+            }
+        }
     }
 
 
@@ -517,6 +974,16 @@ class MainActivity : Activity() {
             .setTitle("Votre objectif — 2/2")
             .setItems(objectives) { _, which ->
                 val objective = objectives[which]
+                val previousDestination = prefs.getString("assistant_destination", "").orEmpty()
+                val previousObjective = prefs.getString("assistant_objective", "").orEmpty()
+                val projectChanged = previousDestination != destination || previousObjective != objective
+                val projectEditor = prefs.edit()
+                    .putString("assistant_destination", destination)
+                    .putString("assistant_objective", objective)
+                if (projectChanged) {
+                    (0 until 5).forEach { projectEditor.remove("journey_step_$it") }
+                }
+                projectEditor.apply()
                 val profession = prefs.getString("profile_profession", "").orEmpty().ifBlank { "À préciser dans votre profil" }
                 val experience = prefs.getString("profile_experience", "").orEmpty().ifBlank { "À préciser" }
                 val nationality = prefs.getString("profile_nationality", "").orEmpty().ifBlank { "À préciser" }
@@ -541,6 +1008,143 @@ class MainActivity : Activity() {
                     .show()
             }
             .setNegativeButton("Retour") { _, _ -> showDepartureAssistant() }
+            .show()
+    }
+
+    private fun journeyStepsFor(objective: String): Array<String> {
+        return when {
+            objective.contains("emploi salarié", ignoreCase = true) -> arrayOf(
+                "Préciser le métier recherché, les compétences pratiques et les pays possibles",
+                "Vérifier les règles officielles d'embauche d'un candidat résidant à l'étranger",
+                "Identifier un employeur réel et confirmer qu'il accepte les candidatures depuis l'étranger",
+                "Préparer un CV exact, les références et les preuves d'expérience demandées pour ce métier",
+                "Confirmer le contrat, l'autorisation de travail, le visa, les frais et les délais auprès des autorités"
+            )
+            objective.contains("saisonnier", ignoreCase = true) -> arrayOf(
+                "Identifier les secteurs et les périodes de travail saisonnier autorisés",
+                "Vérifier le programme officiel, les quotas éventuels et les dates de candidature",
+                "Contrôler l'employeur, le contrat, le salaire, le logement et les conditions de transport",
+                "Préparer les documents exigés et les preuves d'expérience utiles",
+                "Confirmer l'autorisation et le visa saisonnier auprès des autorités compétentes avant le départ"
+            )
+            objective.contains("études", ignoreCase = true) -> arrayOf(
+                "Choisir une formation et vérifier que l'établissement est officiellement reconnu",
+                "Confirmer les conditions d'admission, les dates et les frais directement auprès de l'établissement",
+                "Établir un budget réaliste et vérifier les ressources exigées pour le séjour",
+                "Préparer les justificatifs scolaires, linguistiques, d'assurance et autres pièces demandées",
+                "Vérifier le visa étudiant, les règles de séjour et les limites éventuelles du travail étudiant"
+            )
+            objective.contains("formation", ignoreCase = true) || objective.contains("apprentissage", ignoreCase = true) -> arrayOf(
+                "Choisir un métier et une formation adaptée à son niveau et à son expérience",
+                "Vérifier la reconnaissance de l'organisme et la validité du programme dans le pays",
+                "Confirmer les conditions d'admission, la rémunération éventuelle et le financement",
+                "Préparer les preuves de compétences et les documents réellement exigés",
+                "Confirmer le statut de séjour, l'autorisation de formation et les droits au travail éventuels"
+            )
+            objective.contains("familial", ignoreCase = true) -> arrayOf(
+                "Identifier le lien familial et vérifier qu'il ouvre droit à cette procédure dans le pays",
+                "Consulter les conditions officielles concernant le statut du proche et le regroupement",
+                "Vérifier les conditions de ressources, logement, durée de séjour et autres critères applicables",
+                "Préparer uniquement les actes et justificatifs authentiques demandés par l'autorité",
+                "Confirmer la procédure, les rendez-vous, les frais et les délais auprès du consulat ou service compétent"
+            )
+            objective.contains("entreprendre", ignoreCase = true) || objective.contains("activité", ignoreCase = true) -> arrayOf(
+                "Définir l'activité, les clients visés et un plan d'affaires réaliste",
+                "Vérifier si le pays propose un statut de séjour permettant cette activité",
+                "Confirmer les conditions de capital, de financement et de qualification lorsqu'elles existent",
+                "Vérifier les règles d'immatriculation, fiscalité, assurance et autorisations professionnelles",
+                "Confirmer la procédure de visa et de séjour avant tout investissement important"
+            )
+            else -> arrayOf(
+                "Définir son objectif et le pays de destination",
+                "Comparer les voies légales possibles pour sa nationalité et sa résidence",
+                "Consulter les portails officiels et noter les conditions exactes",
+                "Préparer les preuves et documents correspondant à la voie retenue",
+                "Confirmer les autorisations, les frais et les conditions avant tout engagement"
+            )
+        }
+    }
+
+    private fun buildJourneyCard(): LinearLayout {
+        val destination = prefs.getString("assistant_destination", "").orEmpty()
+        val objective = prefs.getString("assistant_objective", "").orEmpty()
+        val steps = journeyStepsFor(objective)
+        val completed = steps.indices.count { prefs.getBoolean("journey_step_$it", false) }
+        val nextStep = steps.indices.firstOrNull { !prefs.getBoolean("journey_step_$it", false) }
+        val panel = card()
+        panel.addView(text("MON PARCOURS", 13f, GREEN, true))
+        if (destination.isBlank() || objective.isBlank()) {
+            panel.addView(text(
+                "Un projet clair commence par quelques étapes simples. KAMOU VISION vous aide à avancer sans brûler les étapes.",
+                14f, INK
+            ).apply { setPadding(0, dp(7), 0, dp(10)) })
+            panel.addView(actionButton("Construire mon parcours", ::showDepartureAssistant, true))
+        } else {
+            panel.addView(text("$objective · $destination", 17f, INK, true).apply {
+                setPadding(0, dp(7), 0, dp(4))
+            })
+            panel.addView(text("$completed étape(s) sur ${steps.size} validée(s)", 13f, MUTED).apply {
+                setPadding(0, 0, 0, dp(8))
+            })
+            val progress = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = steps.size
+                this.progress = completed
+                progressTintList = android.content.res.ColorStateList.valueOf(GREEN)
+                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(BORDER)
+            }
+            panel.addView(progress, params().apply {
+                height = dp(7)
+                bottomMargin = dp(8)
+            })
+            val nextLabel = nextStep?.let { "Prochaine étape : ${steps[it]}" }
+                ?: "Toutes les étapes de cette liste sont cochées. Vérifiez que les informations sont toujours à jour."
+            panel.addView(text(nextLabel, 13f, MUTED).apply {
+                setPadding(0, 0, 0, dp(10))
+            })
+            panel.addView(actionButton("Reprendre mes étapes", ::showJourneyChecklist, true))
+            panel.addView(actionButton("Modifier mon projet", ::showDepartureAssistant).apply {
+                minHeight = dp(48)
+            })
+        }
+        return panel
+    }
+
+    private fun showJourneyChecklist() {
+        val destination = prefs.getString("assistant_destination", "").orEmpty()
+        val objective = prefs.getString("assistant_objective", "").orEmpty()
+        if (destination.isBlank() || objective.isBlank()) {
+            showDepartureAssistant()
+            return
+        }
+        val steps = journeyStepsFor(objective)
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+        }
+        val checks = steps.mapIndexed { index, label ->
+            CheckBox(this).apply {
+                text = label
+                textSize = 14f
+                setTextColor(INK)
+                isChecked = prefs.getBoolean("journey_step_$index", false)
+                setPadding(0, dp(7), 0, dp(7))
+                contentDescription = "Étape ${index + 1} : $label"
+                setOnCheckedChangeListener { _, checked ->
+                    prefs.edit().putBoolean("journey_step_$index", checked).apply()
+                }
+            }.also { panel.addView(it) }
+        }
+        val scroll = ScrollView(this).apply { addView(panel) }
+        AlertDialog.Builder(this)
+            .setTitle("Votre parcours · $destination")
+            .setMessage("$objective\nCochez une étape uniquement lorsque vous l'avez réellement vérifiée ou terminée.")
+            .setView(scroll)
+            .setNegativeButton("Fermer", null)
+            .setPositiveButton("Actualiser") { _, _ ->
+                val done = checks.count { it.isChecked }
+                Toast.makeText(this, "Progression enregistrée : $done/${steps.size} étapes.", Toast.LENGTH_LONG).show()
+                recreate()
+            }
             .show()
     }
 
