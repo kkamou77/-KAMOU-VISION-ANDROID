@@ -5,11 +5,12 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [deploy/api-render, main]
+    branches: [main]
     paths:
       - 'android/**'
       - 'src/**'
       - 'scripts/export_public_api.py'
+      - 'pyproject.toml'
       - 'docs/api/**'
       - '.github/workflows/kamou-free-api.yml'
   schedule:
