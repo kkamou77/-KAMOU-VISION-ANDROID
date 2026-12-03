@@ -888,10 +888,66 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun journeyStepsFor(objective: String): Array<String> {
+        return when {
+            objective.contains("emploi salarié", ignoreCase = true) -> arrayOf(
+                "Préciser le métier recherché, les compétences pratiques et les pays possibles",
+                "Vérifier les règles officielles d'embauche d'un candidat résidant à l'étranger",
+                "Identifier un employeur réel et confirmer qu'il accepte les candidatures depuis l'étranger",
+                "Préparer un CV exact, les références et les preuves d'expérience demandées pour ce métier",
+                "Confirmer le contrat, l'autorisation de travail, le visa, les frais et les délais auprès des autorités"
+            )
+            objective.contains("saisonnier", ignoreCase = true) -> arrayOf(
+                "Identifier les secteurs et les périodes de travail saisonnier autorisés",
+                "Vérifier le programme officiel, les quotas éventuels et les dates de candidature",
+                "Contrôler l'employeur, le contrat, le salaire, le logement et les conditions de transport",
+                "Préparer les documents exigés et les preuves d'expérience utiles",
+                "Confirmer l'autorisation et le visa saisonnier auprès des autorités compétentes avant le départ"
+            )
+            objective.contains("études", ignoreCase = true) -> arrayOf(
+                "Choisir une formation et vérifier que l'établissement est officiellement reconnu",
+                "Confirmer les conditions d'admission, les dates et les frais directement auprès de l'établissement",
+                "Établir un budget réaliste et vérifier les ressources exigées pour le séjour",
+                "Préparer les justificatifs scolaires, linguistiques, d'assurance et autres pièces demandées",
+                "Vérifier le visa étudiant, les règles de séjour et les limites éventuelles du travail étudiant"
+            )
+            objective.contains("formation", ignoreCase = true) || objective.contains("apprentissage", ignoreCase = true) -> arrayOf(
+                "Choisir un métier et une formation adaptée à son niveau et à son expérience",
+                "Vérifier la reconnaissance de l'organisme et la validité du programme dans le pays",
+                "Confirmer les conditions d'admission, la rémunération éventuelle et le financement",
+                "Préparer les preuves de compétences et les documents réellement exigés",
+                "Confirmer le statut de séjour, l'autorisation de formation et les droits au travail éventuels"
+            )
+            objective.contains("familial", ignoreCase = true) -> arrayOf(
+                "Identifier le lien familial et vérifier qu'il ouvre droit à cette procédure dans le pays",
+                "Consulter les conditions officielles concernant le statut du proche et le regroupement",
+                "Vérifier les conditions de ressources, logement, durée de séjour et autres critères applicables",
+                "Préparer uniquement les actes et justificatifs authentiques demandés par l'autorité",
+                "Confirmer la procédure, les rendez-vous, les frais et les délais auprès du consulat ou service compétent"
+            )
+            objective.contains("entreprendre", ignoreCase = true) || objective.contains("activité", ignoreCase = true) -> arrayOf(
+                "Définir l'activité, les clients visés et un plan d'affaires réaliste",
+                "Vérifier si le pays propose un statut de séjour permettant cette activité",
+                "Confirmer les conditions de capital, de financement et de qualification lorsqu'elles existent",
+                "Vérifier les règles d'immatriculation, fiscalité, assurance et autorisations professionnelles",
+                "Confirmer la procédure de visa et de séjour avant tout investissement important"
+            )
+            else -> arrayOf(
+                "Définir son objectif et le pays de destination",
+                "Comparer les voies légales possibles pour sa nationalité et sa résidence",
+                "Consulter les portails officiels et noter les conditions exactes",
+                "Préparer les preuves et documents correspondant à la voie retenue",
+                "Confirmer les autorisations, les frais et les conditions avant tout engagement"
+            )
+        }
+    }
+
     private fun buildJourneyCard(): LinearLayout {
         val destination = prefs.getString("assistant_destination", "").orEmpty()
         val objective = prefs.getString("assistant_objective", "").orEmpty()
-        val completed = (0 until 5).count { prefs.getBoolean("journey_step_$it", false) }
+        val steps = journeyStepsFor(objective)
+        val completed = steps.indices.count { prefs.getBoolean("journey_step_$it", false) }
+        val nextStep = steps.indices.firstOrNull { !prefs.getBoolean("journey_step_$it", false) }
         val panel = card()
         panel.addView(text("MON PARCOURS", 13f, GREEN, true))
         if (destination.isBlank() || objective.isBlank()) {
@@ -904,18 +960,23 @@ class MainActivity : Activity() {
             panel.addView(text("$objective · $destination", 17f, INK, true).apply {
                 setPadding(0, dp(7), 0, dp(4))
             })
-            panel.addView(text("$completed étape(s) sur 5 validée(s)", 13f, MUTED).apply {
+            panel.addView(text("$completed étape(s) sur \${steps.size} validée(s)", 13f, MUTED).apply {
                 setPadding(0, 0, 0, dp(8))
             })
             val progress = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-                max = 5
+                max = steps.size
                 this.progress = completed
                 progressTintList = android.content.res.ColorStateList.valueOf(GREEN)
                 progressBackgroundTintList = android.content.res.ColorStateList.valueOf(BORDER)
             }
             panel.addView(progress, params().apply {
                 height = dp(7)
-                bottomMargin = dp(10)
+                bottomMargin = dp(8)
+            })
+            val nextLabel = nextStep?.let { "Prochaine étape : \${steps[it]}" }
+                ?: "Toutes les étapes de cette liste sont cochées. Vérifiez que les informations sont toujours à jour."
+            panel.addView(text(nextLabel, 13f, MUTED).apply {
+                setPadding(0, 0, 0, dp(10))
             })
             panel.addView(actionButton("Reprendre mes étapes", ::showJourneyChecklist, true))
             panel.addView(actionButton("Modifier mon projet", ::showDepartureAssistant).apply {
@@ -932,13 +993,7 @@ class MainActivity : Activity() {
             showDepartureAssistant()
             return
         }
-        val steps = arrayOf(
-            "Définir mon objectif et le pays de destination",
-            "Vérifier les règles sur un portail officiel",
-            "Préparer les preuves de mon expérience et mes documents",
-            "Vérifier l'employeur, l'établissement ou le programme",
-            "Confirmer les autorisations, les frais et les conditions avant tout départ"
-        )
+        val steps = journeyStepsFor(objective)
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(8), dp(18), dp(8))
@@ -950,7 +1005,7 @@ class MainActivity : Activity() {
                 setTextColor(INK)
                 isChecked = prefs.getBoolean("journey_step_$index", false)
                 setPadding(0, dp(7), 0, dp(7))
-                contentDescription = "Étape ${index + 1} : $label"
+                contentDescription = "Étape \${index + 1} : $label"
                 setOnCheckedChangeListener { _, checked ->
                     prefs.edit().putBoolean("journey_step_$index", checked).apply()
                 }
@@ -959,12 +1014,12 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this).apply { addView(panel) }
         AlertDialog.Builder(this)
             .setTitle("Votre parcours · $destination")
-            .setMessage("$objective\nCochez chaque étape lorsque vous l'avez réellement vérifiée ou terminée.")
+            .setMessage("$objective\nCochez une étape uniquement lorsque vous l'avez réellement vérifiée ou terminée.")
             .setView(scroll)
             .setNegativeButton("Fermer", null)
             .setPositiveButton("Actualiser") { _, _ ->
                 val done = checks.count { it.isChecked }
-                Toast.makeText(this, "Progression enregistrée : $done/5 étapes.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Progression enregistrée : $done/\${steps.size} étapes.", Toast.LENGTH_LONG).show()
                 recreate()
             }
             .show()
