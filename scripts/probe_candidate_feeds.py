@@ -61,7 +61,12 @@ def probe(entry, fetcher: SafeFetcher) -> dict:
             {"title": item.title, "url": item.url}
             for item in parsed_items[:5]
         ]
-        row["status"] = "VALID_XML_FEED" if nodes else "VALID_EMPTY_FEED"
+        if not nodes:
+            row["status"] = "VALID_EMPTY_FEED"
+        elif parsed_items:
+            row["status"] = "VALID_XML_FEED"
+        else:
+            row["status"] = "VALID_XML_FEED_NO_USABLE_ITEMS"
     except (ET.ParseError, ValueError) as exc:
         row["status"] = "INVALID_FEED"
         row["error"] = str(exc)
