@@ -71,4 +71,84 @@ NATIONAL_IMMIGRATION_SOURCES: tuple[RegistryEntry, ...] = (
         collection_enabled=False,
         feed_url=None,
     ),
+    RegistryEntry(
+        source_id="ca_ircc_work_in_canada",
+        publisher="Canada - Immigration, Réfugiés et Citoyenneté Canada (IRCC)",
+        official_domain="canada.ca",
+        reference_url="https://www.canada.ca/en/immigration-refugees-citizenship/services/work-canada.html",
+        source_kind="government_immigration",
+        documentary_status="DOMAINE_ET_REFERENCE_VERIFIES",
+        checked_on="2026-12-04",
+        can_support=("types_de_permis_de_travail", "demande_depuis_etranger",
+                     "permis_ferme_et_permis_ouvert", "orientation_vers_procedures_officielles"),
+        cannot_support=("offre_emploi_active", "eligibilite_individuelle_confirmee",
+                        "lmia_obtenue_pour_un_candidat", "visa_ou_permis_garanti"),
+        access_policy=(
+            "Portail officiel IRCC sur le travail temporaire au Canada. Un permis lié à un "
+            "employeur exige généralement une offre et, selon le cas, une EIMT/LMIA ou une "
+            "exemption. La page d'information ne prouve pas qu'un employeur recrute depuis le Sénégal."
+        ),
+        collection_enabled=False,
+        feed_url=None,
+    ),
+    RegistryEntry(
+        source_id="au_home_affairs_working_in_australia",
+        publisher="Australie - Department of Home Affairs",
+        official_domain="immi.homeaffairs.gov.au",
+        reference_url="https://immi.homeaffairs.gov.au/working-in-australia",
+        source_kind="government_immigration",
+        documentary_status="DOMAINE_ET_REFERENCE_VERIFIES",
+        checked_on="2026-12-04",
+        can_support=("categories_de_visas_de_travail", "voies_temporaires_et_permanentes",
+                     "migration_regionale", "conditions_generales_et_protection_des_travailleurs"),
+        cannot_support=("offre_emploi_active", "eligibilite_individuelle_confirmee",
+                        "visa_garanti", "sponsoring_employeur_pour_un_poste_precis"),
+        access_policy=(
+            "Page officielle du Department of Home Affairs présentant les visas permettant "
+            "de travailler en Australie. Le visa adapté dépend de l'activité et de la voie "
+            "d'immigration; cette page n'est ni une offre ni une promesse d'embauche."
+        ),
+        collection_enabled=False,
+        feed_url=None,
+    ),
+    RegistryEntry(
+        source_id="nz_immigration_work_visas",
+        publisher="Nouvelle-Zélande - Immigration New Zealand",
+        official_domain="immigration.govt.nz",
+        reference_url="https://www.immigration.govt.nz/work/visas-for-working-in-new-zealand/",
+        source_kind="government_immigration",
+        documentary_status="DOMAINE_ET_REFERENCE_VERIFIES",
+        checked_on="2026-12-04",
+        can_support=("inventaire_des_visas_de_travail", "conditions_generales_par_voie",
+                     "voies_avec_offre_d_employeur_accredite", "orientation_vers_demandes_officielles"),
+        cannot_support=("offre_emploi_active", "accreditation_d_un_employeur_non_verifiee",
+                        "eligibilite_individuelle_confirmee", "visa_garanti"),
+        access_policy=(
+            "Portail officiel Immigration New Zealand. L'Accredited Employer Work Visa "
+            "requiert notamment une offre à temps plein d'un employeur accrédité et un job check "
+            "approuvé; les conditions doivent être contrôlées pour chaque poste."
+        ),
+        collection_enabled=False,
+        feed_url=None,
+    ),
+    RegistryEntry(
+        source_id="uk_gov_skilled_worker_visa",
+        publisher="Royaume-Uni - Home Office / GOV.UK",
+        official_domain="gov.uk",
+        reference_url="https://www.gov.uk/skilled-worker-visa",
+        source_kind="government_immigration",
+        documentary_status="DOMAINE_ET_REFERENCE_VERIFIES",
+        checked_on="2026-12-04",
+        can_support=("conditions_du_visa_skilled_worker", "emploi_eligible_et_sponsor_agree",
+                     "certificate_of_sponsorship", "demande_depuis_hors_du_royaume_uni"),
+        cannot_support=("offre_emploi_active", "licence_sponsor_d_un_employeur_non_verifiee",
+                        "eligibilite_individuelle_confirmee", "visa_garanti"),
+        access_policy=(
+            "Page officielle GOV.UK. La voie Skilled Worker exige un emploi admissible, "
+            "un employeur approuvé par le Home Office et un Certificate of Sponsorship. "
+            "Les métiers et seuils applicables doivent être vérifiés au moment de chaque candidature."
+        ),
+        collection_enabled=False,
+        feed_url=None,
+    ),
 )
