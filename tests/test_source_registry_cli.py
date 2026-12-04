@@ -7,7 +7,7 @@ def test_cli_exports_complete_multicountry_registry_by_default(tmp_path, monkeyp
     monkeypatch.setattr("sys.argv", ["kamou-sources", "--output", str(target)])
     assert main() == 0
     data = json.loads(target.read_text(encoding="utf-8"))
-    assert data["validated_count"] == 15
+    assert data["validated_count"] == 17
     assert data["enabled_count"] == 0
 
 
