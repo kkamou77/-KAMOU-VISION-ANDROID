@@ -62,48 +62,7 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           disable-animations: true
-          script: |
-            set -eu
-            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-            # Évite que la boîte de dialogue de permission masque l'écran d'accueil.
-            adb shell pm grant com.kamouvision.app android.permission.POST_NOTIFICATIONS || true
-            adb shell am start -n com.kamouvision.app/.MainActivity
-            connected=false
-            for attempt in $(seq 1 60); do
-              adb shell uiautomator dump /sdcard/kamou-window.xml >/dev/null 2>&1 || true
-              adb pull /sdcard/kamou-window.xml "$RUNNER_TEMP/kamou-window.xml" >/dev/null 2>&1 || true
-              if grep -q "Serveur connecté" "$RUNNER_TEMP/kamou-window.xml" 2>/dev/null; then
-                connected=true
-                break
-              fi
-              if grep -q "Connexion impossible" "$RUNNER_TEMP/kamou-window.xml" 2>/dev/null; then
-                break
-              fi
-              sleep 2
-            done
-            if [ "$connected" != "true" ]; then
-              echo "L'application n'a pas confirmé la connexion à l'API après le délai de contrôle."
-              cat "$RUNNER_TEMP/kamou-window.xml" || true
-              adb logcat -d -t 5000 | grep -E "FATAL EXCEPTION|AndroidRuntime|kamouvision" || true
-              exit 1
-            fi
-            if grep -q "Connexion impossible" "$RUNNER_TEMP/kamou-window.xml"; then
-              echo "L'application affiche une erreur de connexion API."
-              cat "$RUNNER_TEMP/kamou-window.xml"
-              exit 1
-            fi
-            # Vérifie que WorkManager a bien remis la synchronisation périodique
-            # dans JobScheduler, puis que la tâche reste planifiée après passage
-            # de l'application en arrière-plan.
-            adb shell input keyevent KEYCODE_HOME
-            sleep 2
-            adb shell dumpsys jobscheduler > "$RUNNER_TEMP/kamou-jobscheduler.txt"
-            if ! grep -q "com.kamouvision.app" "$RUNNER_TEMP/kamou-jobscheduler.txt"; then
-              echo "La synchronisation WorkManager n'apparaît pas dans JobScheduler."
-              cat "$RUNNER_TEMP/kamou-jobscheduler.txt"
-              exit 1
-            fi
-            adb logcat -d -t 5000 | grep -E "FATAL EXCEPTION|AndroidRuntime" && exit 1 || true
+          script: sh android/smoke-test.sh
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
