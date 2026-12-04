@@ -204,9 +204,9 @@ ALL_REGISTRY: tuple[RegistryEntry, ...] = ITALY_REGISTRY + SPAIN_REGISTRY + PORT
 def complete_registry() -> tuple[RegistryEntry, ...]:
     """Retourne toutes les sources documentées, y compris le socle institutionnel UE."""
     from kamou_vision.collection.europe_catalog import EUROPEAN_CORE_SOURCES
-    from kamou_vision.collection.national_catalog import NATIONAL_IMMIGRATION_SOURCES
+    from kamou_vision.collection.national_catalog import NATIONAL_IMMIGRATION_SOURCES, NATIONAL_NEWS_SOURCES
 
-    entries = ALL_REGISTRY + EUROPEAN_CORE_SOURCES + NATIONAL_IMMIGRATION_SOURCES
+    entries = ALL_REGISTRY + EUROPEAN_CORE_SOURCES + NATIONAL_IMMIGRATION_SOURCES + NATIONAL_NEWS_SOURCES
     ids = [entry.source_id for entry in entries]
     if len(ids) != len(set(ids)):
         raise ValueError("Le registre complet contient des identifiants dupliqués")
