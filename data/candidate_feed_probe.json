@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-04T14:16:13.377508+00:00",
+  "checked_at": "2026-12-04T14:17:52.732438+00:00",
   "note": "Diagnostic only: aucune source n'est activée automatiquement.",
   "results": [
     {
@@ -107,7 +107,7 @@
       "fetched": true,
       "error": null,
       "item_count": 100,
-      "parseable_items": 8,
+      "parseable_items": 7,
       "status": "VALID_XML_FEED",
       "sample_items": [
         {
@@ -127,8 +127,8 @@
           "url": "https://ec.europa.eu/newsroom/eures/redirection/item/859079/en"
         },
         {
-          "title": "Powered by:",
-          "url": "https://ec.europa.eu/newsroom/eures/redirection/item/858426/en"
+          "title": "How to become a EURES Member/Partner",
+          "url": "https://ec.europa.eu/newsroom/eures/redirection/item/905879/en"
         }
       ]
     },
