@@ -136,7 +136,7 @@ def load_curated_opportunities(path: str | Path, today: date | None = None) -> l
     return items
 
 
-def load_curated_announcements(path: str | Path) -> list[dict]:
+def load_curated_announcements(path: str | Path, today: date | None = None) -> list[dict]:
     """Charge les annonces officielles de programmes sans les confondre avec des emplois."""
     target = Path(path)
     if not target.exists():
@@ -144,6 +144,7 @@ def load_curated_announcements(path: str | Path) -> list[dict]:
     payload = json.loads(target.read_text(encoding="utf-8"))
     if payload.get("schema_version") != 1 or not isinstance(payload.get("items"), list):
         raise ValueError("Fichier d'annonces officielles: schéma invalide")
+    current_day = today or date.today()
     items: list[dict] = []
     for item in payload["items"]:
         required = ("id", "title", "country", "location", "url", "summary",
@@ -179,7 +180,7 @@ def load_curated_announcements(path: str | Path) -> list[dict]:
             "employer": "",
             "country": item["country"],
             "location": item["location"],
-            "status": item["status"],
+            "status": item["status"] if current_day <= deadline else "A_REVÉRIFIER",
             "url": item["url"],
             "summary": item["summary"],
             "published_at": item["published_at"],
@@ -220,7 +221,7 @@ def export_items(db_path: str | Path, curated_path: str | Path,
     by_id = {item["id"]: item for item in items}
     for item in load_curated_opportunities(curated_path, today=today):
         by_id[item["id"]] = item
-    for item in load_curated_announcements(announcements_path):
+    for item in load_curated_announcements(announcements_path, today=today):
         by_id[item["id"]] = item
     return sorted(
         by_id.values(),
