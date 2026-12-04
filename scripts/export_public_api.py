@@ -82,8 +82,68 @@ def load_curated_opportunities(path: str | Path, today: date | None = None) -> l
     return items
 
 
+def load_curated_announcements(path: str | Path) -> list[dict]:
+    """Charge les annonces officielles de programmes sans les confondre avec des emplois."""
+    target = Path(path)
+    if not target.exists():
+        return []
+    payload = json.loads(target.read_text(encoding="utf-8"))
+    if payload.get("schema_version") != 1 or not isinstance(payload.get("items"), list):
+        raise ValueError("Fichier d'annonces officielles: schéma invalide")
+    items: list[dict] = []
+    for item in payload["items"]:
+        required = ("id", "title", "country", "location", "url", "summary",
+                    "source_id", "source_name", "source_reference_url",
+                    "publication_type", "category", "published_at", "deadline",
+                    "status", "last_verified_at")
+        if not isinstance(item, dict) or any(not item.get(key) for key in required):
+            raise ValueError("Annonce officielle incomplète")
+        parsed = urlsplit(item["url"])
+        source_ref = urlsplit(item["source_reference_url"])
+        if (parsed.scheme != "https" or parsed.hostname != "www.interno.gov.it"
+                or source_ref.scheme != "https" or source_ref.hostname != parsed.hostname):
+            raise ValueError("URL d'annonce officielle non autorisée")
+        if item["source_id"] != "it_min_lavoro_flussi":
+            raise ValueError("Source d'annonce officielle non reconnue")
+        if item["publication_type"] != "PROGRAMME_GOUVERNEMENTAL":
+            raise ValueError("Type de publication officiel invalide")
+        published = date.fromisoformat(item["published_at"])
+        verified = date.fromisoformat(item["last_verified_at"])
+        deadline = date.fromisoformat(item["deadline"])
+        if verified < published or deadline < published:
+            raise ValueError("Chronologie d'annonce officielle invalide")
+        for optional_date in ("opening_date", "next_milestone"):
+            if item.get(optional_date):
+                date.fromisoformat(item[optional_date])
+        items.append({
+            "publication_type": item["publication_type"],
+            "category": item["category"],
+            "source_name": item["source_name"],
+            "source_reference_url": item["source_reference_url"],
+            "id": item["id"],
+            "title": item["title"],
+            "employer": "",
+            "country": item["country"],
+            "location": item["location"],
+            "status": item["status"],
+            "url": item["url"],
+            "summary": item["summary"],
+            "published_at": item["published_at"],
+            "first_seen_at": item["last_verified_at"],
+            "last_seen_at": item["last_verified_at"],
+            "last_verified_at": item["last_verified_at"],
+            "deadline": item["deadline"],
+            "opening_date": item.get("opening_date"),
+            "next_milestone": item.get("next_milestone"),
+            "audience": item.get("audience", ""),
+            "source_id": item["source_id"],
+        })
+    return items
+
+
 def export_items(db_path: str | Path, curated_path: str | Path,
-                 today: date | None = None) -> list[dict]:
+                 today: date | None = None,
+                 announcements_path: str | Path = "data/curated_announcements.json") -> list[dict]:
     db_path = Path(db_path)
     if not db_path.exists():
         CollectionStore(db_path).close()
@@ -104,6 +164,8 @@ def export_items(db_path: str | Path, curated_path: str | Path,
     by_id = {item["id"]: item for item in items}
     for item in load_curated_opportunities(curated_path, today=today):
         by_id[item["id"]] = item
+    for item in load_curated_announcements(announcements_path):
+        by_id[item["id"]] = item
     return sorted(by_id.values(), key=lambda item: item.get("last_seen_at") or "", reverse=True)
 
 
@@ -111,9 +173,10 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--db", default="data/collection.sqlite3")
     parser.add_argument("--curated", default="data/curated_opportunities.json")
+    parser.add_argument("--announcements", default="data/curated_announcements.json")
     parser.add_argument("--output", default="docs/api/v1/opportunities.json")
     args = parser.parse_args()
-    items = export_items(args.db, args.curated)
+    items = export_items(args.db, args.curated, announcements_path=args.announcements)
     payload = {
         "schema_version": 1,
         "generated_at": datetime.now(timezone.utc).isoformat(),
