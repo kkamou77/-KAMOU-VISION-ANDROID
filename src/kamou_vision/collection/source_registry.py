@@ -149,9 +149,55 @@ PORTUGAL_REGISTRY: tuple[RegistryEntry, ...] = (
     ),
 )
 
+# Flux d'information officiels EURES (actualité et événements, pas des offres d'emploi).
+# Les flux RSS sont publiés directement depuis la salle de presse EURES de la Commission.
+# Ils restent désactivés jusqu'à validation technique depuis le runner.
+EURES_NEWS_REGISTRY: tuple[RegistryEntry, ...] = (
+    RegistryEntry(
+        source_id="eu_eures_news",
+        publisher="EURES / Autorité européenne du travail - Actualités",
+        official_domain="ec.europa.eu",
+        reference_url="https://ec.europa.eu/newsroom/eures/items",
+        source_kind="government_news",
+        documentary_status="DOMAINE_ET_REFERENCE_VERIFIES",
+        checked_on="2026-12-04",
+        can_support=("publication_d_information_institutionnelle",),
+        cannot_support=("offre_d_emploi_active", "recrutement_depuis_le_senegal",
+                        "engagement_d_un_employeur", "visa_ou_permis_individuel"),
+        access_policy=(
+            "Flux RSS officiel de la rubrique Actualités EURES. À afficher comme information "
+            "institutionnelle, jamais comme offre d'emploi. Les articles peuvent informer sur "
+            "la mobilité et les services, mais ne prouvent aucun recrutement individuel."
+        ),
+        collection_enabled=False,
+        feed_url="https://ec.europa.eu/newsroom/eures/feed?item_type_id=1445&lang=en&orderby=item_date",
+        publisher_reference_url="https://ec.europa.eu/newsroom/eures/items",
+    ),
+    RegistryEntry(
+        source_id="eu_eures_events",
+        publisher="EURES / Autorité européenne du travail - Événements",
+        official_domain="ec.europa.eu",
+        reference_url="https://ec.europa.eu/newsroom/eures/items",
+        source_kind="government_events",
+        documentary_status="DOMAINE_ET_REFERENCE_VERIFIES",
+        checked_on="2026-12-04",
+        can_support=("publication_d_evenement_institutionnel",),
+        cannot_support=("offre_d_emploi_active", "recrutement_depuis_le_senegal",
+                        "engagement_d_un_employeur", "visa_ou_permis_individuel"),
+        access_policy=(
+            "Flux RSS officiel des événements EURES. À afficher comme événement ou information "
+            "de mobilité, jamais comme offre d'emploi. Les conditions d'inscription et "
+            "d'éligibilité doivent être vérifiées sur la page de chaque événement."
+        ),
+        collection_enabled=False,
+        feed_url="https://ec.europa.eu/newsroom/eures/feed?item_type_id=1446&lang=en&orderby=item_date",
+        publisher_reference_url="https://ec.europa.eu/newsroom/eures/items",
+    ),
+)
+
 # Le planificateur connaît plusieurs pays, mais aucune source n'est activée
 # tant que le test HTTP/MIME/contenu et les règles d'accès ne sont pas validés.
-ALL_REGISTRY: tuple[RegistryEntry, ...] = ITALY_REGISTRY + SPAIN_REGISTRY + PORTUGAL_REGISTRY
+ALL_REGISTRY: tuple[RegistryEntry, ...] = ITALY_REGISTRY + SPAIN_REGISTRY + PORTUGAL_REGISTRY + EURES_NEWS_REGISTRY
 
 def validate_registry(entries: tuple[RegistryEntry, ...] = ITALY_REGISTRY) -> tuple[str, ...]:
     """Retourne les erreurs de cohérence; tuple vide signifie registre cohérent."""
