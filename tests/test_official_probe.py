@@ -6,7 +6,7 @@ import pytest
 from kamou_vision.collection.fetcher import FetchResult
 from kamou_vision.collection.official_probe import probe_official_source
 from kamou_vision.collection.provenance import CaptureLedger
-from kamou_vision.collection.source_registry import ITALY_REGISTRY
+from kamou_vision.collection.source_registry import ITALY_REGISTRY, complete_registry
 
 
 class FakeFetcher:
@@ -67,3 +67,26 @@ def test_probe_rejects_unverified_documentary_reference(tmp_path):
     with pytest.raises(ValueError, match="non homologuée"):
         probe_official_source(entry.source_id, fetcher=FakeFetcher(None),
                               ledger=CaptureLedger(tmp_path / "captures.jsonl"), entries=(entry,))
+
+
+
+def test_probe_can_find_eu_institutional_source_in_complete_registry(tmp_path):
+    entry = next(item for item in complete_registry() if item.source_id == "eu_immigration_portal_routes")
+    result = FetchResult(
+        requested_url=entry.reference_url,
+        final_url=entry.reference_url,
+        http_status=200,
+        content_type="text/html",
+        text="EU Immigration Portal",
+        fetched=True,
+        fetched_at=datetime(2026, 12, 4, 12, tzinfo=timezone.utc),
+        resolved_ip="93.184.216.34",
+        content_sha256="b" * 64,
+    )
+    fetcher = FakeFetcher(result)
+    outcome = probe_official_source(
+        entry.source_id, fetcher=fetcher,
+        ledger=CaptureLedger(tmp_path / "eu-captures.jsonl"),
+    )
+    assert outcome.technical_status == "ACCESSIBLE"
+    assert fetcher.calls == [(entry.reference_url, entry.source_id)]
