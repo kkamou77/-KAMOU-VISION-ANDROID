@@ -1123,6 +1123,28 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    // La date de publication ne prouve pas qu'une annonce est encore ouverte.
+    // Les informations anciennes ou sans date sont signalées pour éviter une fausse impression d'actualité.
+    private fun publicationFreshnessLabel(value: String): String {
+        if (value.isBlank()) return "Date inconnue — vérifier la source avant toute démarche"
+        val publishedAt = try {
+            java.time.OffsetDateTime.parse(value).toInstant().toEpochMilli()
+        } catch (_: Exception) {
+            try { java.time.Instant.parse(value).toEpochMilli() }
+            catch (_: Exception) { return "Date illisible — vérifier la source" }
+        }
+        val ageMillis = System.currentTimeMillis() - publishedAt
+        if (ageMillis < -24L * 60L * 60L * 1000L) {
+            return "Date future — vérifier la source"
+        }
+        val ageDays = (ageMillis.coerceAtLeast(0L) / (24L * 60L * 60L * 1000L)).toInt()
+        return when {
+            ageDays > 30 -> "Information ancienne ($ageDays jours) — revérifier avant d'agir"
+            ageDays > 7 -> "Publication datant de $ageDays jours — vérifier qu'elle est toujours valable"
+            else -> "Publication récente — vérifier le statut actuel"
+        }
+    }
+
     private fun normalizeMatchText(value: String): String =
         Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD)
             .replace("\\p{Mn}+".toRegex(), "")
@@ -1284,7 +1306,23 @@ class MainActivity : Activity() {
             item.addView(text(row.category.uppercase(Locale.ROOT), 11f, GREEN, true).apply {
                 setPadding(0, dp(9), 0, dp(3))
             })
-            item.addView(text("Source : ${row.sourceName}" + if (row.publishedAt.isNotBlank()) " · Publication : ${row.publishedAt}" else "", 12f, MUTED).apply {
+            item.addView(text("Source : ${row.sourceName}", 12f, MUTED).apply {
+                setPadding(0, 0, 0, dp(3))
+            })
+            val publicationDateLabel = if (row.publishedAt.isBlank()) {
+                "Date de publication : non communiquée par la source"
+            } else {
+                "Date de publication : ${row.publishedAt.replace("T", " ").take(16)}"
+            }
+            item.addView(text(publicationDateLabel, 12f, MUTED).apply {
+                setPadding(0, 0, 0, dp(3))
+            })
+            val freshnessLabel = publicationFreshnessLabel(row.publishedAt)
+            val freshnessColor = if (freshnessLabel.startsWith("Information ancienne") ||
+                freshnessLabel.startsWith("Date inconnue")) {
+                if (darkMode) 0xFFFFC477.toInt() else 0xFF8A570F.toInt()
+            } else GREEN
+            item.addView(text(freshnessLabel, 12f, freshnessColor, true).apply {
                 setPadding(0, 0, 0, dp(5))
             })
             item.addView(text("${row.country}${if (row.location.isNotBlank()) " · ${row.location}" else ""}", 13f, MUTED).apply {
