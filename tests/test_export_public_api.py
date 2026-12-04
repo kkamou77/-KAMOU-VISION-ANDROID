@@ -98,3 +98,19 @@ def test_government_news_source_is_classified_as_information_not_job():
     assert metadata["publication_type"] == "ACTUALITE_OFFICIELLE"
     assert metadata["category"] == "Actualités officielles"
     assert "EURES" in metadata["source_name"]
+
+
+def test_eu_immigration_and_public_services_sources_have_distinct_categories():
+    from export_public_api import _publication_metadata
+
+    immigration = _publication_metadata("eu_immigration_portal_routes")
+    assert immigration["publication_type"] == "IMMIGRATION"
+    assert immigration["category"] == "Immigration et visas"
+
+    employment = _publication_metadata("eu_public_employment_services_directory")
+    assert employment["publication_type"] == "SERVICE_PUBLIC"
+    assert employment["category"] == "Services publics de l'emploi"
+
+    eures_jobs = _publication_metadata("eu_eures_jobs")
+    assert eures_jobs["publication_type"] == "EMPLOI"
+    assert eures_jobs["category"] == "Offres d'emploi"
