@@ -221,7 +221,12 @@ def validate_registry(entries: tuple[RegistryEntry, ...] = ITALY_REGISTRY) -> tu
             errors.append(f"Identifiant dupliqué: {entry.source_id}")
         ids.add(entry.source_id)
         if entry.collection_enabled:
-            errors.append(f"Activation interdite sans procédure d'homologation: {entry.source_id}")
+            if entry.documentary_status != "DOMAINE_ET_REFERENCE_VERIFIES":
+                errors.append(f"Source activée sans référence documentaire vérifiée: {entry.source_id}")
+            if not entry.feed_url:
+                errors.append(f"Source activée sans flux déclaré: {entry.source_id}")
+            elif not host_is_within_domain(entry.feed_url, entry.official_domain):
+                errors.append(f"Flux activé hors domaine officiel: {entry.source_id}")
     return tuple(errors)
 
 
