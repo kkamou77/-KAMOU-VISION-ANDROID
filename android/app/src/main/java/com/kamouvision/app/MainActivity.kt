@@ -1368,7 +1368,7 @@ class MainActivity : Activity() {
                     12f, if (darkMode) 0xFFFFC477.toInt() else 0xFF8A570F.toInt(), true
                 ).apply { setPadding(0, dp(5), 0, 0) })
             }
-            if (row.collectedAt.isNotBlank()) {
+            if (row.lastVerifiedAt.isBlank() && row.collectedAt.isNotBlank()) {
                 val collectedAtLabel = if (row.collectedAt.contains("T")) {
                     "${row.collectedAt.replace("T", " ").take(16)} UTC"
                 } else row.collectedAt
