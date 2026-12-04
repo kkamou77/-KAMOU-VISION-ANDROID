@@ -8,12 +8,12 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from kamou_vision.collection.store import CollectionStore
-from kamou_vision.collection.source_registry import ALL_REGISTRY
+from kamou_vision.collection.source_registry import complete_registry
 
 
 def _publication_metadata(source_id: str) -> dict:
     """Classe une publication selon le registre de sa source, sans inférer sa fiabilité."""
-    entry = next((item for item in ALL_REGISTRY if item.source_id == source_id), None)
+    entry = next((item for item in complete_registry() if item.source_id == source_id), None)
     source_kind = entry.source_kind if entry else "general_information"
     mapping = {
         "job_board": ("EMPLOI", "Offres d'emploi"),
