@@ -5,7 +5,7 @@ Elles ne déclarent aucune offre active et n'activent aucun connecteur réseau.
 """
 from __future__ import annotations
 
-from kamou_vision.collection.source_registry import ITALY_REGISTRY, RegistryEntry
+from kamou_vision.collection.source_registry import ITALY_REGISTRY, EURES_NEWS_REGISTRY, RegistryEntry
 
 EUROPEAN_CORE_SOURCES: tuple[RegistryEntry, ...] = (
     RegistryEntry(
@@ -70,4 +70,4 @@ EUROPEAN_CORE_SOURCES: tuple[RegistryEntry, ...] = (
 )
 
 
-EUROPEAN_REGISTRY: tuple[RegistryEntry, ...] = ITALY_REGISTRY + EUROPEAN_CORE_SOURCES
+EUROPEAN_REGISTRY: tuple[RegistryEntry, ...] = ITALY_REGISTRY + EUROPEAN_CORE_SOURCES + EURES_NEWS_REGISTRY
