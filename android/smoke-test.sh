@@ -52,8 +52,10 @@ if ! grep -q "com.kamouvision.app" "$JOBS_FILE"; then
   exit 1
 fi
 
-if adb logcat -d -t 5000 | grep -E "FATAL EXCEPTION|AndroidRuntime"; then
-  echo "Une exception Android fatale a été détectée."
+# uiautomator lance lui-même une JVM AndroidRuntime ; ne pas confondre son
+# démarrage/arrêt normal avec un crash de l'application testée.
+if adb logcat -d -t 5000 | grep -E "FATAL EXCEPTION|Process: com\\.kamouvision\\.app, PID:"; then
+  echo "Une exception fatale de KAMOU VISION a été détectée."
   exit 1
 fi
 
