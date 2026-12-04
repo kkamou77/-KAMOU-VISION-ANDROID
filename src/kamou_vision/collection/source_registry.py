@@ -235,7 +235,7 @@ def registry_report(entries: tuple[RegistryEntry, ...] = ITALY_REGISTRY) -> dict
     return {
         "schema_version": 1,
         "generated_on": date.today().isoformat(),
-        "collection_globally_enabled": False,
+        "collection_globally_enabled": any(item.collection_enabled for item in entries),
         "validated_count": len(entries),
         "enabled_count": sum(item.collection_enabled for item in entries),
         "registry_errors": list(errors),
