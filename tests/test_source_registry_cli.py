@@ -7,11 +7,14 @@ def test_cli_exports_complete_multicountry_registry_by_default(tmp_path, monkeyp
     monkeypatch.setattr("sys.argv", ["kamou-sources", "--output", str(target)])
     assert main() == 0
     data = json.loads(target.read_text(encoding="utf-8"))
-    assert data["validated_count"] == 21
+    assert data["validated_count"] == 24
     assert data["enabled_count"] == 0
     ids = {item["source_id"] for item in data["sources"]}
     assert "eu_immigration_portal_routes" in ids
     assert "eu_seasonal_workers_rules" in ids
+    assert "fr_service_public_work_authorisation" in ids
+    assert "de_make_it_in_germany_work_visa" in ids
+    assert "ie_dete_employment_permits" in ids
 
 
 def test_cli_can_export_italian_registry(tmp_path, monkeypatch):
