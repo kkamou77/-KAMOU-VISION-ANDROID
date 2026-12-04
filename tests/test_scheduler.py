@@ -95,3 +95,20 @@ def test_rejects_feed_outside_allowlist():
         assert "domaine officiel" in str(exc)
     else:
         raise AssertionError("Un flux hors domaine officiel a été accepté")
+
+
+def test_force_cycle_bypasses_interval_without_ignoring_disabled_sources(tmp_path):
+    store = CollectionStore(tmp_path / "db.sqlite")
+    connector = FakeConnector()
+    scheduler = CollectionScheduler(store, connector, lambda: NOW)
+    item = scheduled()
+    assert scheduler.run_cycle([item])["executed"] == 1
+
+    # Le délai normal empêche une deuxième collecte immédiate.
+    assert scheduler.run_cycle([item])["executed"] == 0
+    # Le mode force permet une vérification après une correction de configuration.
+    assert scheduler.run_cycle([item], force=True)["executed"] == 1
+    # Même en mode force, les sources désactivées ne sont jamais appelées.
+    report = scheduler.run_cycle([scheduled("disabled", enabled=False)], force=True)
+    assert report["executed"] == 0
+    assert report["skipped_disabled"] == 1
