@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-04T13:09:49.827715+00:00",
+  "checked_at": "2026-12-04T13:18:55.053970+00:00",
   "note": "Diagnostic only: aucune source n'est activée automatiquement.",
   "results": [
     {
@@ -154,21 +154,64 @@
       "fetched": true,
       "error": null,
       "item_count": 50,
-      "parseable_items": 0,
-      "status": "VALID_XML_FEED_NO_USABLE_ITEMS",
-      "sample_items": []
+      "parseable_items": 50,
+      "status": "VALID_XML_FEED",
+      "sample_items": [
+        {
+          "title": "Building a stronger Canada through a well-managed, predictable immigration system",
+          "url": "https://www.canada.ca/en/immigration-refugees-citizenship/news/2026/11/building-a-stronger-canada-through-a-well-managed-predictable-immigration-system.html"
+        },
+        {
+          "title": "New penalties for fraudulent and unauthorized immigration and citizenship representatives",
+          "url": "https://www.canada.ca/en/immigration-refugees-citizenship/news/2026/10/new-penalties-for-fraudulent-and-unauthorized-immigration-and-citizenship-representatives.html"
+        },
+        {
+          "title": "Canada refocusing Express Entry on top talent that drives economic growth",
+          "url": "https://www.canada.ca/en/immigration-refugees-citizenship/news/2026/10/canada-refocusing-express-entry-on-top-talent-that-drives-economic-growth.html"
+        },
+        {
+          "title": "Changes to Express Entry for high-wage occupations",
+          "url": "https://www.canada.ca/en/immigration-refugees-citizenship/news/2026/10/changes-to-express-entry-for-high-wage-occupations.html"
+        },
+        {
+          "title": "Minister Metlege Diab to make an announcement in Kitchener",
+          "url": "https://www.canada.ca/en/immigration-refugees-citizenship/news/2026/10/minister-metlege-diab-to-make-an-announcement-in-kitchener.html"
+        }
+      ]
     },
     {
       "source_id": "ca_ircc_news_rss_fr",
       "publisher": "Canada - Immigration, Réfugiés et Citoyenneté Canada (IRCC) - Salle de presse francophone",
       "feed_url": "https://api.io.canada.ca/io-server/gc/news/fr/v2?dept=departmentofcitizenshipandimmigration&sort=publishedDate&orderBy=desc&publishedDate%3E=2021-07-23&pick=50&format=atom&atomtitle=Immigration,%20R%C3%A9fugi%C3%A9s%20et%20Citoyenneté%20Canada",
-      "http_status": null,
-      "content_type": null,
-      "fetched": false,
-      "error": "'ascii' codec can't encode character '\\xe9' in position 213: ordinal not in range(128)",
-      "item_count": 0,
-      "parseable_items": 0,
-      "status": "FETCH_FAILED"
+      "http_status": 200,
+      "content_type": "application/xml",
+      "fetched": true,
+      "error": null,
+      "item_count": 50,
+      "parseable_items": 50,
+      "status": "VALID_XML_FEED",
+      "sample_items": [
+        {
+          "title": "La ministre Metlege Diab souligne la façon dont le Canada collabore avec les provinces et les territoires afin de favoriser le maintien en poste des travailleuses et travailleurs.",
+          "url": "https://www.canada.ca/fr/immigration-refugies-citoyennete/nouvelles/2026/11/la-ministre-metlege-diab-souligne-la-facon-dont-le-canada-collabore-avec-les-provinces-et-les-territoires-afin-de-favoriser-le-maintien-en-poste-de.html"
+        },
+        {
+          "title": "Peter Fragiskatos présente les investissements du gouvernement du Canada dans le Budget de 2026 – Maîtres chez nous",
+          "url": "https://www.canada.ca/fr/immigration-refugies-citoyennete/nouvelles/2026/11/peter-fragiskatos-presente-les-investissements-du-gouvernement-du-canada-dans-le-budget-de-2026--maitres-chez-nous0.html"
+        },
+        {
+          "title": "La ministre Metlege Diab fera une annonce à Dieppe",
+          "url": "https://www.canada.ca/fr/immigration-refugies-citoyennete/nouvelles/2026/11/la-ministre-metlege-diab-fera-une-annonce-a-dieppe.html"
+        },
+        {
+          "title": "Le secrétaire parlementaire Peter Fragiskatos fera une annonce soulignant les investissements du Budget 2026",
+          "url": "https://www.canada.ca/fr/immigration-refugies-citoyennete/nouvelles/2026/11/le-secretaire-parlementaire-peter-fragiskatos-fera-une-annonce-soulignant-les-investissements-du-budget-2026.html"
+        },
+        {
+          "title": "Construire un Canada plus fort grâce à un système d’immigration bien géré et prévisible",
+          "url": "https://www.canada.ca/fr/immigration-refugies-citoyennete/nouvelles/2026/11/construire-un-canada-plus-fort-grace-a-un-systeme-dimmigration-bien-gere-et-previsible.html"
+        }
+      ]
     }
   ]
 }
