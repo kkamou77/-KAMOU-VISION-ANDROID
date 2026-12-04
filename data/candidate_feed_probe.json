@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-04T13:08:30.577417+00:00",
+  "checked_at": "2026-12-04T13:09:49.827715+00:00",
   "note": "Diagnostic only: aucune source n'est activée automatiquement.",
   "results": [
     {
@@ -144,6 +144,31 @@
       "parseable_items": 0,
       "status": "VALID_XML_FEED_NO_USABLE_ITEMS",
       "sample_items": []
+    },
+    {
+      "source_id": "ca_ircc_news_rss",
+      "publisher": "Canada - Immigration, Réfugiés et Citoyenneté Canada (IRCC) - Actualités",
+      "feed_url": "https://api.io.canada.ca/io-server/gc/news/en/v2?dept=departmentofcitizenshipandimmigration&sort=publishedDate&orderBy=desc&publishedDate%3E=2021-07-23&pick=50&format=atom&atomtitle=Immigration,%20Refugees%20and%20Citizenship%20Canada",
+      "http_status": 200,
+      "content_type": "application/xml",
+      "fetched": true,
+      "error": null,
+      "item_count": 50,
+      "parseable_items": 0,
+      "status": "VALID_XML_FEED_NO_USABLE_ITEMS",
+      "sample_items": []
+    },
+    {
+      "source_id": "ca_ircc_news_rss_fr",
+      "publisher": "Canada - Immigration, Réfugiés et Citoyenneté Canada (IRCC) - Salle de presse francophone",
+      "feed_url": "https://api.io.canada.ca/io-server/gc/news/fr/v2?dept=departmentofcitizenshipandimmigration&sort=publishedDate&orderBy=desc&publishedDate%3E=2021-07-23&pick=50&format=atom&atomtitle=Immigration,%20R%C3%A9fugi%C3%A9s%20et%20Citoyenneté%20Canada",
+      "http_status": null,
+      "content_type": null,
+      "fetched": false,
+      "error": "'ascii' codec can't encode character '\\xe9' in position 213: ordinal not in range(128)",
+      "item_count": 0,
+      "parseable_items": 0,
+      "status": "FETCH_FAILED"
     }
   ]
 }
