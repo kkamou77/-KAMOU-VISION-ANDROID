@@ -156,3 +156,75 @@ def test_official_announcement_rejects_untrusted_domain(tmp_path: Path):
     path.write_text(json.dumps(payload), encoding="utf-8")
     with pytest.raises(ValueError, match="URL d'annonce officielle"):
         load_curated_announcements(path)
+
+
+def test_ircc_news_feed_excludes_unrelated_stale_and_duplicate_announcements():
+    from datetime import date
+    from export_public_api import _filter_public_feed_items
+
+    items = [
+        {
+            "id": "new",
+            "source_id": "ca_ircc_news_rss_fr",
+            "title": "Le Canada renforce son système d’immigration",
+            "published_at": "2026-11-20T10:00:00+00:00",
+        },
+        {
+            "id": "old-duplicate",
+            "source_id": "ca_ircc_news_rss_fr",
+            "title": "Le Canada renforce son systeme d immigration",
+            "published_at": "2026-10-20T10:00:00+00:00",
+        },
+        {
+            "id": "irrelevant",
+            "source_id": "ca_ircc_news_rss_fr",
+            "title": "La ministre fera une annonce à Dieppe",
+            "published_at": "2026-11-25T10:00:00+00:00",
+        },
+        {
+            "id": "stale",
+            "source_id": "ca_ircc_news_rss_fr",
+            "title": "Le Canada annonce une nouvelle politique d’immigration",
+            "published_at": "2026-06-01T10:00:00+00:00",
+        },
+        {
+            "id": "other-source",
+            "source_id": "it_min_lavoro_flussi",
+            "title": "Decreto Flussi",
+            "published_at": None,
+        },
+    ]
+    result = _filter_public_feed_items(items, date(2026, 12, 4))
+    assert {item["id"] for item in result} == {"new", "other-source"}
+
+
+def test_raw_feed_items_expose_collection_date_not_a_fake_human_verification(tmp_path: Path):
+    from kamou_vision.collection.store import CollectionStore
+
+    db_path = tmp_path / "collection.sqlite3"
+    with CollectionStore(db_path) as store:
+        with store._connect() as db:
+            db.execute(
+                """INSERT INTO feed_items(
+                    source_id,item_id,fingerprint,title,url,summary,published_at,
+                    verification_status,first_seen_at,last_seen_at
+                ) VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    "ca_ircc_news_rss_fr", "test-item", "test-fingerprint",
+                    "Le Canada renforce son système d’immigration",
+                    "https://www.canada.ca/fr/immigration-refugies-citoyennete/nouvelles/2026/11/test.html",
+                    "Information de test", "2026-11-20T10:00:00+00:00",
+                    "A_VERIFIER", "2026-12-04T12:00:00+00:00",
+                    "2026-12-04T12:30:00+00:00",
+                ),
+            )
+    result = export_items(
+        db_path,
+        tmp_path / "no-curated-offers.json",
+        today=date(2026, 12, 4),
+        announcements_path=tmp_path / "no-announcements.json",
+    )
+    item = next(row for row in result if row["id"].endswith(":test-item"))
+    assert item["collected_at"] == "2026-12-04T12:30:00+00:00"
+    assert item["last_verified_at"] is None
+    assert item["published_at"] == "2026-11-20T10:00:00+00:00"
