@@ -151,7 +151,6 @@ NATIONAL_IMMIGRATION_SOURCES: tuple[RegistryEntry, ...] = (
         collection_enabled=False,
         feed_url=None,
     ),
-,
     RegistryEntry(
         source_id="sg_mom_work_passes",
         publisher="Singapour - Ministry of Manpower (MOM)",
