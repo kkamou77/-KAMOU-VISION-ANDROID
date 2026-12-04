@@ -19,7 +19,7 @@ on:
       - 'docs/api/**'
       - '.github/workflows/kamou-free-api.yml'
   schedule:
-    - cron: '17 */6 * * *'
+    - cron: '23 * * * *'
 
 permissions:
   contents: write
