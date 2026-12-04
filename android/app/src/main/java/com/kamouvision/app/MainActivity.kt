@@ -1092,7 +1092,8 @@ class MainActivity : Activity() {
                         o.optString("category", "Informations"),
                         o.optString("source_name", "Source non précisée"),
                         o.optString("source_reference_url", ""),
-                        o.optString("published_at", "")
+                        o.optString("published_at", ""),
+                        o.optString("collected_at", o.optString("last_seen_at", ""))
                     ))
                 }
                 runOnUiThread {
@@ -1349,10 +1350,23 @@ class MainActivity : Activity() {
             }
             val statusColor = if (isGovernmentProgram || (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true))) GREEN else if (darkMode) 0xFFFFC477.toInt() else 0xFF8A570F.toInt()
             item.addView(text(statusText, 13f, statusColor, true))
-            if (row.lastVerifiedAt.isNotBlank()) item.addView(text(
-                "Dernier contrôle : ${row.lastVerifiedAt}" + if (row.reviewDueAt.isNotBlank()) " · À revoir : ${row.reviewDueAt}" else "",
-                12f, MUTED
-            ).apply { setPadding(0, dp(5), 0, 0) })
+            if (row.lastVerifiedAt.isNotBlank()) {
+                item.addView(text(
+                    "Dernière vérification de la fiche : ${row.lastVerifiedAt}" + if (row.reviewDueAt.isNotBlank()) " · Prochaine révision : ${row.reviewDueAt}" else "",
+                    12f, MUTED
+                ).apply { setPadding(0, dp(5), 0, 0) })
+            } else {
+                item.addView(text(
+                    "Contrôle humain de cette publication : non effectué",
+                    12f, if (darkMode) 0xFFFFC477.toInt() else 0xFF8A570F.toInt(), true
+                ).apply { setPadding(0, dp(5), 0, 0) })
+            }
+            if (row.collectedAt.isNotBlank()) {
+                item.addView(text(
+                    "Collectée automatiquement le : ${row.collectedAt.replace("T", " ").take(16)} UTC",
+                    12f, MUTED
+                ).apply { setPadding(0, dp(3), 0, 0) })
+            }
             if (row.summary.isNotBlank()) item.addView(text(row.summary, 14f, INK).apply {
                 setPadding(0, dp(9), 0, dp(8))
             })
