@@ -169,7 +169,7 @@ EURES_NEWS_REGISTRY: tuple[RegistryEntry, ...] = (
             "institutionnelle, jamais comme offre d'emploi. Les articles peuvent informer sur "
             "la mobilité et les services, mais ne prouvent aucun recrutement individuel."
         ),
-        collection_enabled=False,
+        collection_enabled=True,
         feed_url="https://ec.europa.eu/newsroom/eures/feed?item_type_id=1445&lang=en&orderby=item_date",
         publisher_reference_url="https://ec.europa.eu/newsroom/eures/items",
     ),
