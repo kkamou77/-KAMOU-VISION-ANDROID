@@ -127,9 +127,8 @@ def load_curated_opportunities(path: str | Path, today: date | None = None) -> l
             "url": item["url"],
             "summary": item["summary"],
             "published_at": None,
-            "first_seen_at": item["last_verified_at"],
-            "last_seen_at": item["last_verified_at"],
-            "collected_at": item["last_verified_at"],
+            "first_seen_at": None,
+            "last_seen_at": None,
             "last_verified_at": item["last_verified_at"],
             "review_due_at": item["review_due_at"],
             "source_id": item["source_id"],
@@ -184,8 +183,8 @@ def load_curated_announcements(path: str | Path) -> list[dict]:
             "url": item["url"],
             "summary": item["summary"],
             "published_at": item["published_at"],
-            "first_seen_at": item["last_verified_at"],
-            "last_seen_at": item["last_verified_at"],
+            "first_seen_at": None,
+            "last_seen_at": None,
             "last_verified_at": item["last_verified_at"],
             "deadline": item["deadline"],
             "opening_date": item.get("opening_date"),
@@ -223,7 +222,11 @@ def export_items(db_path: str | Path, curated_path: str | Path,
         by_id[item["id"]] = item
     for item in load_curated_announcements(announcements_path):
         by_id[item["id"]] = item
-    return sorted(by_id.values(), key=lambda item: item.get("last_seen_at") or "", reverse=True)
+    return sorted(
+        by_id.values(),
+        key=lambda item: item.get("last_seen_at") or item.get("last_verified_at") or item.get("published_at") or "",
+        reverse=True,
+    )
 
 
 def main() -> int:
