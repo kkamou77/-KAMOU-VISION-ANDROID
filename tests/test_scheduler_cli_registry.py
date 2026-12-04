@@ -1,0 +1,23 @@
+from kamou_vision.collection.scheduler_cli import build_scheduled_sources
+
+
+def test_scheduler_cli_uses_complete_multicountry_registry():
+    sources = build_scheduled_sources()
+    by_id = {item.registry.source_id: item for item in sources}
+
+    assert "ca_ircc_news_rss_fr" in by_id
+    assert "ca_ircc_news_rss" in by_id
+    assert "fr_service_public_work_authorisation" in by_id
+    assert "de_make_it_in_germany_work_visa" in by_id
+
+    french_ircc = by_id["ca_ircc_news_rss_fr"]
+    assert french_ircc.registry.collection_enabled is False
+    assert french_ircc.registry.source_kind == "government_news"
+    assert french_ircc.source.permits(french_ircc.registry.feed_url)
+    assert "api.io.canada.ca" in french_ircc.source.allowed_hosts
+
+
+def test_scheduler_cli_preserves_disabled_sources():
+    sources = build_scheduled_sources()
+    assert sources
+    assert all(not item.registry.collection_enabled for item in sources)
