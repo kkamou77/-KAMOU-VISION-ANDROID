@@ -141,7 +141,7 @@ class MainActivity : Activity() {
         heroCard.addView(text("BIENVENUE SUR", 13f, if (darkMode) 0xFFF2C14E.toInt() else 0xFFD5AD62.toInt(), true))
         heroCard.addView(text("KAMOU VISION", 28f, 0xFFFFFFFF.toInt(), true).apply { setPadding(0, dp(5), 0, dp(7)) })
         heroCard.addView(text("Découvrez les offres, programmes publics, démarches d’immigration et informations officielles de mobilité internationale.", 16f, 0xFFF4F7FF.toInt(), true).apply { setPadding(0, 0, 0, dp(14)) })
-        heroCard.addView(actionButton("⌕  Explorer les offres  ›", ::showGuidedSearch, true))
+        heroCard.addView(actionButton("⌕  Explorer les actualités  ›", { searchField.requestFocus(); renderOpportunities() }, true))
         content.addView(heroCard)
 
         content.addView(text("VOTRE TABLEAU DE BORD", 17f, INK, true).apply { setPadding(0, dp(12), 0, dp(10)) })
@@ -1224,7 +1224,7 @@ class MainActivity : Activity() {
             val message = when {
                 showTrackedOnly -> "Aucune candidature suivie pour le moment. Ouvrez une offre et choisissez « Suivi »."
                 showFavoritesOnly -> "Aucun favori pour le moment. Touchez le cœur d'une offre pour la garder."
-                opportunities.isEmpty() -> "Aucune offre disponible pour le moment. Réessayez plus tard."
+                opportunities.isEmpty() -> "Aucune publication disponible pour le moment. Réessayez plus tard."
                 else -> "Aucune offre ne correspond à votre recherche. Essayez un autre métier ou pays."
             }
             results.addView(card().apply {
@@ -1295,8 +1295,16 @@ class MainActivity : Activity() {
                     progressBackgroundTintList = android.content.res.ColorStateList.valueOf(BORDER)
                 }, params().apply { bottomMargin = dp(8) })
             }
-            val statusText = if (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true)) "Statut : ${row.status}" else "À vérifier — ne signifie pas que l'embauche ou le visa est confirmé"
-            item.addView(text(statusText, 13f, if (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true)) GREEN else if (darkMode) 0xFFFFC477.toInt() else 0xFF8A570F.toInt(), true))
+            val isGovernmentProgram = row.publicationType == "PROGRAMME_GOUVERNEMENTAL"
+            val statusText = when {
+                isGovernmentProgram && row.status == "OUVERT_AUX_EMPLOYEURS" ->
+                    "Démarche ouverte aux employeurs — le travailleur ne dépose pas lui-même la demande"
+                row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true) ->
+                    "Statut : ${row.status}"
+                else -> "À vérifier — ne signifie pas que l'embauche ou le visa est confirmé"
+            }
+            val statusColor = if (isGovernmentProgram || (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true))) GREEN else if (darkMode) 0xFFFFC477.toInt() else 0xFF8A570F.toInt()
+            item.addView(text(statusText, 13f, statusColor, true))
             if (row.lastVerifiedAt.isNotBlank()) item.addView(text(
                 "Dernier contrôle : ${row.lastVerifiedAt}" + if (row.reviewDueAt.isNotBlank()) " · À revoir : ${row.reviewDueAt}" else "",
                 12f, MUTED
