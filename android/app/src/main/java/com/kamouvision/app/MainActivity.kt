@@ -26,16 +26,17 @@ class MainActivity : Activity() {
     }
 
     private val darkMode: Boolean get() = prefs.getBoolean("dark_mode", false)
-    private val NAVY: Int get() = if (darkMode) 0xFF0D2028.toInt() else 0xFF12313A.toInt()
-    private val INK: Int get() = if (darkMode) 0xFFE8EFED.toInt() else 0xFF172B32.toInt()
-    private val MUTED: Int get() = if (darkMode) 0xFFB0BFBA.toInt() else 0xFF5D6C70.toInt()
-    private val BG: Int get() = if (darkMode) 0xFF101B20.toInt() else 0xFFF4F7F6.toInt()
-    private val GREEN: Int get() = if (darkMode) 0xFF7BD0AE.toInt() else 0xFF176B55.toInt()
-    private val SURFACE: Int get() = if (darkMode) 0xFF1B2A30.toInt() else 0xFFFFFFFF.toInt()
-    private val BORDER: Int get() = if (darkMode) 0xFF34464D.toInt() else 0xFFE2E9E6.toInt()
+    private val NAVY: Int get() = if (darkMode) 0xFF0A1830.toInt() else 0xFF12313A.toInt()
+    private val INK: Int get() = if (darkMode) 0xFFF4F7FF.toInt() else 0xFF172B32.toInt()
+    private val MUTED: Int get() = if (darkMode) 0xFFB8C5D8.toInt() else 0xFF5D6C70.toInt()
+    private val BG: Int get() = if (darkMode) 0xFF050D1F.toInt() else 0xFFF4F7F6.toInt()
+    private val GREEN: Int get() = if (darkMode) 0xFFF2C14E.toInt() else 0xFF176B55.toInt()
+    private val SURFACE: Int get() = if (darkMode) 0xFF0D1B32.toInt() else 0xFFFFFFFF.toInt()
+    private val BORDER: Int get() = if (darkMode) 0xFF29436A.toInt() else 0xFFE2E9E6.toInt()
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private lateinit var status: TextView
+    private val dashboardValues = mutableListOf<TextView>()
     private lateinit var results: LinearLayout
     private lateinit var searchField: EditText
     private var opportunities: List<Opportunity> = emptyList()
@@ -95,8 +96,8 @@ class MainActivity : Activity() {
             minHeight = dp(58)
             minimumHeight = dp(58)
             setPadding(dp(12), dp(10), dp(12), dp(10))
-            setTextColor(if (primary) 0xFFFFFFFF.toInt() else NAVY)
-            backgroundTintList = android.content.res.ColorStateList.valueOf(if (primary) NAVY else if (darkMode) 0xFF304149.toInt() else 0xFFE6EEEA.toInt())
+            setTextColor(if (primary && darkMode) 0xFF07111F.toInt() else if (primary) 0xFFFFFFFF.toInt() else if (darkMode) INK else NAVY)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(if (primary && darkMode) 0xFFF2C14E.toInt() else if (primary) NAVY else if (darkMode) 0xFF183052.toInt() else 0xFFE6EEEA.toInt())
             contentDescription = label
             setOnClickListener { action() }
         }
@@ -112,16 +113,47 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(22), dp(18), dp(18))
         }
 
-        content.addView(text("Votre avenir, par les voies légales : emploi, études et formation dans le monde.", 16f, INK, true).apply {
-            setPadding(0, dp(20), 0, dp(12))
-        })
+        dashboardValues.clear()
+        val heroCard = card().apply {
+            setPadding(dp(18), dp(20), dp(18), dp(18))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                orientation = android.graphics.drawable.GradientDrawable.Orientation.TL_BR
+                colors = if (darkMode) intArrayOf(0xFF0A2B52.toInt(), 0xFF0B1A31.toInt()) else intArrayOf(0xFF12313A.toInt(), 0xFF1A5364.toInt())
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(1), if (darkMode) 0xFF315B8C.toInt() else 0xFFD9B45A.toInt())
+            }
+        }
+        heroCard.addView(text("BIENVENUE SUR", 13f, if (darkMode) 0xFFF2C14E.toInt() else 0xFFD5AD62.toInt(), true))
+        heroCard.addView(text("KAMOU VISION", 28f, 0xFFFFFFFF.toInt(), true).apply { setPadding(0, dp(5), 0, dp(7)) })
+        heroCard.addView(text("Découvrez les opportunités d'emploi en Europe et avancez vers un projet professionnel légal.", 16f, 0xFFF4F7FF.toInt(), true).apply { setPadding(0, 0, 0, dp(14)) })
+        heroCard.addView(actionButton("⌕  Explorer les offres  ›", ::showGuidedSearch, true))
+        content.addView(heroCard)
+
+        content.addView(text("VOTRE TABLEAU DE BORD", 17f, INK, true).apply { setPadding(0, dp(12), 0, dp(10)) })
+        val dashboardRow = horizontalRow()
+        listOf("Offres", "Favoris", "Suivis", "À vérifier").forEachIndexed { index, label ->
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(5), dp(12), dp(5), dp(12))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(SURFACE); cornerRadius = dp(16).toFloat(); setStroke(dp(1), BORDER)
+                }
+            }
+            val value = text("0", 22f, if (darkMode) 0xFFF2C14E.toInt() else NAVY, true)
+            dashboardValues.add(value)
+            tile.addView(value)
+            tile.addView(text(label, 11f, INK, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(3), 0, 0) })
+            dashboardRow.addView(tile, LinearLayout.LayoutParams(0, dp(82), 1f).apply { if (index > 0) leftMargin = dp(6) })
+        }
+        content.addView(dashboardRow, params().apply { bottomMargin = dp(14) })
 
         val profileCard = card()
-        profileCard.addView(text("VOTRE PROFIL PROFESSIONNEL", 13f, GREEN, true))
-        profileCard.addView(text("Préparez vos informations pour mieux cibler les offres. Vos données restent enregistrées sur cet appareil.", 14f, INK).apply {
+        profileCard.addView(text("MON PROJET PROFESSIONNEL", 13f, GREEN, true))
+        profileCard.addView(text("Complétez votre profil pour mieux cibler les offres. Vos informations restent enregistrées sur cet appareil.", 14f, INK).apply {
             setPadding(0, dp(7), 0, dp(10))
         })
-        profileCard.addView(actionButton("Créer / modifier mon profil", ::showProfileEditor, true))
+        profileCard.addView(actionButton("Mon profil  →", ::showProfileEditor, true))
         content.addView(profileCard)
 
         status = text("Connexion au serveur…", 14f, if (darkMode) 0xFFFFC477.toInt() else 0xFF80520F.toInt(), true).apply {
@@ -132,7 +164,7 @@ class MainActivity : Activity() {
         }
         content.addView(status, params().apply { bottomMargin = dp(16) })
 
-        content.addView(text("QUE VOULEZ-VOUS FAIRE ?", 13f, MUTED, true).apply {
+        content.addView(text("ACCÈS RAPIDE", 13f, MUTED, true).apply {
             setPadding(0, dp(2), 0, dp(10))
         })
         val firstRow = horizontalRow()
@@ -150,7 +182,11 @@ class MainActivity : Activity() {
             showFavoritesOnly = false
             renderOpportunities()
         }), weighted().apply { leftMargin = dp(8) })
-        content.addView(secondRow, params().apply { bottomMargin = dp(18) })
+        content.addView(secondRow, params().apply { bottomMargin = dp(8) })
+        val thirdRow = horizontalRow()
+        thirdRow.addView(actionButton("📄  Préparer mon CV", ::showProfileEditor), weighted())
+        thirdRow.addView(actionButton("🌍  Mobilité internationale", ::showDepartureAssistant), weighted().apply { leftMargin = dp(8) })
+        content.addView(thirdRow, params().apply { bottomMargin = dp(18) })
 
         val helpCard = card()
         helpCard.addView(text("BESOIN D'ÊTRE GUIDÉ ?", 13f, GREEN, true))
@@ -230,7 +266,16 @@ class MainActivity : Activity() {
         scroll.addView(content)
         root.addView(buildTopBar(), params())
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(buildBottomNavigation(), params())
         setContentView(root)
+    }
+
+    private fun updateDashboardStats() {
+        if (dashboardValues.size < 4) return
+        dashboardValues[0].text = opportunities.size.toString()
+        dashboardValues[1].text = favoriteIds.size.toString()
+        dashboardValues[2].text = applicationStatuses.size.toString()
+        dashboardValues[3].text = opportunities.count { it.status.contains("verif", ignoreCase = true) || it.status.contains("vérif", ignoreCase = true) || it.lastVerifiedAt.isBlank() }.toString()
     }
 
     private fun buildTopBar(): LinearLayout = LinearLayout(this).apply {
@@ -959,6 +1004,7 @@ class MainActivity : Activity() {
     }
 
     private fun renderOpportunities() {
+        updateDashboardStats()
         if (!::results.isInitialized) return
         results.removeAllViews()
         val query = if (::searchField.isInitialized) searchField.text.toString().trim().lowercase(Locale.ROOT) else ""
