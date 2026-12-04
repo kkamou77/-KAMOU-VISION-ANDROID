@@ -17,6 +17,7 @@ import android.view.ViewGroup
 import android.widget.*
 import androidx.work.*
 import java.util.Locale
+import java.text.Normalizer
 import java.util.concurrent.TimeUnit
 
 class MainActivity : Activity() {
@@ -1091,6 +1092,42 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    private fun normalizeMatchText(value: String): String =
+        Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD)
+            .replace("\\p{Mn}+".toRegex(), "")
+            .replace("[^a-z0-9]+".toRegex(), " ")
+            .trim()
+
+    // Estimation indicative basée uniquement sur le métier et les compétences renseignés.
+    private fun opportunityMatchScore(row: Opportunity): Int? {
+        val profession = prefs.getString("profile_profession", "").orEmpty().trim()
+        val skills = prefs.getString("profile_skills", "").orEmpty()
+            .split(",", ";", "\n")
+            .map { it.trim() }
+            .filter { it.length >= 3 }
+        if (profession.isBlank() && skills.isEmpty()) return null
+
+        val offerText = normalizeMatchText("${row.title} ${row.summary}")
+        var earned = 0.0
+        var available = 0.0
+        if (profession.isNotBlank()) {
+            available += 60.0
+            val normalizedProfession = normalizeMatchText(profession)
+            val tokens = normalizedProfession.split(" ").filter { it.length >= 3 }.toSet()
+            val coverage = if (tokens.isEmpty()) 0.0 else tokens.count { offerText.contains(it) }.toDouble() / tokens.size
+            if (offerText.contains(normalizedProfession) || coverage >= 0.5) earned += 60.0 * maxOf(coverage, 0.75)
+        }
+        if (skills.isNotEmpty()) {
+            available += 40.0
+            val matched = skills.count { skill ->
+                val normalizedSkill = normalizeMatchText(skill)
+                normalizedSkill.isNotBlank() && offerText.contains(normalizedSkill)
+            }
+            earned += 40.0 * matched.toDouble() / skills.size
+        }
+        if (available == 0.0) return null
+        return (earned / available * 100.0).toInt().coerceIn(0, 100)
+    }
     private fun renderOpportunities() {
         updateDashboardStats()
         if (!::results.isInitialized) return
@@ -1148,6 +1185,17 @@ class MainActivity : Activity() {
             item.addView(text("${row.country}${if (row.location.isNotBlank()) " · ${row.location}" else ""}", 13f, MUTED).apply {
                 setPadding(0, dp(10), 0, dp(4))
             })
+            opportunityMatchScore(row)?.let { score ->
+                item.addView(text("Compatibilité indicative avec votre profil : $score %", 13f, GREEN, true).apply {
+                    setPadding(0, dp(4), 0, dp(5))
+                })
+                item.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                    max = 100
+                    progress = score
+                    progressTintList = android.content.res.ColorStateList.valueOf(GREEN)
+                    progressBackgroundTintList = android.content.res.ColorStateList.valueOf(BORDER)
+                }, params().apply { bottomMargin = dp(8) })
+            }
             val statusText = if (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true)) "Statut : ${row.status}" else "À vérifier — ne signifie pas que l'embauche ou le visa est confirmé"
             item.addView(text(statusText, 13f, if (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true)) GREEN else if (darkMode) 0xFFFFC477.toInt() else 0xFF8A570F.toInt(), true))
             if (row.lastVerifiedAt.isNotBlank()) item.addView(text(
