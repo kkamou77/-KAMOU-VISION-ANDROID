@@ -1,8 +1,31 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-04T13:01:57.820124+00:00",
+  "generated_at": "2026-12-04T13:04:09.908634+00:00",
   "status": "DONNEES_A_VERIFIER",
   "items": [
+    {
+      "publication_type": "PROGRAMME_GOUVERNEMENTAL",
+      "category": "Programmes gouvernementaux",
+      "source_name": "Ministero dell'Interno — calendrier Decreto Flussi 2027",
+      "source_reference_url": "https://www.interno.gov.it/it/notizie/decreto-flussi-2027-dal-23-ottobre-al-via-la-precompilazione-domande",
+      "id": "it-decreto-flussi-2027",
+      "title": "Decreto Flussi 2027 — ouverture de la précompilation des demandes employeurs",
+      "employer": "",
+      "country": "Italie",
+      "location": "National",
+      "status": "OUVERT_AUX_EMPLOYEURS",
+      "url": "https://www.interno.gov.it/it/notizie/decreto-flussi-2027-dal-23-ottobre-al-via-la-precompilazione-domande",
+      "summary": "La précompilation des demandes de nulla osta par les employeurs est ouverte du 23 octobre au 7 décembre 2026 sur le portail ALI. Le premier click day est fixé au 12 janvier 2027 pour le travail saisonnier agricole. Les demandes sont déposées par les employeurs, pas directement par les travailleurs. Le calendrier et les quotas doivent être vérifiés dans la circulaire officielle.",
+      "published_at": "2026-10-20",
+      "first_seen_at": "2026-12-04",
+      "last_seen_at": "2026-12-04",
+      "last_verified_at": "2026-12-04",
+      "deadline": "2026-12-07",
+      "opening_date": "2026-10-23",
+      "next_milestone": "2027-01-12",
+      "audience": "Employeurs italiens et intermédiaires habilités",
+      "source_id": "it_min_lavoro_flussi"
+    },
     {
       "publication_type": "EMPLOI",
       "category": "Offres d'emploi",
