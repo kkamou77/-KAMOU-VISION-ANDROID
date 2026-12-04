@@ -100,10 +100,13 @@ def test_eures_news_and_events_are_registered_as_disabled_information_feeds():
 def test_complete_registry_includes_eu_institutional_sources_without_duplicates():
     entries = complete_registry()
     ids = {item.source_id for item in entries}
-    assert len(entries) == 21
+    assert len(entries) == 24
     assert "eu_immigration_portal_routes" in ids
     assert "eu_seasonal_workers_rules" in ids
     assert "eu_eures_news" in ids
+    assert "fr_service_public_work_authorisation" in ids
+    assert "de_make_it_in_germany_work_visa" in ids
+    assert "ie_dete_employment_permits" in ids
     assert len(ids) == len(entries)
     assert all(not item.collection_enabled for item in entries)
     assert validate_registry(entries) == ()
