@@ -25,7 +25,7 @@ class MainActivity : Activity() {
         private const val VOICE_REQUEST = 710
     }
 
-    private val darkMode: Boolean get() = prefs.getBoolean("dark_mode", false)
+    private val darkMode: Boolean get() = prefs.getBoolean("dark_mode", true)
     private val NAVY: Int get() = if (darkMode) 0xFF0A1830.toInt() else 0xFF12313A.toInt()
     private val INK: Int get() = if (darkMode) 0xFFF4F7FF.toInt() else 0xFF172B32.toInt()
     private val MUTED: Int get() = if (darkMode) 0xFFB8C5D8.toInt() else 0xFF5D6C70.toInt()
@@ -49,7 +49,7 @@ class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("kamou", Context.MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        setTheme(if (prefs.getBoolean("dark_mode", false)) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
+        setTheme(if (prefs.getBoolean("dark_mode", true)) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
         super.onCreate(savedInstanceState)
         favoriteIds = prefs.getStringSet("favorite_ids", emptySet())?.toSet() ?: emptySet()
         try {
@@ -288,6 +288,20 @@ class MainActivity : Activity() {
             addView(text("KAMOU VISION", 19f, 0xFFFFFFFF.toInt(), true))
             addView(text("EMPLOI • MOBILITÉ • AVENIR", 10f, 0xFFD5AD62.toInt(), true))
         }
+        val logo = TextView(this@MainActivity).apply {
+            text = "K"
+            gravity = Gravity.CENTER
+            textSize = 24f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(if (darkMode) 0xFF0A1830.toInt() else NAVY)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(if (darkMode) 0xFFF2C14E.toInt() else 0xFFD9B45A.toInt())
+                setStroke(dp(2), 0xFFFFFFFF.toInt())
+            }
+            contentDescription = "Logo KAMOU VISION"
+        }
+        addView(logo, LinearLayout.LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(12) })
         addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         val menuButton = Button(this@MainActivity).apply {
             text = "☰"
@@ -345,26 +359,26 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER
         setPadding(dp(8), dp(7), dp(8), dp(7))
         setBackgroundColor(NAVY)
-        addView(navButton("Accueil") {
+        addView(navButton("⌂\\nAccueil") {
             showFavoritesOnly = false; showTrackedOnly = false
             searchField.setText("")
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) }
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("Offres") {
+        addView(navButton("▣\\nOffres") {
             showFavoritesOnly = false; showTrackedOnly = false
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("Suivi") {
+        addView(navButton("▤\\nSuivi") {
             showTrackedOnly = true; showFavoritesOnly = false
             renderOpportunities()
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("Aide") { showHelp() }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        addView(navButton("ⓘ\\nAide") { showHelp() }, LinearLayout.LayoutParams(0, dp(54), 1f))
     }
 
     private fun navButton(label: String, action: () -> Unit) = Button(this).apply {
-        text = label; isAllCaps = false; textSize = 13f
-        setTextColor(0xFFFFFFFF.toInt())
+        text = label; isAllCaps = false; textSize = 11f
+        setTextColor(if (darkMode) 0xFFF2C14E.toInt() else 0xFFFFFFFF.toInt())
         backgroundTintList = android.content.res.ColorStateList.valueOf(NAVY)
         minHeight = dp(48)
         setOnClickListener { action() }
