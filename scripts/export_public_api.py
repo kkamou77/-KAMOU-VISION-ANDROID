@@ -50,6 +50,7 @@ def _keep_official_news(item: dict, today: date) -> bool:
     if item.get("source_id") != "ca_ircc_news_rss_fr":
         return True
     title = str(item.get("title", "")).casefold()
+    normalized_title = _normalized_title(title)
     published = item.get("published_at")
     if not published:
         return False
@@ -59,7 +60,7 @@ def _keep_official_news(item: dict, today: date) -> bool:
         return False
     if published_day < today - timedelta(days=120) or published_day > today:
         return False
-    if re.search(r"fera une annonce|feront une annonce|participera a|tiendra une conference|fera une conference|mettra en avant|soulignera le soutien|presentera les investissements", title):
+    if re.search(r"fera une annonce|feront une annonce|participera a|tiendra une conference|fera une conference|mettra en avant|soulignera le soutien|presentera les investissements", normalized_title):
         return False
     relevant = (
         "immigration", "migrat", "entree express", "francophone",
@@ -67,8 +68,7 @@ def _keep_official_news(item: dict, today: date) -> bool:
         "travailleurs etrangers", "permis de travail", "consultants en immigration",
         "penuries de main d oeuvre", "main d oeuvre"
     )
-    normalized = _normalized_title(title)
-    return any(_normalized_title(term) in normalized for term in relevant)
+    return any(_normalized_title(term) in normalized_title for term in relevant)
 
 
 
@@ -78,7 +78,9 @@ def _filter_public_feed_items(items: list[dict], today: date) -> list[dict]:
     kept = [item for item in items if _keep_official_news(item, today)]
     newest_by_title: dict[tuple[str, str], dict] = {}
     for item in kept:
-        key = (item["source_id"], _normalized_title(item["title"]))
+        key = ((item["source_id"], _normalized_title(item["title"]))
+               if item["source_id"] == "ca_ircc_news_rss_fr"
+               else (item["source_id"], item["id"]))
         previous = newest_by_title.get(key)
         if previous is None or (item.get("published_at") or "") > (previous.get("published_at") or ""):
             newest_by_title[key] = item
