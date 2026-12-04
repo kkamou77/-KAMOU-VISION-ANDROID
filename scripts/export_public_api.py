@@ -72,6 +72,20 @@ def _keep_official_news(item: dict, today: date) -> bool:
 
 
 
+
+def _filter_public_feed_items(items: list[dict], today: date) -> list[dict]:
+    """Filtre les actualités IRCC non pertinentes et retire les doublons éditoriaux."""
+    kept = [item for item in items if _keep_official_news(item, today)]
+    newest_by_title: dict[tuple[str, str], dict] = {}
+    for item in kept:
+        key = (item["source_id"], _normalized_title(item["title"]))
+        previous = newest_by_title.get(key)
+        if previous is None or (item.get("published_at") or "") > (previous.get("published_at") or ""):
+            newest_by_title[key] = item
+    return list(newest_by_title.values())
+
+
+
 def load_curated_opportunities(path: str | Path, today: date | None = None) -> list[dict]:
     """Charge les offres contrôlées manuellement et les rend périssables."""
     target = Path(path)
@@ -199,16 +213,7 @@ def export_items(db_path: str | Path, curated_path: str | Path,
                 "collected_at": row["last_seen_at"], "last_verified_at": None,
                 "source_id": row["source_id"]
             } for row in rows]
-    current_day = today or date.today()
-    items = [item for item in items if _keep_official_news(item, current_day)]
-    # Un même communiqué peut apparaître plusieurs fois avec des URL/slug différents.
-    newest_by_title: dict[str, dict] = {}
-    for item in items:
-        key = (item["source_id"], _normalized_title(item["title"])) if item["source_id"] == "ca_ircc_news_rss_fr" else item["id"]
-        previous = newest_by_title.get(key)
-        if previous is None or (item.get("published_at") or "") > (previous.get("published_at") or ""):
-            newest_by_title[key] = item
-    items = list(newest_by_title.values())
+    items = _filter_public_feed_items(items, today or date.today())
     by_id = {item["id"]: item for item in items}
     for item in load_curated_opportunities(curated_path, today=today):
         by_id[item["id"]] = item
