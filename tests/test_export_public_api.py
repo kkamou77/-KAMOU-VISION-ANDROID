@@ -79,6 +79,8 @@ def test_public_export_merges_curated_offers(tmp_path: Path):
     assert offer["country"] == "Portugal"
     assert offer["last_verified_at"] == "2026-12-03"
     assert offer["review_due_at"] == "2026-12-04"
+    assert offer.get("collected_at") is None
+    assert offer.get("first_seen_at") is None
     program = next(item for item in items if item["id"] == "it-decreto-flussi-2027")
     assert program["publication_type"] == "PROGRAMME_GOUVERNEMENTAL"
 
