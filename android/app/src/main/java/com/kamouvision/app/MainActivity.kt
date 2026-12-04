@@ -71,11 +71,11 @@ class MainActivity : Activity() {
             val dates = org.json.JSONObject(prefs.getString("application_updated_at", "{}") ?: "{}")
             dates.keys().forEach { key -> applicationUpdatedAt[key] = dates.optLong(key) }
         } catch (_: Exception) { applicationUpdatedAt.clear() }
-        requestNotificationPermission()
         scheduleSync()
         buildUi()
         restoreCachedFeed()
         refresh()
+        requestNotificationPermission()
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
@@ -1505,8 +1505,19 @@ class MainActivity : Activity() {
     }
 
     private fun requestNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 501)
+        if (Build.VERSION.SDK_INT < 33 ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED ||
+            prefs.getBoolean("notification_permission_asked", false)
+        ) return
+
+        AlertDialog.Builder(this)
+            .setTitle("Recevoir les alertes KAMOU VISION")
+            .setMessage("Autorisez les notifications pour être informé des nouvelles publications et des mises à jour importantes. Vous pourrez modifier ce choix dans les paramètres du téléphone.")
+            .setPositiveButton("Autoriser") { _, _ ->
+                prefs.edit().putBoolean("notification_permission_asked", true).apply()
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 501)
+            }
+            .setNegativeButton("Plus tard") { dialog, _ -> dialog.dismiss() }
+            .show()
     }
 }
