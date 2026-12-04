@@ -11,13 +11,13 @@ def test_scheduler_cli_uses_complete_multicountry_registry():
     assert "de_make_it_in_germany_work_visa" in by_id
 
     french_ircc = by_id["ca_ircc_news_rss_fr"]
-    assert french_ircc.registry.collection_enabled is False
+    assert french_ircc.registry.collection_enabled is True
     assert french_ircc.registry.source_kind == "government_news"
     assert french_ircc.source.permits(french_ircc.registry.feed_url)
     assert "api.io.canada.ca" in french_ircc.source.allowed_hosts
 
 
-def test_scheduler_cli_preserves_disabled_sources():
+def test_scheduler_cli_only_activates_validated_french_ircc_feed():
     sources = build_scheduled_sources()
-    assert sources
-    assert all(not item.registry.collection_enabled for item in sources)
+    enabled = [item.registry.source_id for item in sources if item.registry.collection_enabled]
+    assert enabled == ["ca_ircc_news_rss_fr"]
