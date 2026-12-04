@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-04T12:41:07.908143+00:00",
+  "checked_at": "2026-12-04T12:43:28.620117+00:00",
   "note": "Diagnostic only: aucune source n'est activée automatiquement.",
   "results": [
     {
@@ -107,7 +107,7 @@
       "fetched": true,
       "error": null,
       "item_count": 100,
-      "parseable_items": 31,
+      "parseable_items": 8,
       "status": "VALID_XML_FEED",
       "sample_items": [
         {
@@ -115,20 +115,20 @@
           "url": "https://ec.europa.eu/newsroom/eures/redirection/item/872028/en"
         },
         {
-          "title": "Footer",
-          "url": "https://ec.europa.eu/newsroom/eures/redirection/item/919590/en"
+          "title": "Support for cross-border job mobility",
+          "url": "https://ec.europa.eu/newsroom/eures/redirection/item/968284/en"
         },
         {
-          "title": "Footer",
-          "url": "https://ec.europa.eu/newsroom/eures/redirection/item/881388/en"
+          "title": "Support for cross-border job mobility",
+          "url": "https://ec.europa.eu/newsroom/eures/redirection/item/911211/en"
         },
         {
-          "title": "Footer",
-          "url": "https://ec.europa.eu/newsroom/eures/redirection/item/911212/en"
+          "title": "Support for cross-border job mobility",
+          "url": "https://ec.europa.eu/newsroom/eures/redirection/item/859079/en"
         },
         {
-          "title": "Footer",
-          "url": "https://ec.europa.eu/newsroom/eures/redirection/item/952560/en"
+          "title": "Powered by:",
+          "url": "https://ec.europa.eu/newsroom/eures/redirection/item/858426/en"
         }
       ]
     },
@@ -141,14 +141,9 @@
       "fetched": true,
       "error": null,
       "item_count": 60,
-      "parseable_items": 1,
-      "status": "VALID_XML_FEED",
-      "sample_items": [
-        {
-          "title": "Lorem ipsum dolor sit amet consectetur mattis at magna",
-          "url": "https://ec.europa.eu/newsroom/eures/redirection/item/858285/en"
-        }
-      ]
+      "parseable_items": 0,
+      "status": "VALID_XML_FEED_NO_USABLE_ITEMS",
+      "sample_items": []
     }
   ]
 }
