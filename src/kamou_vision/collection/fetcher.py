@@ -14,7 +14,7 @@ import http.client
 import ipaddress
 import socket
 import ssl
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from kamou_vision.collection.sources import Source
 from kamou_vision.verification.domains import normalize_hostname
@@ -145,9 +145,40 @@ class SafeFetcher:
             conn = self._connection_factory(
                 host, addresses[0], port, timeout=self.timeout, context=self._ssl_context
             )
-            path = parts.path or "/"
+            # http.client exige une cible ASCII. Les URL de flux peuvent contenir
+            # des accents dans les paramètres (ex. libellé Atom francophone).
+            path = quote(parts.path or "/", safe="/%:@!            path = parts.path or "/"
             if parts.query:
                 path += "?" + parts.query
+'()*+,;=-._~")
+            if parts.query:
+                query = quote(parts.query, safe="=&;%:@!            try:
+                conn.request("GET", path, headers={
+                    "Host": host,
+                    "User-Agent": self.user_agent,
+                    "Accept": "application/rss+xml,application/atom+xml,application/xml,text/xml,text/html,text/plain,application/xhtml+xml,application/json",
+                    "Connection": "close",
+                })
+                response = conn.getresponse()
+                status = response.status
+                content_type = response.getheader("Content-Type", "").split(";")[0].strip().lower()
+                if not 200 <= status < 300:
+                    return FetchResult(url, url, status, content_type, "", False, f"HTTP {status}; redirection ou erreur non suivie")
+                if content_type not in _TEXT_TYPES:
+                    return FetchResult(url, url, status, content_type, "", False, "Type de contenu non textuel ou non autorisé")
+                body = response.read(self.max_bytes + 1)
+                if len(body) > self.max_bytes:
+                    return FetchResult(url, url, status, content_type, "", False, "Réponse supérieure à la limite autorisée")
+                text = extract_text(body, content_type)
+                if not text:
+                    return FetchResult(url, url, status, content_type, "", False, "Réponse textuelle vide")
+                return FetchResult(url, url, status, content_type, text, True, None, datetime.now(timezone.utc), addresses[0], sha256(body).hexdigest())
+            finally:
+                conn.close()
+        except (ValueError, OSError, http.client.HTTPException, ssl.SSLError) as exc:
+            return FetchResult(url, url, None, None, "", False, str(exc))
+()*+,/?-._~")
+                path += "?" + query
             try:
                 conn.request("GET", path, headers={
                     "Host": host,
