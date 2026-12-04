@@ -74,6 +74,7 @@ class MainActivity : Activity() {
         requestNotificationPermission()
         scheduleSync()
         buildUi()
+        restoreCachedFeed()
         refresh()
     }
 
@@ -1067,6 +1068,49 @@ class MainActivity : Activity() {
             }.show()
     }
 
+    private fun parseOpportunities(json: org.json.JSONObject): List<Opportunity> {
+        require(json.optInt("schema_version", -1) == 1) {
+            "Version du format API non prise en charge"
+        }
+        val arr = json.optJSONArray("items")
+            ?: throw IllegalStateException("Réponse API invalide : liste des publications absente")
+        val rows = mutableListOf<Opportunity>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            rows.add(Opportunity(
+                o.optString("id"), o.optString("title", "Poste non précisé"),
+                o.optString("employer").ifBlank { "Employeur non précisé" },
+                o.optString("country").ifBlank { "Pays non précisé" },
+                o.optString("status", "À vérifier"), o.optString("url", ""),
+                o.optString("summary", ""), o.optString("location", ""),
+                o.optString("last_verified_at", ""), o.optString("review_due_at", ""),
+                o.optString("publication_type", "INFORMATION"),
+                o.optString("category", "Informations"),
+                o.optString("source_name", "Source non précisée"),
+                o.optString("source_reference_url", ""),
+                o.optString("published_at", ""),
+                o.optString("collected_at", o.optString("last_seen_at", "")),
+                o.optString("deadline", "")
+            ))
+        }
+        return rows
+    }
+
+    private fun restoreCachedFeed() {
+        val cached = prefs.getString("cached_feed", null) ?: return
+        try {
+            val json = org.json.JSONObject(cached)
+            opportunities = parseOpportunities(json)
+            val generatedAt = json.optString("generated_at")
+                .replace("T", " ").take(19).ifBlank { "date inconnue" }
+            status.text = "Données enregistrées sur l'appareil · ${opportunities.size} publication(s) · $generatedAt UTC · actualisation en cours"
+            renderOpportunities()
+        } catch (_: Exception) {
+            // Un cache corrompu ne doit jamais empêcher le chargement du serveur.
+            prefs.edit().remove("cached_feed").apply()
+        }
+    }
+
     private fun refresh() {
         val base = (prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
         status.text = "Connexion au serveur…"
@@ -1076,27 +1120,8 @@ class MainActivity : Activity() {
                 require(json.optInt("schema_version", -1) == 1) {
                     "Version du format API non prise en charge"
                 }
-                val arr = json.optJSONArray("items")
-                    ?: throw IllegalStateException("Réponse API invalide : liste des publications absente")
-                val rows = mutableListOf<Opportunity>()
-                for (i in 0 until arr.length()) {
-                    val o = arr.optJSONObject(i) ?: continue
-                    rows.add(Opportunity(
-                        o.optString("id"), o.optString("title", "Poste non précisé"),
-                        o.optString("employer").ifBlank { "Employeur non précisé" },
-                        o.optString("country").ifBlank { "Pays non précisé" },
-                        o.optString("status", "À vérifier"), o.optString("url", ""),
-                        o.optString("summary", ""), o.optString("location", ""),
-                        o.optString("last_verified_at", ""), o.optString("review_due_at", ""),
-                        o.optString("publication_type", "INFORMATION"),
-                        o.optString("category", "Informations"),
-                        o.optString("source_name", "Source non précisée"),
-                        o.optString("source_reference_url", ""),
-                        o.optString("published_at", ""),
-                        o.optString("collected_at", o.optString("last_seen_at", "")),
-                        o.optString("deadline", "")
-                    ))
-                }
+                val rows = parseOpportunities(json)
+                prefs.edit().putString("cached_feed", json.toString()).apply()
                 runOnUiThread {
                     opportunities = rows
                     val apiStatus = json.optString("status", "")
