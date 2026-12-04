@@ -1,9 +1,13 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-04T12:43:29.152305+00:00",
+  "generated_at": "2026-12-04T12:50:10.354529+00:00",
   "status": "DONNEES_A_VERIFIER",
   "items": [
     {
+      "publication_type": "EMPLOI",
+      "category": "Offres d'emploi",
+      "source_name": "IEFP Online - Vagas para não residentes / Países Terceiros",
+      "source_reference_url": "https://iefponline.iefp.pt/IEFP/ofertas/emprego/recrutamento-internacional/estados-terceiros.jsp",
       "id": "pt-iefp-1329538",
       "title": "Pedreiro (M/F) – maçon polyvalent",
       "employer": "OFM Construções",
@@ -20,6 +24,10 @@
       "source_id": "pt_iefp_nonresident"
     },
     {
+      "publication_type": "EMPLOI",
+      "category": "Offres d'emploi",
+      "source_name": "IEFP Online - Vagas para não residentes / Países Terceiros",
+      "source_reference_url": "https://iefponline.iefp.pt/IEFP/ofertas/emprego/recrutamento-internacional/estados-terceiros.jsp",
       "id": "pt-iefp-1329017",
       "title": "Pedreiro / aide-maçon",
       "employer": "",
@@ -36,6 +44,10 @@
       "source_id": "pt_iefp_nonresident"
     },
     {
+      "publication_type": "EMPLOI",
+      "category": "Offres d'emploi",
+      "source_name": "IEFP Online - Vagas para não residentes / Países Terceiros",
+      "source_reference_url": "https://iefponline.iefp.pt/IEFP/ofertas/emprego/recrutamento-internacional/estados-terceiros.jsp",
       "id": "pt-iefp-1329635",
       "title": "Pedreiro (M/F) – maçon",
       "employer": "",
@@ -52,6 +64,10 @@
       "source_id": "pt_iefp_nonresident"
     },
     {
+      "publication_type": "EMPLOI",
+      "category": "Offres d'emploi",
+      "source_name": "IEFP Online - Vagas para não residentes / Países Terceiros",
+      "source_reference_url": "https://iefponline.iefp.pt/IEFP/ofertas/emprego/recrutamento-internacional/estados-terceiros.jsp",
       "id": "pt-iefp-1330120",
       "title": "Autres travailleurs de l'assemblage (M/F)",
       "employer": "",
@@ -68,6 +84,10 @@
       "source_id": "pt_iefp_nonresident"
     },
     {
+      "publication_type": "EMPLOI",
+      "category": "Offres d'emploi",
+      "source_name": "IEFP Online - Vagas para não residentes / Países Terceiros",
+      "source_reference_url": "https://iefponline.iefp.pt/IEFP/ofertas/emprego/recrutamento-internacional/estados-terceiros.jsp",
       "id": "pt-iefp-1330915",
       "title": "Ingénieur industriel et de production (M/F)",
       "employer": "",
@@ -84,6 +104,10 @@
       "source_id": "pt_iefp_nonresident"
     },
     {
+      "publication_type": "EMPLOI",
+      "category": "Offres d'emploi",
+      "source_name": "IEFP Online - Vagas para não residentes / Países Terceiros",
+      "source_reference_url": "https://iefponline.iefp.pt/IEFP/ofertas/emprego/recrutamento-internacional/estados-terceiros.jsp",
       "id": "pt-iefp-1331419",
       "title": "Coordinateur logistique et flotte de transport (M/F)",
       "employer": "",
@@ -100,6 +124,10 @@
       "source_id": "pt_iefp_nonresident"
     },
     {
+      "publication_type": "EMPLOI",
+      "category": "Offres d'emploi",
+      "source_name": "IEFP Online - Vagas para não residentes / Países Terceiros",
+      "source_reference_url": "https://iefponline.iefp.pt/IEFP/ofertas/emprego/recrutamento-internacional/estados-terceiros.jsp",
       "id": "pt-iefp-1330445",
       "title": "Menuisier (M/F) – menuiserie générale",
       "employer": "",
