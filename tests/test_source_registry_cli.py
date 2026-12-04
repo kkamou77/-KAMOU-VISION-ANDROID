@@ -8,7 +8,7 @@ def test_cli_exports_complete_multicountry_registry_by_default(tmp_path, monkeyp
     assert main() == 0
     data = json.loads(target.read_text(encoding="utf-8"))
     assert data["validated_count"] == 32
-    assert data["enabled_count"] == 1
+    assert data["enabled_count"] == 2
     ids = {item["source_id"] for item in data["sources"]}
     assert "eu_immigration_portal_routes" in ids
     assert "eu_seasonal_workers_rules" in ids
