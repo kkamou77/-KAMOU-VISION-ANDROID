@@ -237,3 +237,16 @@ def test_ircc_policy_news_uses_immigration_category():
     metadata = _publication_metadata("ca_ircc_news_rss_fr")
     assert metadata["publication_type"] == "IMMIGRATION"
     assert metadata["category"] == "Immigration et visas"
+
+
+def test_government_program_is_reflagged_after_published_deadline():
+    from datetime import date
+    from export_public_api import load_curated_announcements
+
+    items = load_curated_announcements(
+        REPO_ROOT / "data/curated_announcements.json",
+        today=date(2026, 12, 8),
+    )
+    assert len(items) == 1
+    assert items[0]["deadline"] == "2026-12-07"
+    assert items[0]["status"] == "A_REVÉRIFIER"
