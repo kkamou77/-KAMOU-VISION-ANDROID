@@ -359,21 +359,21 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER
         setPadding(dp(8), dp(7), dp(8), dp(7))
         setBackgroundColor(NAVY)
-        addView(navButton("⌂\\nAccueil") {
+        addView(navButton("⌂\nAccueil") {
             showFavoritesOnly = false; showTrackedOnly = false
             searchField.setText("")
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) }
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("▣\\nOffres") {
+        addView(navButton("▣\nOffres") {
             showFavoritesOnly = false; showTrackedOnly = false
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("▤\\nSuivi") {
+        addView(navButton("▤\nSuivi") {
             showTrackedOnly = true; showFavoritesOnly = false
             renderOpportunities()
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("ⓘ\\nAide") { showHelp() }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        addView(navButton("ⓘ\nAide") { showHelp() }, LinearLayout.LayoutParams(0, dp(54), 1f))
     }
 
     private fun navButton(label: String, action: () -> Unit) = Button(this).apply {
