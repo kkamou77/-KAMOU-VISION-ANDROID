@@ -74,10 +74,13 @@ def test_public_export_merges_curated_offers(tmp_path: Path):
         REPO_ROOT / "data/curated_opportunities.json",
         today=date(2026, 12, 3),
     )
-    assert len(items) == 7
-    assert items[0]["country"] == "Portugal"
-    assert items[0]["last_verified_at"] == "2026-12-03"
-    assert items[0]["review_due_at"] == "2026-12-04"
+    assert len(items) == 8
+    offer = next(item for item in items if item["id"] == "pt-iefp-1329538")
+    assert offer["country"] == "Portugal"
+    assert offer["last_verified_at"] == "2026-12-03"
+    assert offer["review_due_at"] == "2026-12-04"
+    program = next(item for item in items if item["id"] == "it-decreto-flussi-2027")
+    assert program["publication_type"] == "PROGRAMME_GOUVERNEMENTAL"
 
 
 
