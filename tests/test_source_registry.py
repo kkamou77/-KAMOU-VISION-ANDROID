@@ -3,7 +3,7 @@ from dataclasses import replace
 from pathlib import Path
 import pytest
 from kamou_vision.collection.source_registry import (
-    ALL_REGISTRY, ITALY_REGISTRY, PORTUGAL_REGISTRY, SPAIN_REGISTRY, RegistryEntry, export_registry, registry_report, validate_registry,
+    ALL_REGISTRY, ITALY_REGISTRY, PORTUGAL_REGISTRY, SPAIN_REGISTRY, RegistryEntry, complete_registry, export_registry, registry_report, validate_registry,
 )
 
 
@@ -94,3 +94,16 @@ def test_eures_news_and_events_are_registered_as_disabled_information_feeds():
     assert all(item.collection_enabled is False for item in EURES_NEWS_REGISTRY)
     assert all(item.source_kind in {"government_news", "government_events"}
                for item in EURES_NEWS_REGISTRY)
+
+
+
+def test_complete_registry_includes_eu_institutional_sources_without_duplicates():
+    entries = complete_registry()
+    ids = {item.source_id for item in entries}
+    assert len(entries) == 21
+    assert "eu_immigration_portal_routes" in ids
+    assert "eu_seasonal_workers_rules" in ids
+    assert "eu_eures_news" in ids
+    assert len(ids) == len(entries)
+    assert all(not item.collection_enabled for item in entries)
+    assert validate_registry(entries) == ()
