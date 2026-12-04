@@ -284,7 +284,17 @@ class MainActivity : Activity() {
             contentDescription = "Rechercher un métier, un pays ou une entreprise"
             addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { renderOpportunities() }
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    if (!s.isNullOrBlank()) {
+                        // Une recherche manuelle repart de toutes les offres :
+                        // les anciens filtres guidés/favoris/suivi ne doivent pas la masquer.
+                        selectedJobTerms = emptyList()
+                        selectedCountryFilter = ""
+                        showFavoritesOnly = false
+                        showTrackedOnly = false
+                    }
+                    renderOpportunities()
+                }
                 override fun afterTextChanged(s: android.text.Editable?) {}
             })
         }
@@ -1138,15 +1148,24 @@ class MainActivity : Activity() {
         updateDashboardStats()
         if (!::results.isInitialized) return
         results.removeAllViews()
-        val query = if (::searchField.isInitialized) searchField.text.toString().trim().lowercase(Locale.ROOT) else ""
+        val query = if (::searchField.isInitialized) normalizeMatchText(searchField.text.toString().trim()) else ""
+        val queryTerms = query.split(" ").filter { it.isNotBlank() }
         val visible = opportunities.filter { row ->
             (!showFavoritesOnly || favoriteIds.contains(row.id)) &&
                 (!showTrackedOnly || applicationStatuses.containsKey(row.id)) &&
                 (selectedCountryFilter.isBlank() || selectedCountryFilter.split("|").any { country -> row.country.contains(country, ignoreCase = true) }) &&
                 (selectedJobTerms.isEmpty() || selectedJobTerms.any { term ->
-                    listOf(row.title, row.summary, row.employer).any { value -> value.contains(term, ignoreCase = true) }
+                    val normalizedTerm = normalizeMatchText(term)
+                    listOf(row.title, row.summary, row.employer).any { value ->
+                        normalizeMatchText(value).contains(normalizedTerm)
+                    }
                 }) &&
-                (query.isBlank() || listOf(row.title, row.employer, row.country, row.location, row.summary).any { it.lowercase(Locale.ROOT).contains(query) })
+                (queryTerms.isEmpty() || run {
+                    val searchable = normalizeMatchText(
+                        listOf(row.title, row.employer, row.country, row.location, row.summary, row.id).joinToString(" ")
+                    )
+                    queryTerms.all { term -> searchable.contains(term) }
+                })
         }
         if (visible.isEmpty()) {
             val message = when {
