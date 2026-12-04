@@ -1373,7 +1373,10 @@ class MainActivity : Activity() {
                     "Statut : ${row.status}"
                 else -> "À vérifier — ne signifie pas que l'embauche ou le visa est confirmé"
             }
-            val statusColor = if (isGovernmentProgram || (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true))) GREEN else if (darkMode) 0xFFFFC477.toInt() else 0xFF8A570F.toInt()
+            val statusColor = if ((isGovernmentProgram && row.status == "OUVERT_AUX_EMPLOYEURS") ||
+                (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true))) {
+                GREEN
+            } else if (darkMode) 0xFFFFC477.toInt() else 0xFF8A570F.toInt()
             item.addView(text(statusText, 13f, statusColor, true))
             if (row.lastVerifiedAt.isNotBlank()) {
                 item.addView(text(
