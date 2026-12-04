@@ -1,0 +1,89 @@
+package com.kamouvision.app
+
+import android.content.Context
+import org.json.JSONObject
+
+/**
+ * Source unique des données d'opportunités pour l'écran et le travail en arrière-plan.
+ * L'interface et le Worker ne doivent pas implémenter chacun leur propre parseur/cache.
+ */
+data class OpportunityFeed(
+    val items: List<Opportunity>,
+    val apiStatus: String,
+    val generatedAt: String
+)
+
+object OpportunityRepository {
+    private const val PREFS_NAME = "kamou"
+    private const val CACHE_KEY = "cached_feed"
+
+    fun fetchAndCache(context: Context, base: String): OpportunityFeed {
+        val payload = Api.get(base, Api.OPPORTUNITIES_PATH)
+        val feed = parse(payload)
+        context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(CACHE_KEY, payload.toString())
+            .apply()
+        return feed
+    }
+
+    fun readCached(context: Context): OpportunityFeed? {
+        val prefs = context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val cached = prefs.getString(CACHE_KEY, null) ?: return null
+        return try {
+            parse(JSONObject(cached))
+        } catch (_: Exception) {
+            // Un cache invalide est supprimé sans bloquer la récupération réseau.
+            prefs.edit().remove(CACHE_KEY).apply()
+            null
+        }
+    }
+
+    fun parse(payload: JSONObject): OpportunityFeed {
+        require(payload.optInt("schema_version", -1) == 1) {
+            "Version du format API non prise en charge"
+        }
+        val array = payload.optJSONArray("items")
+            ?: throw IllegalStateException("Réponse API invalide : liste des publications absente")
+        val items = ArrayList<Opportunity>(array.length())
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index) ?: continue
+            val id = item.optString("id").trim()
+            val title = item.optString("title").trim()
+            val url = item.optString("url").trim()
+            require(id.isNotBlank()) { "Publication sans identifiant" }
+            require(title.isNotBlank()) { "Publication sans titre" }
+            require(url.startsWith("https://", ignoreCase = true)) {
+                "Lien de publication non sécurisé"
+            }
+            items.add(
+                Opportunity(
+                    id,
+                    title,
+                    item.optString("employer").ifBlank { "Employeur non précisé" },
+                    item.optString("country").ifBlank { "Pays non précisé" },
+                    item.optString("status", "À vérifier"),
+                    url,
+                    item.optString("summary", ""),
+                    item.optString("location", ""),
+                    item.optString("last_verified_at", ""),
+                    item.optString("review_due_at", ""),
+                    item.optString("publication_type", "INFORMATION"),
+                    item.optString("category", "Informations"),
+                    item.optString("source_name", "Source non précisée"),
+                    item.optString("source_reference_url", ""),
+                    item.optString("published_at", ""),
+                    item.optString("collected_at", item.optString("last_seen_at", "")),
+                    item.optString("deadline", "")
+                )
+            )
+        }
+        return OpportunityFeed(
+            items = items,
+            apiStatus = payload.optString("status", ""),
+            generatedAt = payload.optString("generated_at")
+        )
+    }
+}
