@@ -30,6 +30,8 @@ def _publication_metadata(source_id: str) -> dict:
         "general_information": ("INFORMATION", "Informations"),
     }
     publication_type, category = mapping.get(source_kind, ("INFORMATION", "Informations"))
+    if source_id == "ca_ircc_news_rss_fr":
+        publication_type, category = "IMMIGRATION", "Immigration et visas"
     return {
         "publication_type": publication_type,
         "category": category,
