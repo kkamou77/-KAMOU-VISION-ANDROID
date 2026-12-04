@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 
-from kamou_vision.collection.europe_catalog import EUROPEAN_REGISTRY
 from kamou_vision.collection.source_registry import ITALY_REGISTRY, complete_registry, export_registry
 
 
@@ -14,7 +13,7 @@ def main() -> int:
     args = parser.parse_args()
     entries = {
         "all": complete_registry(),
-        "europe": EUROPEAN_REGISTRY,
+        "europe": complete_registry(),
         "italy": ITALY_REGISTRY,
     }[args.scope]
     path = export_registry(args.output, entries)
