@@ -24,6 +24,6 @@ def test_immigration_sources_do_not_claim_individual_visa_eligibility():
 
 
 def test_combined_europe_registry_contains_italy_and_european_core():
-    assert len(EUROPEAN_REGISTRY) == 10
-    assert len({item.source_id for item in EUROPEAN_REGISTRY}) == 10
+    assert len(EUROPEAN_REGISTRY) == 12
+    assert len({item.source_id for item in EUROPEAN_REGISTRY}) == 12
     assert validate_registry(EUROPEAN_REGISTRY) == ()
