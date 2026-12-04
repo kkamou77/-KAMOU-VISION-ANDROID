@@ -1517,7 +1517,10 @@ class MainActivity : Activity() {
                 prefs.edit().putBoolean("notification_permission_asked", true).apply()
                 requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 501)
             }
-            .setNegativeButton("Plus tard") { dialog, _ -> dialog.dismiss() }
+            .setNegativeButton("Plus tard") { dialog, _ ->
+                prefs.edit().putBoolean("notification_permission_asked", true).apply()
+                dialog.dismiss()
+            }
             .show()
     }
 }
