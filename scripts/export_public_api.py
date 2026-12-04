@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import argparse
 import json
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
+import re
+import unicodedata
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -34,6 +36,40 @@ def _publication_metadata(source_id: str) -> dict:
         "source_name": entry.publisher if entry else source_id,
         "source_reference_url": entry.reference_url if entry else "",
     }
+
+
+
+def _normalized_title(value: str) -> str:
+    value = unicodedata.normalize("NFKD", value.casefold())
+    value = "".join(char for char in value if not unicodedata.combining(char))
+    return re.sub(r"[^a-z0-9]+", " ", value).strip()
+
+
+def _keep_official_news(item: dict, today: date) -> bool:
+    """Écarte les communiqués hors sujet, annonces d'événements passés et doublons anciens."""
+    if item.get("source_id") != "ca_ircc_news_rss_fr":
+        return True
+    title = str(item.get("title", "")).casefold()
+    published = item.get("published_at")
+    if not published:
+        return False
+    try:
+        published_day = datetime.fromisoformat(published.replace("Z", "+00:00")).date()
+    except (TypeError, ValueError):
+        return False
+    if published_day < today - timedelta(days=120) or published_day > today:
+        return False
+    if re.search(r"fera une annonce|feront une annonce|participera a|tiendra une conference|fera une conference|mettra en avant|soulignera le soutien|presentera les investissements", title):
+        return False
+    relevant = (
+        "immigration", "migrat", "entree express", "francophone",
+        "refug", "asile", "citoyennete", "travailleurs qualifies",
+        "travailleurs etrangers", "permis de travail", "consultants en immigration",
+        "penuries de main d oeuvre", "main d oeuvre"
+    )
+    normalized = _normalized_title(title)
+    return any(_normalized_title(term) in normalized for term in relevant)
+
 
 
 def load_curated_opportunities(path: str | Path, today: date | None = None) -> list[dict]:
@@ -75,6 +111,7 @@ def load_curated_opportunities(path: str | Path, today: date | None = None) -> l
             "published_at": None,
             "first_seen_at": item["last_verified_at"],
             "last_seen_at": item["last_verified_at"],
+            "collected_at": item["last_verified_at"],
             "last_verified_at": item["last_verified_at"],
             "review_due_at": item["review_due_at"],
             "source_id": item["source_id"],
@@ -159,8 +196,19 @@ def export_items(db_path: str | Path, curated_path: str | Path,
                 "status": row["verification_status"], "url": row["url"],
                 "summary": row["summary"], "published_at": row["published_at"],
                 "first_seen_at": row["first_seen_at"], "last_seen_at": row["last_seen_at"],
+                "collected_at": row["last_seen_at"], "last_verified_at": None,
                 "source_id": row["source_id"]
             } for row in rows]
+    current_day = today or date.today()
+    items = [item for item in items if _keep_official_news(item, current_day)]
+    # Un même communiqué peut apparaître plusieurs fois avec des URL/slug différents.
+    newest_by_title: dict[str, dict] = {}
+    for item in items:
+        key = (item["source_id"], _normalized_title(item["title"])) if item["source_id"] == "ca_ircc_news_rss_fr" else item["id"]
+        previous = newest_by_title.get(key)
+        if previous is None or (item.get("published_at") or "") > (previous.get("published_at") or ""):
+            newest_by_title[key] = item
+    items = list(newest_by_title.values())
     by_id = {item["id"]: item for item in items}
     for item in load_curated_opportunities(curated_path, today=today):
         by_id[item["id"]] = item
