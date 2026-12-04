@@ -221,4 +221,25 @@ NATIONAL_NEWS_SOURCES: tuple[RegistryEntry, ...] = (
         feed_url="https://api.io.canada.ca/io-server/gc/news/en/v2?dept=departmentofcitizenshipandimmigration&sort=publishedDate&orderBy=desc&publishedDate%3E=2021-07-23&pick=50&format=atom&atomtitle=Immigration,%20Refugees%20and%20Citizenship%20Canada",
         publisher_reference_url="https://www.canada.ca/en/immigration-refugees-citizenship/news/rss.html",
     ),
+    RegistryEntry(
+        source_id="ca_ircc_news_rss_fr",
+        publisher="Canada - Immigration, Réfugiés et Citoyenneté Canada (IRCC) - Salle de presse francophone",
+        official_domain="canada.ca",
+        reference_url="https://www.canada.ca/fr/immigration-refugies-citoyennete/nouvelles/rss.html",
+        source_kind="government_news",
+        documentary_status="DOMAINE_ET_REFERENCE_VERIFIES",
+        checked_on="2026-12-04",
+        can_support=("actualites_et_avis_officiels_ircc_en_francais", "date_publication_et_lien_source"),
+        cannot_support=("offre_emploi_active", "recrutement_depuis_le_senegal",
+                        "eligibilite_individuelle_confirmee", "permis_ou_visa_garanti"),
+        access_policy=(
+            "Flux Atom francophone officiellement référencé par la page RSS d'IRCC. "
+            "Il complète le flux anglais sans constituer une offre d'emploi ni une preuve "
+            "d'admissibilité. Les deux langues doivent être dédoublonnées par URL ou identifiant."
+        ),
+        collection_enabled=False,
+        feed_url="https://api.io.canada.ca/io-server/gc/news/fr/v2?dept=departmentofcitizenshipandimmigration&sort=publishedDate&orderBy=desc&publishedDate%3E=2021-07-23&pick=50&format=atom&atomtitle=Immigration,%20R%C3%A9fugi%C3%A9s%20et%20Citoyenneté%20Canada",
+        publisher_reference_url="https://www.canada.ca/fr/immigration-refugies-citoyennete/nouvelles/rss.html",
+    ),
+
 )
