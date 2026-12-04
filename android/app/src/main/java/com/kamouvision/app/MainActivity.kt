@@ -498,6 +498,7 @@ class MainActivity : Activity() {
                 editors.forEach { (key, field) -> editor.putString("profile_$key", field.text.toString().trim()) }
                 editor.apply()
                 Toast.makeText(this, "Profil enregistré sur cet appareil.", Toast.LENGTH_LONG).show()
+                recreate()
             }
             .show()
     }
