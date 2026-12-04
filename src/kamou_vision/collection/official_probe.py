@@ -10,7 +10,7 @@ from typing import Protocol
 
 from kamou_vision.collection.fetcher import FetchResult, SafeFetcher
 from kamou_vision.collection.provenance import CaptureLedger, CaptureRecord, make_capture_record
-from kamou_vision.collection.source_registry import RegistryEntry, ITALY_REGISTRY
+from kamou_vision.collection.source_registry import RegistryEntry, complete_registry
 from kamou_vision.collection.sources import Source
 
 
@@ -48,10 +48,11 @@ def probe_official_source(
     *,
     fetcher: ProbeFetcher | None = None,
     ledger: CaptureLedger,
-    entries: tuple[RegistryEntry, ...] = ITALY_REGISTRY,
+    entries: tuple[RegistryEntry, ...] | None = None,
 ) -> ProbeOutcome:
     """Interroge une seule référence enregistrée et journalise la provenance."""
-    entry = next((item for item in entries if item.source_id == source_id), None)
+    registry = complete_registry() if entries is None else entries
+    entry = next((item for item in registry if item.source_id == source_id), None)
     if entry is None:
         raise ValueError(f"Source inconnue : {source_id}")
     if entry.documentary_status != "DOMAINE_ET_REFERENCE_VERIFIES":
