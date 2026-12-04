@@ -91,7 +91,8 @@ def test_eures_news_and_events_are_registered_as_disabled_information_feeds():
     assert "item_type_id=1445" in news.feed_url
     assert events.source_id == "eu_eures_events"
     assert "item_type_id=1446" in events.feed_url
-    assert all(item.collection_enabled is False for item in EURES_NEWS_REGISTRY)
+    assert news.collection_enabled is True
+    assert events.collection_enabled is False
     assert all(item.source_kind in {"government_news", "government_events"}
                for item in EURES_NEWS_REGISTRY)
 
@@ -123,7 +124,9 @@ def test_complete_registry_includes_eu_institutional_sources_without_duplicates(
     assert canada_news.feed_url.startswith("https://api.io.canada.ca/")
     assert canada_news.collection_enabled is False
     assert len(ids) == len(entries)
-    assert [item.source_id for item in entries if item.collection_enabled] == ["ca_ircc_news_rss_fr"]
+    assert [item.source_id for item in entries if item.collection_enabled] == [
+        "eu_eures_news", "ca_ircc_news_rss_fr"
+    ]
     assert validate_registry(entries) == ()
 
 
@@ -132,3 +135,14 @@ def test_complete_registry_report_marks_collection_enabled_only_for_validated_ir
     assert report["collection_globally_enabled"] is True
     assert report["enabled_count"] == 1
     assert report["registry_errors"] == []
+
+
+def test_eures_news_is_activated_only_after_successful_live_feed_probe():
+    from kamou_vision.collection.source_registry import EURES_NEWS_REGISTRY
+
+    news, events = EURES_NEWS_REGISTRY
+    assert news.collection_enabled is True
+    assert news.feed_url == "https://ec.europa.eu/newsroom/eures/feed?item_type_id=1445&lang=en&orderby=item_date"
+    assert news.source_kind == "government_news"
+    assert events.collection_enabled is False
+    assert validate_registry(EURES_NEWS_REGISTRY) == ()
