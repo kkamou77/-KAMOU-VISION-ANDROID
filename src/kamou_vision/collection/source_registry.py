@@ -150,8 +150,9 @@ PORTUGAL_REGISTRY: tuple[RegistryEntry, ...] = (
 )
 
 # Flux d'information officiels EURES (actualité et événements, pas des offres d'emploi).
-# Les flux RSS sont publiés directement depuis la salle de presse EURES de la Commission.
-# Ils restent désactivés jusqu'à validation technique depuis le runner.
+# Le flux Actualités (item_type_id=1445) a passé le test réseau/XML du runner le
+# 2026-12-04 : HTTP 200 et 7 entrées analysables; il est activé pour les actualités.
+# Le flux Événements (item_type_id=1446) reste désactivé : aucune entrée exploitable.
 EURES_NEWS_REGISTRY: tuple[RegistryEntry, ...] = (
     RegistryEntry(
         source_id="eu_eures_news",
