@@ -4,7 +4,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
- data class Opportunity(val id: String, val title: String, val employer: String, val country: String, val status: String, val url: String, val summary: String = "", val location: String = "", val lastVerifiedAt: String = "", val reviewDueAt: String = "")
+ data class Opportunity(val id: String, val title: String, val employer: String, val country: String, val status: String, val url: String, val summary: String = "", val location: String = "", val lastVerifiedAt: String = "", val reviewDueAt: String = "", val publicationType: String = "INFORMATION", val category: String = "Informations", val sourceName: String = "Source non précisée", val sourceReferenceUrl: String = "", val publishedAt: String = "")
 
 object Api {
     const val OPPORTUNITIES_PATH = "/api/v1/opportunities.json"
