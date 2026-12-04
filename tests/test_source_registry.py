@@ -125,3 +125,10 @@ def test_complete_registry_includes_eu_institutional_sources_without_duplicates(
     assert len(ids) == len(entries)
     assert [item.source_id for item in entries if item.collection_enabled] == ["ca_ircc_news_rss_fr"]
     assert validate_registry(entries) == ()
+
+
+def test_complete_registry_report_marks_collection_enabled_only_for_validated_ircc_feed():
+    report = registry_report(complete_registry())
+    assert report["collection_globally_enabled"] is True
+    assert report["enabled_count"] == 1
+    assert report["registry_errors"] == []
