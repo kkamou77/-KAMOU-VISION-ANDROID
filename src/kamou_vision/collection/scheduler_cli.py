@@ -33,9 +33,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Cycle unique du planificateur KAMOU VISION")
     parser.add_argument("--db", default="data/collection.sqlite3", help="Base SQLite")
     parser.add_argument("--limit", type=int, default=10, help="Nombre maximal de sources par cycle")
+    parser.add_argument("--force", action="store_true", help="Exécute les sources activées sans attendre leur prochain créneau")
     args = parser.parse_args()
     scheduler = CollectionScheduler(CollectionStore(args.db), FeedConnector())
-    print(json.dumps(scheduler.run_cycle(build_scheduled_sources(), args.limit),
+    print(json.dumps(scheduler.run_cycle(build_scheduled_sources(), args.limit, force=args.force),
                      ensure_ascii=False, indent=2))
     return 0
 
