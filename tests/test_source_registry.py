@@ -78,5 +78,19 @@ def test_portugal_iefp_portal_is_for_nonresident_third_country_candidates():
 
 def test_multicountry_registry_has_no_implicitly_enabled_source():
     assert all(item.collection_enabled is False for item in ALL_REGISTRY)
-    assert len(ALL_REGISTRY) == 15
+    assert len(ALL_REGISTRY) == 17
     assert validate_registry(ALL_REGISTRY) == ()
+
+
+
+def test_eures_news_and_events_are_registered_as_disabled_information_feeds():
+    from kamou_vision.collection.source_registry import EURES_NEWS_REGISTRY
+    assert len(EURES_NEWS_REGISTRY) == 2
+    news, events = EURES_NEWS_REGISTRY
+    assert news.source_id == "eu_eures_news"
+    assert "item_type_id=1445" in news.feed_url
+    assert events.source_id == "eu_eures_events"
+    assert "item_type_id=1446" in events.feed_url
+    assert all(item.collection_enabled is False for item in EURES_NEWS_REGISTRY)
+    assert all(item.source_kind in {"government_news", "government_events"}
+               for item in EURES_NEWS_REGISTRY)
