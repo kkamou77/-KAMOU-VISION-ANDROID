@@ -1061,10 +1061,13 @@ class MainActivity : Activity() {
             .setView(field)
             .setNegativeButton("Annuler", null)
             .setPositiveButton("Enregistrer") { _, _ ->
-                val value = field.text.toString().trim().trimEnd('/')
-                if (value.startsWith("https://")) {
-                    prefs.edit().putString("api_base", value).apply(); refresh()
-                } else status.text = "Adresse refusée : HTTPS obligatoire."
+                try {
+                    val value = Api.normalizeBase(field.text.toString())
+                    prefs.edit().putString("api_base", value).apply()
+                    refresh()
+                } catch (error: IllegalArgumentException) {
+                    status.text = error.message ?: "Adresse HTTPS refusée."
+                }
             }.show()
     }
 
