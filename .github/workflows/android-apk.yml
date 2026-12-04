@@ -84,6 +84,17 @@ jobs:
               cat "$RUNNER_TEMP/kamou-window.xml"
               exit 1
             fi
+            # Vérifie que WorkManager a bien remis la synchronisation périodique
+            # dans JobScheduler, puis que la tâche reste planifiée après passage
+            # de l'application en arrière-plan.
+            adb shell input keyevent KEYCODE_HOME
+            sleep 2
+            adb shell dumpsys jobscheduler > "$RUNNER_TEMP/kamou-jobscheduler.txt"
+            if ! grep -q "com.kamouvision.app" "$RUNNER_TEMP/kamou-jobscheduler.txt"; then
+              echo "La synchronisation WorkManager n'apparaît pas dans JobScheduler."
+              cat "$RUNNER_TEMP/kamou-jobscheduler.txt"
+              exit 1
+            fi
             adb logcat -d -t 5000 | grep -E "FATAL EXCEPTION|AndroidRuntime" && exit 1 || true
 
       - name: Upload debug APK
