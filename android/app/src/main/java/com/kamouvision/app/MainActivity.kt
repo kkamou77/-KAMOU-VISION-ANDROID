@@ -1132,7 +1132,14 @@ class MainActivity : Activity() {
             java.time.OffsetDateTime.parse(value).toInstant().toEpochMilli()
         } catch (_: Exception) {
             try { java.time.Instant.parse(value).toEpochMilli() }
-            catch (_: Exception) { return "Date illisible — vérifier la source" }
+            catch (_: Exception) {
+                try {
+                    java.time.LocalDate.parse(value).atStartOfDay(java.time.ZoneOffset.UTC)
+                        .toInstant().toEpochMilli()
+                } catch (_: Exception) {
+                    return "Date illisible — vérifier la source"
+                }
+            }
         }
         val ageMillis = System.currentTimeMillis() - publishedAt
         if (ageMillis < -24L * 60L * 60L * 1000L) {
@@ -1362,8 +1369,11 @@ class MainActivity : Activity() {
                 ).apply { setPadding(0, dp(5), 0, 0) })
             }
             if (row.collectedAt.isNotBlank()) {
+                val collectedAtLabel = if (row.collectedAt.contains("T")) {
+                    "${row.collectedAt.replace("T", " ").take(16)} UTC"
+                } else row.collectedAt
                 item.addView(text(
-                    "Collectée automatiquement le : ${row.collectedAt.replace("T", " ").take(16)} UTC",
+                    "Collectée automatiquement le : $collectedAtLabel",
                     12f, MUTED
                 ).apply { setPadding(0, dp(3), 0, 0) })
             }
