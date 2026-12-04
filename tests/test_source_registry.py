@@ -21,9 +21,9 @@ def test_duplicate_source_ids_are_rejected():
     assert "Identifiant dupliqué: it_registro_imprese" in validate_registry(entries)
 
 
-def test_enabled_source_is_rejected_without_homologation():
-    enabled = replace(ITALY_REGISTRY[0], collection_enabled=True, feed_url="https://www.registroimprese.it/feed.xml")
-    assert any("Activation interdite" in error for error in validate_registry((enabled,)))
+def test_enabled_source_is_rejected_without_documentary_validation():
+    enabled = replace(ITALY_REGISTRY[0], collection_enabled=True, documentary_status="A_REVERIFIER", feed_url="https://www.registroimprese.it/feed.xml")
+    assert any("sans référence documentaire vérifiée" in error for error in validate_registry((enabled,)))
 
 
 def test_reference_must_match_official_domain():
@@ -117,11 +117,11 @@ def test_complete_registry_includes_eu_institutional_sources_without_duplicates(
     assert "ca_ircc_news_rss_fr" in ids
     canada_news_fr = next(item for item in entries if item.source_id == "ca_ircc_news_rss_fr")
     assert canada_news_fr.feed_url.startswith("https://api.io.canada.ca/io-server/gc/news/fr/")
-    assert canada_news_fr.collection_enabled is False
+    assert canada_news_fr.collection_enabled is True
     canada_news = next(item for item in entries if item.source_id == "ca_ircc_news_rss")
     assert canada_news.source_kind == "government_news"
     assert canada_news.feed_url.startswith("https://api.io.canada.ca/")
     assert canada_news.collection_enabled is False
     assert len(ids) == len(entries)
-    assert all(not item.collection_enabled for item in entries)
+    assert [item.source_id for item in entries if item.collection_enabled] == ["ca_ircc_news_rss_fr"]
     assert validate_registry(entries) == ()
