@@ -1389,7 +1389,7 @@ class MainActivity : Activity() {
             if (row.summary.isNotBlank()) item.addView(text(row.summary, 14f, INK).apply {
                 setPadding(0, dp(9), 0, dp(8))
             })
-            if (row.url.startsWith("https://")) item.addView(actionButton("Lire l'annonce officielle", {
+            if (Api.isSafeHttpsUrl(row.url)) item.addView(actionButton("Lire l'annonce officielle", {
                 try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(row.url))) }
                 catch (_: Exception) { Toast.makeText(this, "Impossible d'ouvrir ce lien", Toast.LENGTH_SHORT).show() }
             }, true).apply { layoutParams = params().apply { topMargin = dp(8); bottomMargin = dp(6) } })
