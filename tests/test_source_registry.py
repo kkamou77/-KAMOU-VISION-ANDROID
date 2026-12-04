@@ -100,7 +100,7 @@ def test_eures_news_and_events_are_registered_as_disabled_information_feeds():
 def test_complete_registry_includes_eu_institutional_sources_without_duplicates():
     entries = complete_registry()
     ids = {item.source_id for item in entries}
-    assert len(entries) == 30
+    assert len(entries) == 31
     assert "eu_immigration_portal_routes" in ids
     assert "eu_seasonal_workers_rules" in ids
     assert "eu_eures_news" in ids
@@ -113,6 +113,11 @@ def test_complete_registry_includes_eu_institutional_sources_without_duplicates(
     assert "uk_gov_skilled_worker_visa" in ids
     assert "sg_mom_work_passes" in ids
     assert "jp_mofa_work_long_term_stay" in ids
+    assert "ca_ircc_news_rss" in ids
+    canada_news = next(item for item in entries if item.source_id == "ca_ircc_news_rss")
+    assert canada_news.source_kind == "government_news"
+    assert canada_news.feed_url.startswith("https://api.io.canada.ca/")
+    assert canada_news.collection_enabled is False
     assert len(ids) == len(entries)
     assert all(not item.collection_enabled for item in entries)
     assert validate_registry(entries) == ()
