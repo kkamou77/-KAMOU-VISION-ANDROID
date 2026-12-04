@@ -250,3 +250,30 @@ def test_government_program_is_reflagged_after_published_deadline():
     assert len(items) == 1
     assert items[0]["deadline"] == "2026-12-07"
     assert items[0]["status"] == "A_REVÉRIFIER"
+
+def test_official_news_from_any_source_deduplicates_normalized_titles():
+    from datetime import date
+    from export_public_api import _filter_public_feed_items
+
+    items = [
+        {
+            "id": "eures-copy-older",
+            "source_id": "eu_eures_news",
+            "title": "Support for cross-border job mobility",
+            "published_at": "2024-10-01T10:00:00+00:00",
+        },
+        {
+            "id": "eures-copy-newer",
+            "source_id": "eu_eures_news",
+            "title": "SUPPORT for cross-border job mobility!",
+            "published_at": "2024-11-27T15:29:19+00:00",
+        },
+        {
+            "id": "different-source",
+            "source_id": "another_official_source",
+            "title": "Support for cross-border job mobility",
+            "published_at": "2024-11-27T15:29:19+00:00",
+        },
+    ]
+    result = _filter_public_feed_items(items, date(2026, 12, 4))
+    assert {item["id"] for item in result} == {"eures-copy-newer", "different-source"}
