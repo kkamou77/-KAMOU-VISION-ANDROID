@@ -146,7 +146,7 @@ class MainActivity : Activity() {
 
         content.addView(text("VOTRE TABLEAU DE BORD", 17f, INK, true).apply { setPadding(0, dp(12), 0, dp(10)) })
         val dashboardRow = horizontalRow()
-        listOf("Offres", "Favoris", "Suivis", "À vérifier").forEachIndexed { index, label ->
+        listOf("Publications", "Favoris", "Suivis", "À vérifier").forEachIndexed { index, label ->
             val tile = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
@@ -1261,7 +1261,7 @@ class MainActivity : Activity() {
                 showTrackedOnly -> "Aucune candidature suivie pour le moment. Ouvrez une offre et choisissez « Suivi »."
                 showFavoritesOnly -> "Aucun favori pour le moment. Touchez le cœur d'une offre pour la garder."
                 opportunities.isEmpty() -> "Aucune publication disponible pour le moment. Réessayez plus tard."
-                else -> "Aucune offre ne correspond à votre recherche. Essayez un autre métier ou pays."
+                else -> "Aucune publication ne correspond à votre recherche. Essayez un autre métier ou pays."
             }
             results.addView(card().apply {
                 addView(text(message, 15f, MUTED))
