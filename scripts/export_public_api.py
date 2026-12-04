@@ -80,9 +80,10 @@ def _filter_public_feed_items(items: list[dict], today: date) -> list[dict]:
     kept = [item for item in items if _keep_official_news(item, today)]
     newest_by_title: dict[tuple[str, str], dict] = {}
     for item in kept:
-        key = ((item["source_id"], _normalized_title(item["title"]))
-               if item["source_id"] == "ca_ircc_news_rss_fr"
-               else (item["source_id"], item["id"]))
+        # Les flux d'actualités peuvent republier le même contenu sous plusieurs
+        # identifiants techniques. Dédupliquer par source + titre normalisé évite
+        # de remplir le fil avec des copies sans fusionner deux sources distinctes.
+        key = (item["source_id"], _normalized_title(item["title"]))
         previous = newest_by_title.get(key)
         if previous is None or (item.get("published_at") or "") > (previous.get("published_at") or ""):
             newest_by_title[key] = item
