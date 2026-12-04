@@ -1073,7 +1073,11 @@ class MainActivity : Activity() {
         Thread {
             try {
                 val json = Api.get(base, Api.OPPORTUNITIES_PATH)
-                val arr = json.optJSONArray("items") ?: org.json.JSONArray()
+                require(json.optInt("schema_version", -1) == 1) {
+                    "Version du format API non prise en charge"
+                }
+                val arr = json.optJSONArray("items")
+                    ?: throw IllegalStateException("Réponse API invalide : liste des publications absente")
                 val rows = mutableListOf<Opportunity>()
                 for (i in 0 until arr.length()) {
                     val o = arr.optJSONObject(i) ?: continue
@@ -1094,10 +1098,12 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     opportunities = rows
                     val apiStatus = json.optString("status", "")
+                    val generatedAt = json.optString("generated_at")
+                        .replace("T", " ").take(19).ifBlank { "date inconnue" }
                     status.text = when {
-                        rows.isEmpty() -> "Serveur connecté · aucune annonce collectée"
-                        apiStatus == "DONNEES_A_VERIFIER" -> "Serveur connecté · ${rows.size} piste(s) à vérifier"
-                        else -> "Serveur connecté · ${rows.size} opportunité(s)"
+                        rows.isEmpty() -> "Serveur connecté · aucune publication · API du $generatedAt UTC"
+                        apiStatus == "DONNEES_A_VERIFIER" -> "Serveur connecté · ${rows.size} publication(s) à vérifier · $generatedAt UTC"
+                        else -> "Serveur connecté · ${rows.size} publication(s) · $generatedAt UTC"
                     }
                     renderOpportunities()
                 }
