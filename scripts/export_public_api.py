@@ -8,6 +8,29 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from kamou_vision.collection.store import CollectionStore
+from kamou_vision.collection.source_registry import ALL_REGISTRY
+
+
+def _publication_metadata(source_id: str) -> dict:
+    """Classe une publication selon le registre de sa source, sans inférer sa fiabilité."""
+    entry = next((item for item in ALL_REGISTRY if item.source_id == source_id), None)
+    source_kind = entry.source_kind if entry else "general_information"
+    mapping = {
+        "job_board": ("EMPLOI", "Offres d'emploi"),
+        "government_news": ("ACTUALITE_OFFICIELLE", "Actualités officielles"),
+        "government_events": ("EVENEMENT_OFFICIEL", "Événements officiels"),
+        "government_program": ("PROGRAMME_GOUVERNEMENTAL", "Programmes gouvernementaux"),
+        "immigration_authority": ("IMMIGRATION", "Immigration et visas"),
+        "scholarship": ("BOURSE_FORMATION", "Bourses et formations"),
+        "general_information": ("INFORMATION", "Informations"),
+    }
+    publication_type, category = mapping.get(source_kind, ("INFORMATION", "Informations"))
+    return {
+        "publication_type": publication_type,
+        "category": category,
+        "source_name": entry.publisher if entry else source_id,
+        "source_reference_url": entry.reference_url if entry else "",
+    }
 
 
 def load_curated_opportunities(path: str | Path, today: date | None = None) -> list[dict]:
@@ -35,7 +58,9 @@ def load_curated_opportunities(path: str | Path, today: date | None = None) -> l
         if review_due < last_verified:
             raise ValueError("Échéance de revalidation antérieure à la vérification")
         status = "A_VERIFIER" if current_day <= review_due else "A_REVÉRIFIER"
+        metadata = _publication_metadata(item["source_id"])
         items.append({
+            **metadata,
             "id": item["id"],
             "title": item["title"],
             "employer": item.get("employer", ""),
@@ -65,6 +90,7 @@ def export_items(db_path: str | Path, curated_path: str | Path,
                 verification_status,first_seen_at,last_seen_at
                 FROM feed_items ORDER BY first_seen_at DESC LIMIT 500""").fetchall()
             items = [{
+                **_publication_metadata(row["source_id"]),
                 "id": f"{row['source_id']}:{row['item_id']}",
                 "title": row["title"], "employer": "", "country": "", "location": "",
                 "status": row["verification_status"], "url": row["url"],
