@@ -1093,7 +1093,8 @@ class MainActivity : Activity() {
                         o.optString("source_name", "Source non précisée"),
                         o.optString("source_reference_url", ""),
                         o.optString("published_at", ""),
-                        o.optString("collected_at", o.optString("last_seen_at", ""))
+                        o.optString("collected_at", o.optString("last_seen_at", "")),
+                        o.optString("deadline", "")
                     ))
                 }
                 runOnUiThread {
@@ -1333,6 +1334,21 @@ class MainActivity : Activity() {
             item.addView(text(freshnessLabel, 12f, freshnessColor, true).apply {
                 setPadding(0, 0, 0, dp(5))
             })
+            if (row.deadline.isNotBlank()) {
+                val deadlineDate = try { java.time.LocalDate.parse(row.deadline) } catch (_: Exception) { null }
+                val deadlinePassed = deadlineDate?.isBefore(java.time.LocalDate.now()) == true
+                val deadlineLabel = if (deadlinePassed) {
+                    "Échéance annoncée dépassée : ${row.deadline} — vérifier la source officielle"
+                } else {
+                    "Échéance annoncée : ${row.deadline}"
+                }
+                val deadlineColor = if (deadlinePassed) {
+                    if (darkMode) 0xFFFFC477.toInt() else 0xFF8A570F.toInt()
+                } else MUTED
+                item.addView(text(deadlineLabel, 12f, deadlineColor, deadlinePassed).apply {
+                    setPadding(0, 0, 0, dp(5))
+                })
+            }
             item.addView(text("${row.country}${if (row.location.isNotBlank()) " · ${row.location}" else ""}", 13f, MUTED).apply {
                 setPadding(0, dp(10), 0, dp(4))
             })
@@ -1349,6 +1365,8 @@ class MainActivity : Activity() {
             }
             val isGovernmentProgram = row.publicationType == "PROGRAMME_GOUVERNEMENTAL"
             val statusText = when {
+                isGovernmentProgram && row.status == "A_REVÉRIFIER" ->
+                    "Échéance annoncée passée — statut actuel à confirmer sur la source officielle"
                 isGovernmentProgram && row.status == "OUVERT_AUX_EMPLOYEURS" ->
                     "Démarche ouverte aux employeurs — le travailleur ne dépose pas lui-même la demande"
                 row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true) ->
