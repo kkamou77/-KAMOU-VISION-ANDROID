@@ -41,8 +41,8 @@ def test_filters_untrusted_links_and_non_https():
 
 
 def test_deduplicates_entries_and_rejects_oversized_payload():
-    xml = b'''<rss><channel><item><title>A</title><link>https://jobs.example/a</link><guid>same</guid></item>
-    <item><title>B</title><link>https://jobs.example/b</link><guid>same</guid></item></channel></rss>'''
+    xml = b'''<rss><channel><item><title>Alpha</title><link>https://jobs.example/a</link><guid>same</guid></item>
+    <item><title>Beta</title><link>https://jobs.example/b</link><guid>same</guid></item></channel></rss>'''
     assert len(parse_feed(xml, SRC)) == 1
     with pytest.raises(ValueError, match="2 Mo"):
         parse_feed(b"x" * 2_000_001, SRC)
