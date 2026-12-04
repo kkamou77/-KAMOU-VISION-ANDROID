@@ -76,14 +76,15 @@ def test_portugal_iefp_portal_is_for_nonresident_third_country_candidates():
     assert source.feed_url is None
 
 
-def test_multicountry_registry_has_no_implicitly_enabled_source():
-    assert all(item.collection_enabled is False for item in ALL_REGISTRY)
+def test_multicountry_registry_only_enables_the_validated_eures_news_feed():
+    enabled = {item.source_id for item in ALL_REGISTRY if item.collection_enabled}
+    assert enabled == {"eu_eures_news"}
     assert len(ALL_REGISTRY) == 17
     assert validate_registry(ALL_REGISTRY) == ()
 
 
 
-def test_eures_news_and_events_are_registered_as_disabled_information_feeds():
+def test_eures_news_is_enabled_and_events_remain_disabled_information_feeds():
     from kamou_vision.collection.source_registry import EURES_NEWS_REGISTRY
     assert len(EURES_NEWS_REGISTRY) == 2
     news, events = EURES_NEWS_REGISTRY
@@ -130,10 +131,10 @@ def test_complete_registry_includes_eu_institutional_sources_without_duplicates(
     assert validate_registry(entries) == ()
 
 
-def test_complete_registry_report_marks_collection_enabled_only_for_validated_ircc_feed():
+def test_complete_registry_report_counts_only_the_two_validated_live_feeds():
     report = registry_report(complete_registry())
     assert report["collection_globally_enabled"] is True
-    assert report["enabled_count"] == 1
+    assert report["enabled_count"] == 2
     assert report["registry_errors"] == []
 
 
