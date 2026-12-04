@@ -21,21 +21,18 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
         val base = (prefs.getString("api_base", MainActivity.DEFAULT_API_BASE) ?: MainActivity.DEFAULT_API_BASE).ifBlank { MainActivity.DEFAULT_API_BASE }
         if (base.isBlank()) return Result.success()
         return try {
-            val payload = withContext(Dispatchers.IO) {
-                Api.get(base, Api.OPPORTUNITIES_PATH)
+            val feed = withContext(Dispatchers.IO) {
+                OpportunityRepository.fetchAndCache(applicationContext, base)
             }
-            require(payload.optInt("schema_version", -1) == 1) { "Version du format API non prise en charge" }
-            val items = payload.optJSONArray("items")
-                ?: throw IllegalStateException("Réponse API invalide : liste des publications absente")
-            // Le cache est actualisé même si l'activité Android n'est pas ouverte.
-            prefs.edit().putString("cached_feed", payload.toString()).apply()
             val seen = prefs.getStringSet("seen_ids", emptySet())?.toMutableSet() ?: mutableSetOf()
             val fresh = mutableListOf<String>()
             val firstSync = !prefs.getBoolean("has_initial_sync", false)
-            for (i in 0 until items.length()) {
-                val item = items.optJSONObject(i) ?: continue
-                val id = item.optString("id")
-                if (id.isNotBlank() && !seen.contains(id)) { if (!firstSync) fresh.add(item.optString("title", "Nouvelle opportunité")); seen.add(id) }
+            for (item in feed.items) {
+                val id = item.id
+                if (id.isNotBlank() && !seen.contains(id)) {
+                    if (!firstSync) fresh.add(item.title)
+                    seen.add(id)
+                }
             }
             prefs.edit().putStringSet("seen_ids", seen).putBoolean("has_initial_sync", true).apply()
             if (fresh.isNotEmpty()) notifyNew(fresh.size, fresh.first())
