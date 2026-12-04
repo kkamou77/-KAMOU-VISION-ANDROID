@@ -46,6 +46,7 @@ class MainActivity : Activity() {
     private var showTrackedOnly = false
     private var selectedJobTerms: List<String> = emptyList()
     private var selectedCountryFilter: String = ""
+    private var selectedContentCategory: String = ""
     private var applicationStatuses: MutableMap<String, String> = mutableMapOf()
     private val applicationUpdatedAt = mutableMapOf<String, Long>()
     private val prefs by lazy { getSharedPreferences("kamou", Context.MODE_PRIVATE) }
@@ -139,7 +140,7 @@ class MainActivity : Activity() {
         }
         heroCard.addView(text("BIENVENUE SUR", 13f, if (darkMode) 0xFFF2C14E.toInt() else 0xFFD5AD62.toInt(), true))
         heroCard.addView(text("KAMOU VISION", 28f, 0xFFFFFFFF.toInt(), true).apply { setPadding(0, dp(5), 0, dp(7)) })
-        heroCard.addView(text("Découvrez les opportunités d'emploi en Europe et avancez vers un projet professionnel légal.", 16f, 0xFFF4F7FF.toInt(), true).apply { setPadding(0, 0, 0, dp(14)) })
+        heroCard.addView(text("Découvrez les offres, programmes publics, démarches d’immigration et informations officielles de mobilité internationale.", 16f, 0xFFF4F7FF.toInt(), true).apply { setPadding(0, 0, 0, dp(14)) })
         heroCard.addView(actionButton("⌕  Explorer les offres  ›", ::showGuidedSearch, true))
         content.addView(heroCard)
 
@@ -203,13 +204,13 @@ class MainActivity : Activity() {
 
         // Les offres sont visibles directement sur l’accueil, sans lancer une recherche.
         val heading = horizontalRow()
-        heading.addView(text("OPPORTUNITÉS D'EMPLOI", 16f, NAVY, true), LinearLayout.LayoutParams(0, -2, 1f))
+        heading.addView(text("FIL D’ACTUALITÉS INTERNATIONALES", 16f, NAVY, true), LinearLayout.LayoutParams(0, -2, 1f))
         heading.addView(actionButton("Actualiser", ::refresh), params(dp(112), dp(48)))
         content.addView(heading, params().apply { topMargin = dp(6); bottomMargin = dp(10) })
 
         val searchRow = horizontalRow()
         searchField = EditText(this).apply {
-            hint = "Métier, pays ou entreprise"
+            hint = "Emploi, visa, programme, ministère, pays…"
             textSize = 16f
             setSingleLine(true)
             setPadding(dp(14), dp(10), dp(14), dp(10))
@@ -1082,7 +1083,12 @@ class MainActivity : Activity() {
                         o.optString("country").ifBlank { "Pays non précisé" },
                         o.optString("status", "À vérifier"), o.optString("url", ""),
                         o.optString("summary", ""), o.optString("location", ""),
-                        o.optString("last_verified_at", ""), o.optString("review_due_at", "")
+                        o.optString("last_verified_at", ""), o.optString("review_due_at", ""),
+                        o.optString("publication_type", "INFORMATION"),
+                        o.optString("category", "Informations"),
+                        o.optString("source_name", "Source non précisée"),
+                        o.optString("source_reference_url", ""),
+                        o.optString("published_at", "")
                     ))
                 }
                 runOnUiThread {
@@ -1176,8 +1182,29 @@ class MainActivity : Activity() {
             results.addView(countryRow, params().apply { bottomMargin = dp(12) })
         }
 
+        val categories = opportunities.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
+        if (categories.isNotEmpty()) {
+            val categoryRow = horizontalRow()
+            categoryRow.addView(actionButton("Tout (${opportunities.size})", {
+                selectedContentCategory = ""
+                renderOpportunities()
+            }, selectedContentCategory.isBlank()), LinearLayout.LayoutParams(-2, dp(48)).apply { rightMargin = dp(6) })
+            categories.forEach { category ->
+                val count = opportunities.count { it.category == category }
+                categoryRow.addView(actionButton("$category ($count)", {
+                    selectedContentCategory = category
+                    showFavoritesOnly = false
+                    showTrackedOnly = false
+                    renderOpportunities()
+                }, selectedContentCategory == category), LinearLayout.LayoutParams(-2, dp(48)).apply { rightMargin = dp(6) })
+            }
+            results.addView(text("PAR TYPE DE PUBLICATION", 12f, MUTED, true).apply { setPadding(0, 0, 0, dp(6)) })
+            results.addView(categoryRow, params().apply { bottomMargin = dp(12) })
+        }
+
         val visible = opportunities.filter { row ->
-            (!showFavoritesOnly || favoriteIds.contains(row.id)) &&
+            (selectedContentCategory.isBlank() || row.category == selectedContentCategory) &&
+                (!showFavoritesOnly || favoriteIds.contains(row.id)) &&
                 (!showTrackedOnly || applicationStatuses.containsKey(row.id)) &&
                 (selectedCountryFilter.isBlank() || selectedCountryFilter.split("|").any { country -> row.country.contains(country, ignoreCase = true) }) &&
                 (selectedJobTerms.isEmpty() || selectedJobTerms.any { term ->
@@ -1188,7 +1215,7 @@ class MainActivity : Activity() {
                 }) &&
                 (queryTerms.isEmpty() || run {
                     val searchable = normalizeMatchText(
-                        listOf(row.title, row.employer, row.country, row.location, row.summary, row.id).joinToString(" ")
+                        listOf(row.title, row.employer, row.country, row.location, row.summary, row.id, row.category, row.sourceName, row.publicationType).joinToString(" ")
                     )
                     queryTerms.all { term -> searchable.contains(term) }
                 })
@@ -1248,6 +1275,12 @@ class MainActivity : Activity() {
             titleBlock.addView(text("${flagFor(row.country)}  ${row.employer}", 14f, MUTED, true))
             heading.addView(titleBlock, LinearLayout.LayoutParams(0, -2, 1f))
             item.addView(heading)
+            item.addView(text(row.category.uppercase(Locale.ROOT), 11f, GREEN, true).apply {
+                setPadding(0, dp(9), 0, dp(3))
+            })
+            item.addView(text("Source : ${row.sourceName}" + if (row.publishedAt.isNotBlank()) " · Publication : ${row.publishedAt}" else "", 12f, MUTED).apply {
+                setPadding(0, 0, 0, dp(5))
+            })
             item.addView(text("${row.country}${if (row.location.isNotBlank()) " · ${row.location}" else ""}", 13f, MUTED).apply {
                 setPadding(0, dp(10), 0, dp(4))
             })
