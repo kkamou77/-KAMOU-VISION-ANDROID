@@ -199,7 +199,9 @@ NATIONAL_IMMIGRATION_SOURCES: tuple[RegistryEntry, ...] = (
 
 
 # Fil d'actualités officiel IRCC : RSS Atom publié par le Gouvernement du Canada.
-# Source documentaire et flux candidat ; désactivé jusqu'à homologation du contenu.
+# Le flux français a été testé le 2026-12-04 : HTTP 200, 50 entrées Atom
+# analysables, titres et liens HTTPS vers canada.ca. Il est activé comme
+# actualité institutionnelle uniquement, jamais comme offre d'emploi.
 NATIONAL_NEWS_SOURCES: tuple[RegistryEntry, ...] = (
     RegistryEntry(
         source_id="ca_ircc_news_rss",
@@ -237,7 +239,7 @@ NATIONAL_NEWS_SOURCES: tuple[RegistryEntry, ...] = (
             "Il complète le flux anglais sans constituer une offre d'emploi ni une preuve "
             "d'admissibilité. Les deux langues doivent être dédoublonnées par URL ou identifiant."
         ),
-        collection_enabled=False,
+        collection_enabled=True,
         feed_url="https://api.io.canada.ca/io-server/gc/news/fr/v2?dept=departmentofcitizenshipandimmigration&sort=publishedDate&orderBy=desc&publishedDate%3E=2021-07-23&pick=50&format=atom&atomtitle=Immigration,%20R%C3%A9fugi%C3%A9s%20et%20Citoyenneté%20Canada",
         publisher_reference_url="https://www.canada.ca/fr/immigration-refugies-citoyennete/nouvelles/rss.html",
     ),
