@@ -36,6 +36,7 @@ def test_probe_parses_official_canada_atom_entry_without_activating_source():
     class FakeFetcher:
         def fetch(self, url, source):
             assert url == entry.feed_url
+            # Les articles IRCC sont publiés sur le sous-domaine officiel www.canada.ca.
             assert source.permits("https://www.canada.ca/fr/immigration-refuges-citoyennete/nouvelles/annonce.html")
             return fetch_result
 
