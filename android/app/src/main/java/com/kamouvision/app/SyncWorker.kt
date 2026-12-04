@@ -16,7 +16,11 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
         if (base.isBlank()) return Result.success()
         return try {
             val payload = Api.get(base, Api.OPPORTUNITIES_PATH)
-            val items = payload.optJSONArray("items") ?: JSONArray()
+            require(payload.optInt("schema_version", -1) == 1) { "Version du format API non prise en charge" }
+            val items = payload.optJSONArray("items")
+                ?: throw IllegalStateException("Réponse API invalide : liste des publications absente")
+            // Le cache est actualisé même si l'activité Android n'est pas ouverte.
+            prefs.edit().putString("cached_feed", payload.toString()).apply()
             val seen = prefs.getStringSet("seen_ids", emptySet())?.toMutableSet() ?: mutableSetOf()
             val fresh = mutableListOf<String>()
             val firstSync = !prefs.getBoolean("has_initial_sync", false)
