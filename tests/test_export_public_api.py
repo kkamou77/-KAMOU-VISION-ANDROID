@@ -78,3 +78,23 @@ def test_public_export_merges_curated_offers(tmp_path: Path):
     assert items[0]["country"] == "Portugal"
     assert items[0]["last_verified_at"] == "2026-12-03"
     assert items[0]["review_due_at"] == "2026-12-04"
+
+
+
+def test_curated_jobs_receive_publication_category_and_source_metadata():
+    offers = load_curated_opportunities(
+        REPO_ROOT / "data/curated_opportunities.json",
+        today=date(2026, 12, 3),
+    )
+    assert all(item["publication_type"] == "EMPLOI" for item in offers)
+    assert all(item["category"] == "Offres d'emploi" for item in offers)
+    assert all(item["source_name"].startswith("IEFP Online") for item in offers)
+    assert all(item["source_reference_url"].startswith("https://") for item in offers)
+
+
+def test_government_news_source_is_classified_as_information_not_job():
+    from export_public_api import _publication_metadata
+    metadata = _publication_metadata("eu_eures_news")
+    assert metadata["publication_type"] == "ACTUALITE_OFFICIELLE"
+    assert metadata["category"] == "Actualités officielles"
+    assert "EURES" in metadata["source_name"]
