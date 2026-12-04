@@ -17,6 +17,9 @@ def _publication_metadata(source_id: str) -> dict:
     source_kind = entry.source_kind if entry else "general_information"
     mapping = {
         "job_board": ("EMPLOI", "Offres d'emploi"),
+        "international_job_board": ("EMPLOI", "Offres d'emploi"),
+        "government_directory": ("SERVICE_PUBLIC", "Services publics de l'emploi"),
+        "government_immigration": ("IMMIGRATION", "Immigration et visas"),
         "government_news": ("ACTUALITE_OFFICIELLE", "Actualités officielles"),
         "government_events": ("EVENEMENT_OFFICIEL", "Événements officiels"),
         "government_program": ("PROGRAMME_GOUVERNEMENTAL", "Programmes gouvernementaux"),
