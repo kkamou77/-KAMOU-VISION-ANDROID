@@ -20,7 +20,7 @@ def test_scheduler_cli_uses_complete_multicountry_registry():
     assert "api.io.canada.ca" in french_ircc.source.allowed_hosts
 
 
-def test_scheduler_cli_only_activates_validated_french_ircc_feed():
+def test_scheduler_cli_activates_only_the_two_validated_public_feeds():
     sources = build_scheduled_sources()
-    enabled = [item.registry.source_id for item in sources if item.registry.collection_enabled]
-    assert enabled == ["ca_ircc_news_rss_fr"]
+    enabled = {item.registry.source_id for item in sources if item.registry.collection_enabled}
+    assert enabled == {"eu_eures_news", "ca_ircc_news_rss_fr"}
