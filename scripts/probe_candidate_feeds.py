@@ -28,7 +28,8 @@ def probe(entry, fetcher: SafeFetcher) -> dict:
     if not url:
         return {"source_id": entry.source_id, "status": "NO_FEED_URL"}
     host = urlsplit(url).hostname
-    allowed = frozenset({entry.official_domain, host} - {None})
+    # Les flux Canada publient leurs articles sur www.canada.ca, distinct de canada.ca.
+    allowed = frozenset({entry.official_domain, f"www.{entry.official_domain}", host} - {None})
     source = Source(entry.source_id, entry.publisher, f"https://{entry.official_domain}/",
                     allowed, entry.source_kind)
     result = fetcher.fetch(url, source)
