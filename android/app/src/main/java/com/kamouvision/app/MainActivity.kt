@@ -1497,10 +1497,30 @@ class MainActivity : Activity() {
     }
 
     private fun scheduleSync() {
-        val request = PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            "kamou-background-sync", ExistingPeriodicWorkPolicy.UPDATE, request
+        val workManager = WorkManager.getInstance(this)
+        val network = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+
+        // Déclenche une synchronisation dès l'ouverture, sans attendre
+        // le prochain cycle périodique. KEEP évite d'empiler les demandes.
+        val immediate = OneTimeWorkRequestBuilder<SyncWorker>()
+            .setConstraints(network)
+            .build()
+        workManager.enqueueUniqueWork(
+            "kamou-background-sync-now",
+            ExistingWorkPolicy.KEEP,
+            immediate
+        )
+
+        // Le cycle persistant continue même lorsque l'activité est fermée.
+        val periodic = PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES)
+            .setConstraints(network)
+            .build()
+        workManager.enqueueUniquePeriodicWork(
+            "kamou-background-sync",
+            ExistingPeriodicWorkPolicy.UPDATE,
+            periodic
         )
     }
 
