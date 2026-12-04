@@ -1163,7 +1163,22 @@ class MainActivity : Activity() {
             })
             return
         }
-        visible.forEach { row ->
+        val hasMatchingProfile = prefs.getString("profile_profession", "").orEmpty().isNotBlank() ||
+            prefs.getString("profile_skills", "").orEmpty().isNotBlank()
+        val rankedVisible = if (hasMatchingProfile) {
+            visible.sortedByDescending { opportunityMatchScore(it) ?: -1 }
+        } else visible
+        if (hasMatchingProfile && rankedVisible.isNotEmpty()) {
+            results.addView(text(
+                "CLASSEMENT PAR COMPATIBILITÉ",
+                12f, GREEN, true
+            ).apply { setPadding(dp(2), dp(2), 0, dp(9)) })
+            results.addView(text(
+                "Les offres avec le meilleur score apparaissent en premier. Ce classement évalue uniquement le métier et les compétences, pas l'éligibilité au visa.",
+                12f, MUTED
+            ).apply { setPadding(dp(2), 0, 0, dp(12)) })
+        }
+        rankedVisible.forEach { row ->
             val item = card()
             val heading = horizontalRow()
             val initials = row.employer.trim().take(1).uppercase(Locale.ROOT).ifBlank { "E" }
