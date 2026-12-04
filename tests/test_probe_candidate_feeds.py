@@ -15,7 +15,7 @@ def test_probe_candidates_include_all_complete_registry_feed_urls():
 def test_probe_parses_official_canada_atom_entry_without_activating_source():
     entry = next(item for item in complete_registry()
                  if item.source_id == "ca_ircc_news_rss_fr")
-    atom = b'''<?xml version="1.0" encoding="utf-8"?>
+    atom = '''<?xml version="1.0" encoding="utf-8"?>
     <feed xmlns="http://www.w3.org/2005/Atom">
       <entry>
         <title>Nouvelle annonce officielle sur l’immigration</title>
@@ -24,7 +24,7 @@ def test_probe_parses_official_canada_atom_entry_without_activating_source():
         <updated>2026-12-04T10:00:00Z</updated>
         <summary>Information institutionnelle de test.</summary>
       </entry>
-    </feed>'''
+    </feed>'''.encode("utf-8")
     fetch_result = SimpleNamespace(
         http_status=200,
         content_type="application/atom+xml",
