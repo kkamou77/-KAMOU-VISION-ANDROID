@@ -48,15 +48,22 @@ object OpportunityRepository {
         val array = payload.optJSONArray("items")
             ?: throw IllegalStateException("Réponse API invalide : liste des publications absente")
         val items = ArrayList<Opportunity>(array.length())
+        val seenIds = HashSet<String>()
         for (index in 0 until array.length()) {
-            val item = array.optJSONObject(index) ?: continue
+            val item = array.optJSONObject(index)
+                ?: throw IllegalStateException("Publication invalide à la position $index")
             val id = item.optString("id").trim()
             val title = item.optString("title").trim()
             val url = item.optString("url").trim()
             require(id.isNotBlank()) { "Publication sans identifiant" }
             require(title.isNotBlank()) { "Publication sans titre" }
-            require(url.startsWith("https://", ignoreCase = true)) {
-                "Lien de publication non sécurisé"
+            require(seenIds.add(id)) { "Identifiant de publication dupliqué : $id" }
+            require(Api.isSafeHttpsUrl(url)) {
+                "Lien de publication non sécurisé ou invalide"
+            }
+            val sourceReferenceUrl = item.optString("source_reference_url", "").trim()
+            require(sourceReferenceUrl.isBlank() || Api.isSafeHttpsUrl(sourceReferenceUrl)) {
+                "Lien de référence de source non sécurisé ou invalide"
             }
             items.add(
                 Opportunity(
@@ -73,7 +80,7 @@ object OpportunityRepository {
                     item.optString("publication_type", "INFORMATION"),
                     item.optString("category", "Informations"),
                     item.optString("source_name", "Source non précisée"),
-                    item.optString("source_reference_url", ""),
+                    sourceReferenceUrl,
                     item.optString("published_at", ""),
                     item.optString("collected_at", item.optString("last_seen_at", "")),
                     item.optString("deadline", "")

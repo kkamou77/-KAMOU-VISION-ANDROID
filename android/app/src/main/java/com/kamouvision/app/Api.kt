@@ -31,6 +31,19 @@ object Api {
         return uri.toASCIIString().trimEnd('/')
     }
 
+    /** Accept only absolute HTTPS URLs with a real host and no embedded credentials. */
+    fun isSafeHttpsUrl(value: String): Boolean {
+        return try {
+            val uri = URI(value.trim())
+            uri.scheme.equals("https", ignoreCase = true) &&
+                !uri.host.isNullOrBlank() &&
+                uri.rawUserInfo == null &&
+                (uri.port == -1 || uri.port == 443)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     fun get(base: String, path: String): JSONObject {
         val clean = normalizeBase(base)
         val conn = (URL(clean + path).openConnection() as HttpURLConnection).apply {
