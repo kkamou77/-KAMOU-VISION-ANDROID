@@ -57,6 +57,18 @@ def _date(value: str) -> datetime | None:
     return parsed.astimezone(timezone.utc)
 
 
+def _usable_title(title: str) -> bool:
+    """Écarte les entrées de gabarit/boilerplate injectées par certains flux CMS."""
+    normalized = " ".join(re.sub(r"[^\\w]+", " ", title.casefold()).split())
+    if len(normalized) < 4:
+        return False
+    if normalized in {"footer", "header", "navigation", "menu", "home"}:
+        return False
+    if normalized.startswith("lorem ipsum"):
+        return False
+    return True
+
+
 def _safe_link(link: str, source: Source) -> bool:
     try:
         parts = urlsplit(link.strip())
@@ -112,7 +124,7 @@ def parse_feed(payload: bytes | str, source: Source) -> list[FeedItem]:
     seen: set[str] = set()
     for title, link, summary, published, item_id in entries:
         title = " ".join(title.split())[:500]
-        if not title or not _safe_link(link, source):
+        if not _usable_title(title) or not _safe_link(link, source):
             continue
         canonical_id = item_id.strip() or link.strip()
         fingerprint = sha256((source.source_id + "\n" + canonical_id).encode("utf-8")).hexdigest()
