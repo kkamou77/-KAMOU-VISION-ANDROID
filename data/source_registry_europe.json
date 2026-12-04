@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "generated_on": "2026-12-04",
-  "collection_globally_enabled": false,
+  "collection_globally_enabled": true,
   "validated_count": 32,
-  "enabled_count": 0,
+  "enabled_count": 1,
   "registry_errors": [],
   "sources": [
     {
@@ -765,7 +765,7 @@
         "permis_ou_visa_garanti"
       ],
       "access_policy": "Flux Atom francophone officiellement référencé par la page RSS d'IRCC. Il complète le flux anglais sans constituer une offre d'emploi ni une preuve d'admissibilité. Les deux langues doivent être dédoublonnées par URL ou identifiant.",
-      "collection_enabled": false,
+      "collection_enabled": true,
       "feed_url": "https://api.io.canada.ca/io-server/gc/news/fr/v2?dept=departmentofcitizenshipandimmigration&sort=publishedDate&orderBy=desc&publishedDate%3E=2021-07-23&pick=50&format=atom&atomtitle=Immigration,%20R%C3%A9fugi%C3%A9s%20et%20Citoyenneté%20Canada",
       "publisher_reference_url": "https://www.canada.ca/fr/immigration-refugies-citoyennete/nouvelles/rss.html"
     }
