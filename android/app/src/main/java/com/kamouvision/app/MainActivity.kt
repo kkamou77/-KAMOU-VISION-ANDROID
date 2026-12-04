@@ -164,6 +164,29 @@ class MainActivity : Activity() {
         profileCard.addView(actionButton("Mon profil  →", ::showProfileEditor, true))
         content.addView(profileCard)
 
+        val profileProgressCard = card()
+        profileProgressCard.addView(text("PROGRESSION DE MON PROFIL", 13f, GREEN, true))
+        val profileProgress = profileCompletionPercent()
+        profileProgressCard.addView(text("$profileProgress % complété", 18f, INK, true).apply {
+            setPadding(0, dp(7), 0, dp(5))
+        })
+        profileProgressCard.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = profileProgress
+            progressTintList = android.content.res.ColorStateList.valueOf(GREEN)
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(BORDER)
+        }, params().apply { bottomMargin = dp(10) })
+        profileProgressCard.addView(actionButton("Compléter mon profil", ::showProfileEditor, true))
+        content.addView(profileProgressCard)
+
+        val notificationCard = card()
+        notificationCard.addView(text("CENTRE DE NOTIFICATIONS", 13f, GREEN, true))
+        notificationCard.addView(text("Retrouvez les rappels liés à vos candidatures et les offres qui demandent une vérification.", 14f, INK).apply {
+            setPadding(0, dp(7), 0, dp(10))
+        })
+        notificationCard.addView(actionButton("Consulter mes notifications", ::showNotificationCenter))
+        content.addView(notificationCard)
+
         status = text("Connexion au serveur…", 14f, if (darkMode) 0xFFFFC477.toInt() else 0xFF80520F.toInt(), true).apply {
             setPadding(dp(14), dp(13), dp(14), dp(13))
             background = android.graphics.drawable.GradientDrawable().apply {
@@ -330,7 +353,8 @@ class MainActivity : Activity() {
         val labels = listOf(
             "Accueil", "Trouver un emploi", "Mes favoris", "Mes candidatures",
             "Mon profil", "Centre d'information et de prévention", "Visas et démarches par pays",
-            "Vérifier une offre", "Aide", if (darkMode) "Mode clair" else "Mode sombre",
+            "Vérifier une offre", "Aide", "Centre de notifications",
+            if (darkMode) "Mode clair" else "Mode sombre",
             "Paramètres du serveur", "Préparer mon projet de départ", "Confidentialité et effacement des données"
         )
         labels.forEachIndexed { index, label -> menu.menu.add(0, index, index, label) }
@@ -345,10 +369,11 @@ class MainActivity : Activity() {
                 6 -> showVisaGuides()
                 7 -> showVerificationHelp()
                 8 -> showHelp()
-                9 -> { prefs.edit().putBoolean("dark_mode", !darkMode).apply(); recreate() }
-                10 -> configureServer()
-                11 -> showDepartureAssistant()
-                12 -> showPrivacyControls()
+                9 -> showNotificationCenter()
+                10 -> { prefs.edit().putBoolean("dark_mode", !darkMode).apply(); recreate() }
+                11 -> configureServer()
+                12 -> showDepartureAssistant()
+                13 -> showPrivacyControls()
             }
             true
         }
@@ -392,6 +417,40 @@ class MainActivity : Activity() {
         setOnClickListener { action() }
     }
 
+
+    private fun profileCompletionPercent(): Int {
+        val required = listOf("full_name", "profession", "experience", "skills", "languages", "nationality", "country")
+        val completed = required.count { !prefs.getString("profile_$it", "").isNullOrBlank() }
+        return (completed * 100) / required.size
+    }
+
+    private fun showNotificationCenter() {
+        val notices = mutableListOf<String>()
+        applicationStatuses.forEach { (id, stage) ->
+            val title = opportunities.firstOrNull { it.id == id }?.title ?: "Offre enregistrée"
+            notices.add("Candidature — $title\nStatut actuel : $stage")
+        }
+        opportunities.filter { it.status.contains("A_VERIFIER", true) || it.status.contains("À VÉRIFIER", true) ||
+            it.lastVerifiedAt.isBlank() }.take(10).forEach { row ->
+            notices.add("Vérification requise — ${row.title}\n${row.employer} · ${row.country}")
+        }
+        val profilePercent = profileCompletionPercent()
+        if (profilePercent < 100) notices.add("Profil à compléter — votre profil est rempli à $profilePercent %. Ajoutez les informations manquantes.")
+        val body = if (notices.isEmpty()) {
+            "Vous n'avez pas encore de notification. Enregistrez une candidature, complétez votre profil ou consultez les offres à vérifier."
+        } else notices.distinct().joinToString("\n\n")
+        AlertDialog.Builder(this)
+            .setTitle("Centre de notifications")
+            .setMessage(body)
+            .setPositiveButton("Fermer", null)
+            .setNeutralButton("Voir mes candidatures") { _, _ ->
+                showTrackedOnly = true
+                showFavoritesOnly = false
+                renderOpportunities()
+                content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(900)) }
+            }
+            .show()
+    }
 
     private fun showProfileEditor() {
         val fields = listOf(
