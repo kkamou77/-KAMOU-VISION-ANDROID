@@ -72,3 +72,16 @@ def test_connector_rejects_invalid_feed_without_promoting_it():
     result = FeedConnector(FakeFetcher(fetched_result(text="<html/>"))).collect(
         "https://jobs.example/feed", SOURCE)
     assert not result.fetched and result.error.startswith("Flux rejeté:")
+
+
+def test_connector_discards_generic_cms_boilerplate_titles():
+    payload = """<?xml version="1.0"?><rss version="2.0"><channel>
+      <item><title>Powered by:</title><link>https://jobs.example/footer</link><guid>footer</guid></item>
+      <item><title>Support for cross-border job mobility</title><link>https://jobs.example/news/1</link><guid>news-1</guid></item>
+    </channel></rss>"""
+    result = FeedConnector(FakeFetcher(fetched_result(text=payload))).collect(
+        "https://jobs.example/feed", SOURCE
+    )
+    assert result.fetched
+    assert result.item_count == 1
+    assert result.items[0].title == "Support for cross-border job mobility"
