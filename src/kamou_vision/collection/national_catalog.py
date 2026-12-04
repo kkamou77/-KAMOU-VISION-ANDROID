@@ -196,3 +196,29 @@ NATIONAL_IMMIGRATION_SOURCES: tuple[RegistryEntry, ...] = (
         feed_url=None,
     ),
 )
+
+
+# Fil d'actualités officiel IRCC : RSS Atom publié par le Gouvernement du Canada.
+# Source documentaire et flux candidat ; désactivé jusqu'à homologation du contenu.
+NATIONAL_NEWS_SOURCES: tuple[RegistryEntry, ...] = (
+    RegistryEntry(
+        source_id="ca_ircc_news_rss",
+        publisher="Canada - Immigration, Réfugiés et Citoyenneté Canada (IRCC) - Actualités",
+        official_domain="canada.ca",
+        reference_url="https://www.canada.ca/en/immigration-refugees-citizenship/news/rss.html",
+        source_kind="government_news",
+        documentary_status="DOMAINE_ET_REFERENCE_VERIFIES",
+        checked_on="2026-12-04",
+        can_support=("actualites_et_avis_officiels_ircc", "date_publication_et_lien_source"),
+        cannot_support=("offre_emploi_active", "recrutement_depuis_le_senegal",
+                        "eligibilite_individuelle_confirmee", "permis_ou_visa_garanti"),
+        access_policy=(
+            "IRCC publie officiellement un flux Atom de sa salle de presse. Il s'agit "
+            "d'actualités institutionnelles, pas d'offres d'emploi. Le contenu doit être "
+            "filtré et homologué avant toute activation automatique."
+        ),
+        collection_enabled=False,
+        feed_url="https://api.io.canada.ca/io-server/gc/news/en/v2?dept=departmentofcitizenshipandimmigration&sort=publishedDate&orderBy=desc&publishedDate%3E=2021-07-23&pick=50&format=atom&atomtitle=Immigration,%20Refugees%20and%20Citizenship%20Canada",
+        publisher_reference_url="https://www.canada.ca/en/immigration-refugees-citizenship/news/rss.html",
+    ),
+)
