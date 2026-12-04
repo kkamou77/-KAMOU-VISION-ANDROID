@@ -59,7 +59,7 @@ def _date(value: str) -> datetime | None:
 
 def _usable_title(title: str) -> bool:
     """Écarte les entrées de gabarit/boilerplate injectées par certains flux CMS."""
-    normalized = " ".join(re.sub(r"[^\\w]+", " ", title.casefold()).split())
+    normalized = " ".join(title.casefold().split()).strip("!.,:; ")
     if len(normalized) < 4:
         return False
     if normalized in {"footer", "header", "navigation", "menu", "home"}:
