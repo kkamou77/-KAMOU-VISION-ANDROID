@@ -62,7 +62,10 @@ def _usable_title(title: str) -> bool:
     normalized = " ".join(title.casefold().split()).strip("!.,:; ")
     if len(normalized) < 4:
         return False
-    if normalized in {"footer", "header", "navigation", "menu", "home"}:
+    if normalized in {
+        "footer", "header", "navigation", "menu", "home", "powered by",
+        "read more", "learn more", "click here", "subscribe", "contact us"
+    }:
         return False
     if normalized.startswith("lorem ipsum"):
         return False
