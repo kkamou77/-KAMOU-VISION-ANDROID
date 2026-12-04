@@ -51,3 +51,13 @@ def test_deduplicates_entries_and_rejects_oversized_payload():
 def test_rejects_unknown_xml_format():
     with pytest.raises(ValueError, match="Format non pris en charge"):
         parse_feed(b"<html/>", SRC)
+
+
+def test_filters_cms_boilerplate_titles_from_official_feeds():
+    xml = b'''<rss><channel>
+    <item><title>Footer</title><link>https://jobs.example/footer</link></item>
+    <item><title>Lorem ipsum dolor sit amet</title><link>https://jobs.example/placeholder</link></item>
+    <item><title>Actualite EURES - Travail en Europe</title><link>https://jobs.example/news/1</link></item>
+    </channel></rss>'''
+    items = parse_feed(xml, SRC)
+    assert [item.title for item in items] == ["Actualite EURES - Travail en Europe"]
