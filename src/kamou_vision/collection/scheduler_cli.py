@@ -17,7 +17,10 @@ def build_scheduled_sources(entries: tuple[RegistryEntry, ...] | None = None) ->
     scheduled = []
     for entry in registry:
         host = entry.official_domain
-        allowed_hosts = {host}
+        # Autoriser le domaine officiel, son sous-domaine www et l'hôte du flux.
+        # Certains flux institutionnels (IRCC) hébergent les articles sur www.canada.ca
+        # alors que le flux Atom est servi par api.io.canada.ca.
+        allowed_hosts = {host, f"www.{host}"}
         if entry.feed_url and urlsplit(entry.feed_url).hostname:
             allowed_hosts.add(urlsplit(entry.feed_url).hostname)
         source = Source(entry.source_id, entry.publisher,
