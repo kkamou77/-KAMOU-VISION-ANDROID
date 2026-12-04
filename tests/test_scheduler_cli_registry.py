@@ -14,6 +14,9 @@ def test_scheduler_cli_uses_complete_multicountry_registry():
     assert french_ircc.registry.collection_enabled is True
     assert french_ircc.registry.source_kind == "government_news"
     assert french_ircc.source.permits(french_ircc.registry.feed_url)
+    assert french_ircc.source.permits(
+        "https://www.canada.ca/fr/immigration-refuges-citoyennete/nouvelles/test.html"
+    )
     assert "api.io.canada.ca" in french_ircc.source.allowed_hosts
 
 
