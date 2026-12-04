@@ -145,14 +145,12 @@ class SafeFetcher:
             conn = self._connection_factory(
                 host, addresses[0], port, timeout=self.timeout, context=self._ssl_context
             )
-            # http.client exige une cible ASCII. Les URL de flux peuvent contenir
-            # des accents dans les paramètres (ex. libellé Atom francophone).
-            path = quote(parts.path or "/", safe="/%:@!            path = parts.path or "/"
+            # http.client exige une cible ASCII : encoder les accents des paramètres.
+            path = quote(parts.path or "/", safe="/%:@!$&()*+,;=-._~")
             if parts.query:
-                path += "?" + parts.query
-'()*+,;=-._~")
-            if parts.query:
-                query = quote(parts.query, safe="=&;%:@!            try:
+                query = quote(parts.query, safe="=&;%:@!$()*+,/?-._~")
+                path += "?" + query
+            try:
                 conn.request("GET", path, headers={
                     "Host": host,
                     "User-Agent": self.user_agent,
