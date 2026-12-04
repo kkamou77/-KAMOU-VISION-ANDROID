@@ -228,3 +228,10 @@ def test_raw_feed_items_expose_collection_date_not_a_fake_human_verification(tmp
     assert item["collected_at"] == "2026-12-04T12:30:00+00:00"
     assert item["last_verified_at"] is None
     assert item["published_at"] == "2026-11-20T10:00:00+00:00"
+
+def test_ircc_policy_news_uses_immigration_category():
+    from export_public_api import _publication_metadata
+
+    metadata = _publication_metadata("ca_ircc_news_rss_fr")
+    assert metadata["publication_type"] == "IMMIGRATION"
+    assert metadata["category"] == "Immigration et visas"
