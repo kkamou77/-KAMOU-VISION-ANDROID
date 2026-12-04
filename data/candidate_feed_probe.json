@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-04T12:29:36.332790+00:00",
+  "checked_at": "2026-12-04T12:41:07.908143+00:00",
   "note": "Diagnostic only: aucune source n'est activée automatiquement.",
   "results": [
     {
@@ -97,6 +97,58 @@
       "item_count": 0,
       "parseable_items": 0,
       "status": "FETCH_FAILED"
+    },
+    {
+      "source_id": "eu_eures_news",
+      "publisher": "EURES / Autorité européenne du travail - Actualités",
+      "feed_url": "https://ec.europa.eu/newsroom/eures/feed?item_type_id=1445&lang=en&orderby=item_date",
+      "http_status": 200,
+      "content_type": "application/xml",
+      "fetched": true,
+      "error": null,
+      "item_count": 100,
+      "parseable_items": 31,
+      "status": "VALID_XML_FEED",
+      "sample_items": [
+        {
+          "title": "Have your say: Help improve the EURES portal for a chance to win a €100 gift card!",
+          "url": "https://ec.europa.eu/newsroom/eures/redirection/item/872028/en"
+        },
+        {
+          "title": "Footer",
+          "url": "https://ec.europa.eu/newsroom/eures/redirection/item/919590/en"
+        },
+        {
+          "title": "Footer",
+          "url": "https://ec.europa.eu/newsroom/eures/redirection/item/881388/en"
+        },
+        {
+          "title": "Footer",
+          "url": "https://ec.europa.eu/newsroom/eures/redirection/item/911212/en"
+        },
+        {
+          "title": "Footer",
+          "url": "https://ec.europa.eu/newsroom/eures/redirection/item/952560/en"
+        }
+      ]
+    },
+    {
+      "source_id": "eu_eures_events",
+      "publisher": "EURES / Autorité européenne du travail - Événements",
+      "feed_url": "https://ec.europa.eu/newsroom/eures/feed?item_type_id=1446&lang=en&orderby=item_date",
+      "http_status": 200,
+      "content_type": "application/xml",
+      "fetched": true,
+      "error": null,
+      "item_count": 60,
+      "parseable_items": 1,
+      "status": "VALID_XML_FEED",
+      "sample_items": [
+        {
+          "title": "Lorem ipsum dolor sit amet consectetur mattis at magna",
+          "url": "https://ec.europa.eu/newsroom/eures/redirection/item/858285/en"
+        }
+      ]
     }
   ]
 }

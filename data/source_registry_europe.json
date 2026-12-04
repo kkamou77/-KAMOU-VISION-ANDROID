@@ -2,7 +2,7 @@
   "schema_version": 1,
   "generated_on": "2026-12-04",
   "collection_globally_enabled": false,
-  "validated_count": 15,
+  "validated_count": 17,
   "enabled_count": 0,
   "registry_errors": [],
   "sources": [
@@ -363,6 +363,50 @@
       "collection_enabled": false,
       "feed_url": null,
       "publisher_reference_url": "https://www.iefp.pt/recrutar-no-estrangeiro"
+    },
+    {
+      "source_id": "eu_eures_news",
+      "publisher": "EURES / Autorité européenne du travail - Actualités",
+      "official_domain": "ec.europa.eu",
+      "reference_url": "https://ec.europa.eu/newsroom/eures/items",
+      "source_kind": "government_news",
+      "documentary_status": "DOMAINE_ET_REFERENCE_VERIFIES",
+      "checked_on": "2026-12-04",
+      "can_support": [
+        "publication_d_information_institutionnelle"
+      ],
+      "cannot_support": [
+        "offre_d_emploi_active",
+        "recrutement_depuis_le_senegal",
+        "engagement_d_un_employeur",
+        "visa_ou_permis_individuel"
+      ],
+      "access_policy": "Flux RSS officiel de la rubrique Actualités EURES. À afficher comme information institutionnelle, jamais comme offre d'emploi. Les articles peuvent informer sur la mobilité et les services, mais ne prouvent aucun recrutement individuel.",
+      "collection_enabled": false,
+      "feed_url": "https://ec.europa.eu/newsroom/eures/feed?item_type_id=1445&lang=en&orderby=item_date",
+      "publisher_reference_url": "https://ec.europa.eu/newsroom/eures/items"
+    },
+    {
+      "source_id": "eu_eures_events",
+      "publisher": "EURES / Autorité européenne du travail - Événements",
+      "official_domain": "ec.europa.eu",
+      "reference_url": "https://ec.europa.eu/newsroom/eures/items",
+      "source_kind": "government_events",
+      "documentary_status": "DOMAINE_ET_REFERENCE_VERIFIES",
+      "checked_on": "2026-12-04",
+      "can_support": [
+        "publication_d_evenement_institutionnel"
+      ],
+      "cannot_support": [
+        "offre_d_emploi_active",
+        "recrutement_depuis_le_senegal",
+        "engagement_d_un_employeur",
+        "visa_ou_permis_individuel"
+      ],
+      "access_policy": "Flux RSS officiel des événements EURES. À afficher comme événement ou information de mobilité, jamais comme offre d'emploi. Les conditions d'inscription et d'éligibilité doivent être vérifiées sur la page de chaque événement.",
+      "collection_enabled": false,
+      "feed_url": "https://ec.europa.eu/newsroom/eures/feed?item_type_id=1446&lang=en&orderby=item_date",
+      "publisher_reference_url": "https://ec.europa.eu/newsroom/eures/items"
     }
   ]
 }
