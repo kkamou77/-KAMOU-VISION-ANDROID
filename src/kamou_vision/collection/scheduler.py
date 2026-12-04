@@ -57,7 +57,7 @@ class CollectionScheduler:
             raise ValueError("L'horloge doit fournir une date avec fuseau horaire")
         return value.astimezone(timezone.utc)
 
-    def run_cycle(self, sources: Iterable[ScheduledSource], limit: int = 10) -> dict:
+    def run_cycle(self, sources: Iterable[ScheduledSource], limit: int = 10, force: bool = False) -> dict:
         if limit < 1:
             raise ValueError("limit doit être positif")
         now = self._now()
@@ -76,7 +76,7 @@ class CollectionScheduler:
             if failures >= item.policy.max_consecutive_failures:
                 continue
             due = self._due_at(state, item.policy)
-            if due is None or due > now:
+            if not force and (due is None or due > now):
                 continue
             candidates.append((item.policy.priority, due, entry.source_id, item))
 
