@@ -1068,47 +1068,13 @@ class MainActivity : Activity() {
             }.show()
     }
 
-    private fun parseOpportunities(json: org.json.JSONObject): List<Opportunity> {
-        require(json.optInt("schema_version", -1) == 1) {
-            "Version du format API non prise en charge"
-        }
-        val arr = json.optJSONArray("items")
-            ?: throw IllegalStateException("Réponse API invalide : liste des publications absente")
-        val rows = mutableListOf<Opportunity>()
-        for (i in 0 until arr.length()) {
-            val o = arr.optJSONObject(i) ?: continue
-            rows.add(Opportunity(
-                o.optString("id"), o.optString("title", "Poste non précisé"),
-                o.optString("employer").ifBlank { "Employeur non précisé" },
-                o.optString("country").ifBlank { "Pays non précisé" },
-                o.optString("status", "À vérifier"), o.optString("url", ""),
-                o.optString("summary", ""), o.optString("location", ""),
-                o.optString("last_verified_at", ""), o.optString("review_due_at", ""),
-                o.optString("publication_type", "INFORMATION"),
-                o.optString("category", "Informations"),
-                o.optString("source_name", "Source non précisée"),
-                o.optString("source_reference_url", ""),
-                o.optString("published_at", ""),
-                o.optString("collected_at", o.optString("last_seen_at", "")),
-                o.optString("deadline", "")
-            ))
-        }
-        return rows
-    }
-
     private fun restoreCachedFeed() {
-        val cached = prefs.getString("cached_feed", null) ?: return
-        try {
-            val json = org.json.JSONObject(cached)
-            opportunities = parseOpportunities(json)
-            val generatedAt = json.optString("generated_at")
-                .replace("T", " ").take(19).ifBlank { "date inconnue" }
-            status.text = "Données enregistrées sur l'appareil · ${opportunities.size} publication(s) · $generatedAt UTC · actualisation en cours"
-            renderOpportunities()
-        } catch (_: Exception) {
-            // Un cache corrompu ne doit jamais empêcher le chargement du serveur.
-            prefs.edit().remove("cached_feed").apply()
-        }
+        val feed = OpportunityRepository.readCached(this) ?: return
+        opportunities = feed.items
+        val generatedAt = feed.generatedAt
+            .replace("T", " ").take(19).ifBlank { "date inconnue" }
+        status.text = "Données enregistrées sur l'appareil · ${opportunities.size} publication(s) · $generatedAt UTC · actualisation en cours"
+        renderOpportunities()
     }
 
     private fun refresh() {
@@ -1116,21 +1082,15 @@ class MainActivity : Activity() {
         status.text = "Connexion au serveur…"
         Thread {
             try {
-                val json = Api.get(base, Api.OPPORTUNITIES_PATH)
-                require(json.optInt("schema_version", -1) == 1) {
-                    "Version du format API non prise en charge"
-                }
-                val rows = parseOpportunities(json)
-                prefs.edit().putString("cached_feed", json.toString()).apply()
+                val feed = OpportunityRepository.fetchAndCache(this, base)
                 runOnUiThread {
-                    opportunities = rows
-                    val apiStatus = json.optString("status", "")
-                    val generatedAt = json.optString("generated_at")
+                    opportunities = feed.items
+                    val generatedAt = feed.generatedAt
                         .replace("T", " ").take(19).ifBlank { "date inconnue" }
                     status.text = when {
-                        rows.isEmpty() -> "Serveur connecté · aucune publication · API du $generatedAt UTC"
-                        apiStatus == "DONNEES_A_VERIFIER" -> "Serveur connecté · ${rows.size} publication(s) à vérifier · $generatedAt UTC"
-                        else -> "Serveur connecté · ${rows.size} publication(s) · $generatedAt UTC"
+                        feed.items.isEmpty() -> "Serveur connecté · aucune publication · API du $generatedAt UTC"
+                        feed.apiStatus == "DONNEES_A_VERIFIER" -> "Serveur connecté · ${feed.items.size} publication(s) à vérifier · $generatedAt UTC"
+                        else -> "Serveur connecté · ${feed.items.size} publication(s) · $generatedAt UTC"
                     }
                     renderOpportunities()
                 }
