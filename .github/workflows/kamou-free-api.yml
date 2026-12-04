@@ -14,6 +14,7 @@ on:
       - 'scripts/validate_collection_db.py'
       - 'scripts/probe_candidate_feeds.py'
       - 'data/curated_opportunities.json'
+      - 'data/curated_announcements.json'
       - 'pyproject.toml'
       - 'docs/api/**'
       - '.github/workflows/kamou-free-api.yml'
