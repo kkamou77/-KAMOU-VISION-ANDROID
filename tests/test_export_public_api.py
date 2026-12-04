@@ -8,7 +8,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
-from export_public_api import export_items, load_curated_opportunities
+from export_public_api import export_items, load_curated_opportunities, load_curated_announcements
 
 
 def test_iefp_curated_offers_are_included_and_not_marked_confirmed():
@@ -114,3 +114,42 @@ def test_eu_immigration_and_public_services_sources_have_distinct_categories():
     eures_jobs = _publication_metadata("eu_eures_jobs")
     assert eures_jobs["publication_type"] == "EMPLOI"
     assert eures_jobs["category"] == "Offres d'emploi"
+
+
+
+def test_official_government_program_announcement_is_exported_as_non_job():
+    announcements = load_curated_announcements(
+        REPO_ROOT / "data/curated_announcements.json"
+    )
+    assert len(announcements) == 1
+    item = announcements[0]
+    assert item["id"] == "it-decreto-flussi-2027"
+    assert item["publication_type"] == "PROGRAMME_GOUVERNEMENTAL"
+    assert item["category"] == "Programmes gouvernementaux"
+    assert item["status"] == "OUVERT_AUX_EMPLOYEURS"
+    assert item["deadline"] == "2026-12-07"
+    assert "pas directement par les travailleurs" in item["summary"]
+
+
+def test_public_export_includes_government_program_announcements(tmp_path: Path):
+    items = export_items(
+        tmp_path / "collection.sqlite3",
+        REPO_ROOT / "data/curated_opportunities.json",
+        today=date(2026, 12, 4),
+        announcements_path=REPO_ROOT / "data/curated_announcements.json",
+    )
+    announcement = next(item for item in items if item["id"] == "it-decreto-flussi-2027")
+    assert announcement["publication_type"] == "PROGRAMME_GOUVERNEMENTAL"
+    assert announcement["source_reference_url"].startswith("https://www.interno.gov.it/")
+    assert len(items) == 8
+
+
+def test_official_announcement_rejects_untrusted_domain(tmp_path: Path):
+    payload = json.loads(
+        (REPO_ROOT / "data/curated_announcements.json").read_text(encoding="utf-8")
+    )
+    payload["items"][0]["url"] = "https://example.org/fake"
+    path = tmp_path / "announcements.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(ValueError, match="URL d'annonce officielle"):
+        load_curated_announcements(path)
