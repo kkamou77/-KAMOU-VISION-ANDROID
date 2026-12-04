@@ -12,7 +12,7 @@ def test_probe_candidates_include_all_complete_registry_feed_urls():
     assert all(entry.feed_url for entry in candidates)
 
 
-def test_probe_parses_official_canada_atom_entry_without_activating_source():
+def test_probe_parses_official_canada_atom_entry_for_activated_source():
     entry = next(item for item in complete_registry()
                  if item.source_id == "ca_ircc_news_rss_fr")
     atom = '''<?xml version="1.0" encoding="utf-8"?>
@@ -45,4 +45,4 @@ def test_probe_parses_official_canada_atom_entry_without_activating_source():
     assert result["item_count"] == 1
     assert result["parseable_items"] == 1
     assert result["sample_items"][0]["title"].startswith("Nouvelle annonce")
-    assert entry.collection_enabled is False
+    assert entry.collection_enabled is True
