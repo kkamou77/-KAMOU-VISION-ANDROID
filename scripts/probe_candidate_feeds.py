@@ -11,10 +11,16 @@ import xml.etree.ElementTree as ET
 
 from kamou_vision.collection.fetcher import SafeFetcher
 from kamou_vision.collection.feeds import parse_feed
-from kamou_vision.collection.source_registry import ALL_REGISTRY
+from kamou_vision.collection.source_registry import complete_registry
 from kamou_vision.collection.sources import Source
 
 XML_TYPES = {"application/rss+xml", "application/atom+xml", "application/xml", "text/xml"}
+
+
+def candidate_entries(entries=None):
+    """Inclut les flux candidats de tout le registre, pas seulement le catalogue historique."""
+    registry = complete_registry() if entries is None else entries
+    return [entry for entry in registry if entry.feed_url]
 
 
 def probe(entry, fetcher: SafeFetcher) -> dict:
@@ -78,7 +84,7 @@ def main() -> int:
     parser.add_argument("--output", default="data/candidate_feed_probe.json")
     args = parser.parse_args()
     fetcher = SafeFetcher(timeout=6, max_bytes=1_000_000)
-    candidates = [entry for entry in ALL_REGISTRY if entry.feed_url]
+    candidates = candidate_entries()
     # Plusieurs flux peuvent être indisponibles; les tester en parallèle évite
     # qu'un délai réseau par source bloque toute la publication pendant des minutes.
     with ThreadPoolExecutor(max_workers=3) as pool:
