@@ -9,15 +9,8 @@ adb install -r "$APK"
 adb shell pm grant com.kamouvision.app android.permission.POST_NOTIFICATIONS || true
 adb shell am start -n com.kamouvision.app/.MainActivity
 
-# Le statut réseau se trouve sous les cartes du tableau de bord :
-# faire défiler l'accueil pour le rendre accessible à uiautomator.
-scroll=1
-while [ "$scroll" -le 8 ]; do
-  adb shell input swipe 540 1600 540 420 250 >/dev/null 2>&1 || true
-  sleep 1
-  scroll=$((scroll + 1))
-done
-
+# Le statut est sous les cartes d'accueil. On vérifie après chaque défilement
+# pour ne pas dépasser sa position et le faire sortir de l'écran.
 connected=false
 attempt=1
 while [ "$attempt" -le 60 ]; do
@@ -30,6 +23,7 @@ while [ "$attempt" -le 60 ]; do
   if grep -q "Connexion impossible" "$WINDOW_XML" 2>/dev/null; then
     break
   fi
+  adb shell input swipe 540 1600 540 420 250 >/dev/null 2>&1 || true
   sleep 2
   attempt=$((attempt + 1))
 done
