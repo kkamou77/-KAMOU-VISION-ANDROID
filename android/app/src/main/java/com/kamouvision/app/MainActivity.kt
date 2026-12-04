@@ -1083,9 +1083,15 @@ class MainActivity : Activity() {
                     renderOpportunities()
                 }
             } catch (e: Exception) {
+                val reason = (e.localizedMessage ?: e.javaClass.simpleName)
+                    .replace("\\s+".toRegex(), " ")
+                    .take(140)
                 runOnUiThread {
-                    status.text = if (opportunities.isEmpty()) "Serveur indisponible · vérifiez votre connexion"
-                    else "Actualisation impossible · anciennes données conservées"
+                    status.text = if (opportunities.isEmpty()) {
+                        "Connexion impossible : $reason"
+                    } else {
+                        "Actualisation impossible : $reason · anciennes données conservées"
+                    }
                     renderOpportunities()
                 }
             }
