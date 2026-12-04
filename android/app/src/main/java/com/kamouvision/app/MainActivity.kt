@@ -201,6 +201,51 @@ class MainActivity : Activity() {
         }
         content.addView(status, params().apply { bottomMargin = dp(16) })
 
+        // Les offres sont visibles directement sur l’accueil, sans lancer une recherche.
+        val heading = horizontalRow()
+        heading.addView(text("OPPORTUNITÉS D'EMPLOI", 16f, NAVY, true), LinearLayout.LayoutParams(0, -2, 1f))
+        heading.addView(actionButton("Actualiser", ::refresh), params(dp(112), dp(48)))
+        content.addView(heading, params().apply { topMargin = dp(6); bottomMargin = dp(10) })
+
+        val searchRow = horizontalRow()
+        searchField = EditText(this).apply {
+            hint = "Métier, pays ou entreprise"
+            textSize = 16f
+            setSingleLine(true)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(SURFACE); cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), BORDER)
+            }
+            contentDescription = "Rechercher un métier, un pays ou une entreprise"
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    if (!s.isNullOrBlank()) {
+                        // Une recherche manuelle repart de toutes les offres :
+                        // les anciens filtres guidés/favoris/suivi ne doivent pas la masquer.
+                        selectedJobTerms = emptyList()
+                        selectedCountryFilter = ""
+                        showFavoritesOnly = false
+                        showTrackedOnly = false
+                    }
+                    renderOpportunities()
+                }
+                override fun afterTextChanged(s: android.text.Editable?) {}
+            })
+        }
+        searchRow.addView(searchField, LinearLayout.LayoutParams(0, dp(54), 1f))
+        searchRow.addView(actionButton("🎙", ::startVoiceSearch).apply {
+            contentDescription = "Rechercher en parlant"
+        }, params(dp(58), dp(54)).apply { leftMargin = dp(8) })
+        content.addView(searchRow, params().apply { bottomMargin = dp(12) })
+
+        results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(results)
+        content.addView(text("Les annonces affichées doivent être vérifiées. Une offre ne garantit ni embauche ni visa. Ne payez jamais pour obtenir un emploi.", 12f, MUTED).apply {
+            setPadding(0, dp(14), 0, dp(18))
+        })
+
         content.addView(text("ACCÈS RAPIDE", 13f, MUTED, true).apply {
             setPadding(0, dp(2), 0, dp(10))
         })
@@ -266,49 +311,7 @@ class MainActivity : Activity() {
         visaCard.addView(actionButton("Consulter les guides de visa", ::showVisaGuides, true))
         content.addView(visaCard)
 
-        val heading = horizontalRow()
-        heading.addView(text("OPPORTUNITÉS D'EMPLOI", 16f, NAVY, true), LinearLayout.LayoutParams(0, -2, 1f))
-        heading.addView(actionButton("Actualiser", ::refresh), params(dp(112), dp(48)))
-        content.addView(heading, params().apply { topMargin = dp(6); bottomMargin = dp(10) })
 
-        val searchRow = horizontalRow()
-        searchField = EditText(this).apply {
-            hint = "Métier, pays ou entreprise"
-            textSize = 16f
-            setSingleLine(true)
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(SURFACE); cornerRadius = dp(12).toFloat()
-                setStroke(dp(1), BORDER)
-            }
-            contentDescription = "Rechercher un métier, un pays ou une entreprise"
-            addTextChangedListener(object : android.text.TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                    if (!s.isNullOrBlank()) {
-                        // Une recherche manuelle repart de toutes les offres :
-                        // les anciens filtres guidés/favoris/suivi ne doivent pas la masquer.
-                        selectedJobTerms = emptyList()
-                        selectedCountryFilter = ""
-                        showFavoritesOnly = false
-                        showTrackedOnly = false
-                    }
-                    renderOpportunities()
-                }
-                override fun afterTextChanged(s: android.text.Editable?) {}
-            })
-        }
-        searchRow.addView(searchField, LinearLayout.LayoutParams(0, dp(54), 1f))
-        searchRow.addView(actionButton("🎙", ::startVoiceSearch).apply {
-            contentDescription = "Rechercher en parlant"
-        }, params(dp(58), dp(54)).apply { leftMargin = dp(8) })
-        content.addView(searchRow, params().apply { bottomMargin = dp(12) })
-
-        results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        content.addView(results)
-        content.addView(text("Les annonces affichées doivent être vérifiées. Une offre ne garantit ni embauche ni visa. Ne payez jamais pour obtenir un emploi.", 12f, MUTED).apply {
-            setPadding(0, dp(14), 0, dp(18))
-        })
 
         scroll.addView(content)
         root.addView(buildTopBar(), params())
@@ -1150,6 +1153,29 @@ class MainActivity : Activity() {
         results.removeAllViews()
         val query = if (::searchField.isInitialized) normalizeMatchText(searchField.text.toString().trim()) else ""
         val queryTerms = query.split(" ").filter { it.isNotBlank() }
+
+        // Navigation par pays : tous les pays présents dans le flux restent accessibles.
+        val countries = opportunities.map { it.country }.filter { it.isNotBlank() }.distinct().sorted()
+        if (countries.isNotEmpty()) {
+            val countryRow = horizontalRow()
+            countryRow.addView(actionButton("Tous les pays (${opportunities.size})", {
+                selectedCountryFilter = ""
+                renderOpportunities()
+            }, selectedCountryFilter.isBlank()), LinearLayout.LayoutParams(-2, dp(48)).apply { rightMargin = dp(6) })
+            countries.forEach { country ->
+                val count = opportunities.count { it.country == country }
+                countryRow.addView(actionButton("$country ($count)", {
+                    selectedCountryFilter = country
+                    showFavoritesOnly = false
+                    showTrackedOnly = false
+                    selectedJobTerms = emptyList()
+                    renderOpportunities()
+                }, selectedCountryFilter == country), LinearLayout.LayoutParams(-2, dp(48)).apply { rightMargin = dp(6) })
+            }
+            results.addView(text("PAR PAYS", 12f, MUTED, true).apply { setPadding(0, 0, 0, dp(6)) })
+            results.addView(countryRow, params().apply { bottomMargin = dp(12) })
+        }
+
         val visible = opportunities.filter { row ->
             (!showFavoritesOnly || favoriteIds.contains(row.id)) &&
                 (!showTrackedOnly || applicationStatuses.containsKey(row.id)) &&
