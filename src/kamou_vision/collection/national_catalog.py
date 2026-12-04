@@ -151,4 +151,49 @@ NATIONAL_IMMIGRATION_SOURCES: tuple[RegistryEntry, ...] = (
         collection_enabled=False,
         feed_url=None,
     ),
+,
+    RegistryEntry(
+        source_id="sg_mom_work_passes",
+        publisher="Singapour - Ministry of Manpower (MOM)",
+        official_domain="mom.gov.sg",
+        reference_url="https://www.mom.gov.sg/passes-and-permits",
+        source_kind="government_immigration",
+        documentary_status="DOMAINE_ET_REFERENCE_VERIFIES",
+        checked_on="2026-12-04",
+        can_support=("inventaire_des_work_passes", "conditions_emploi_professionnels_et_travailleurs_qualifies",
+                     "work_permit_secteurs_construction_manufacture_et_services",
+                     "obligation_de_demande_par_employeur_ou_agent_agree"),
+        cannot_support=("eligibilite_d_un_ressortissant_senegalais_non_verifiee",
+                        "offre_emploi_active", "permis_garanti", "recrutement_depuis_le_senegal"),
+        access_policy=(
+            "Portail officiel MOM présentant les catégories de permis. Pour le Work Permit "
+            "des travailleurs migrants, les pays ou régions d'origine autorisés varient selon "
+            "le secteur : la liste applicable au Sénégal doit être vérifiée avant de présenter "
+            "cette voie comme accessible. La demande est déposée par l'employeur ou son agent."
+        ),
+        collection_enabled=False,
+        feed_url=None,
+    ),
+    RegistryEntry(
+        source_id="jp_mofa_work_long_term_stay",
+        publisher="Japon - Ministry of Foreign Affairs (MOFA)",
+        official_domain="mofa.go.jp",
+        reference_url="https://www.mofa.go.jp/j_info/visit/visa/long/",
+        source_kind="government_immigration",
+        documentary_status="DOMAINE_ET_REFERENCE_VERIFIES",
+        checked_on="2026-12-04",
+        can_support=("categories_de_visas_de_travail_et_sejour_long",
+                     "statut_activites_specifiees", "travailleur_qualifie_specifie",
+                     "orientation_vers_demarches_consulaires"),
+        cannot_support=("offre_emploi_active", "eligibilite_individuelle_confirmee",
+                        "visa_garanti", "autorisation_de_travail_par_visa_touristique"),
+        access_policy=(
+            "Page officielle du ministère japonais des Affaires étrangères listant les visas "
+            "de travail et de long séjour, dont le statut de travailleur qualifié spécifié. "
+            "Le statut exact et les procédures consulaires applicables doivent être vérifiés "
+            "pour chaque candidat; un séjour de courte durée ne permet en principe pas de travailler."
+        ),
+        collection_enabled=False,
+        feed_url=None,
+    ),
 )
