@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 
 from kamou_vision.collection.europe_catalog import EUROPEAN_REGISTRY
-from kamou_vision.collection.source_registry import ALL_REGISTRY, ITALY_REGISTRY, export_registry
+from kamou_vision.collection.source_registry import ITALY_REGISTRY, complete_registry, export_registry
 
 
 def main() -> int:
@@ -13,7 +13,7 @@ def main() -> int:
     parser.add_argument("--scope", choices=("all", "europe", "italy"), default="all")
     args = parser.parse_args()
     entries = {
-        "all": ALL_REGISTRY,
+        "all": complete_registry(),
         "europe": EUROPEAN_REGISTRY,
         "italy": ITALY_REGISTRY,
     }[args.scope]
