@@ -6,18 +6,16 @@ from urllib.parse import urlsplit
 
 from kamou_vision.collection.feed_connector import FeedConnector
 from kamou_vision.collection.scheduler import CollectionScheduler, ScheduledSource, SchedulePolicy
-from kamou_vision.collection.source_registry import ALL_REGISTRY
+from kamou_vision.collection.source_registry import RegistryEntry, complete_registry
 from kamou_vision.collection.sources import Source
 from kamou_vision.collection.store import CollectionStore
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Cycle unique du planificateur KAMOU VISION")
-    parser.add_argument("--db", default="data/collection.sqlite3", help="Base SQLite")
-    parser.add_argument("--limit", type=int, default=10, help="Nombre maximal de sources par cycle")
-    args = parser.parse_args()
+def build_scheduled_sources(entries: tuple[RegistryEntry, ...] | None = None) -> list[ScheduledSource]:
+    """Construit les sources du cycle depuis le registre mondial complet."""
+    registry = complete_registry() if entries is None else entries
     scheduled = []
-    for entry in ALL_REGISTRY:
+    for entry in registry:
         host = entry.official_domain
         allowed_hosts = {host}
         if entry.feed_url and urlsplit(entry.feed_url).hostname:
@@ -25,8 +23,17 @@ def main() -> int:
         source = Source(entry.source_id, entry.publisher,
                         f"https://{host}/", frozenset(allowed_hosts), entry.source_kind)
         scheduled.append(ScheduledSource(entry, source, SchedulePolicy()))
+    return scheduled
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Cycle unique du planificateur KAMOU VISION")
+    parser.add_argument("--db", default="data/collection.sqlite3", help="Base SQLite")
+    parser.add_argument("--limit", type=int, default=10, help="Nombre maximal de sources par cycle")
+    args = parser.parse_args()
     scheduler = CollectionScheduler(CollectionStore(args.db), FeedConnector())
-    print(json.dumps(scheduler.run_cycle(scheduled, args.limit), ensure_ascii=False, indent=2))
+    print(json.dumps(scheduler.run_cycle(build_scheduled_sources(), args.limit),
+                     ensure_ascii=False, indent=2))
     return 0
 
 
