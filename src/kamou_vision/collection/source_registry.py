@@ -195,9 +195,21 @@ EURES_NEWS_REGISTRY: tuple[RegistryEntry, ...] = (
     ),
 )
 
-# Le planificateur connaît plusieurs pays, mais aucune source n'est activée
-# tant que le test HTTP/MIME/contenu et les règles d'accès ne sont pas validés.
+# Registre historique des sources opérationnelles (Europe + portails nationaux).
+# Le catalogue européen central est ajouté par complete_registry() afin d'éviter
+# une dépendance circulaire avec europe_catalog.py.
 ALL_REGISTRY: tuple[RegistryEntry, ...] = ITALY_REGISTRY + SPAIN_REGISTRY + PORTUGAL_REGISTRY + EURES_NEWS_REGISTRY
+
+
+def complete_registry() -> tuple[RegistryEntry, ...]:
+    """Retourne toutes les sources documentées, y compris le socle institutionnel UE."""
+    from kamou_vision.collection.europe_catalog import EUROPEAN_CORE_SOURCES
+
+    entries = ALL_REGISTRY + EUROPEAN_CORE_SOURCES
+    ids = [entry.source_id for entry in entries]
+    if len(ids) != len(set(ids)):
+        raise ValueError("Le registre complet contient des identifiants dupliqués")
+    return entries
 
 def validate_registry(entries: tuple[RegistryEntry, ...] = ITALY_REGISTRY) -> tuple[str, ...]:
     """Retourne les erreurs de cohérence; tuple vide signifie registre cohérent."""
