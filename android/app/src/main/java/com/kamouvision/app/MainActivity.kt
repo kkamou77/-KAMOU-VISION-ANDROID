@@ -46,6 +46,7 @@ class MainActivity : Activity() {
     private var selectedJobTerms: List<String> = emptyList()
     private var selectedCountryFilter: String = ""
     private var applicationStatuses: MutableMap<String, String> = mutableMapOf()
+    private val applicationUpdatedAt = mutableMapOf<String, Long>()
     private val prefs by lazy { getSharedPreferences("kamou", Context.MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -64,6 +65,10 @@ class MainActivity : Activity() {
             val saved = org.json.JSONObject(prefs.getString("application_statuses", "{}") ?: "{}")
             saved.keys().forEach { key -> applicationStatuses[key] = saved.optString(key) }
         } catch (_: Exception) { applicationStatuses.clear() }
+        try {
+            val dates = org.json.JSONObject(prefs.getString("application_updated_at", "{}") ?: "{}")
+            dates.keys().forEach { key -> applicationUpdatedAt[key] = dates.optLong(key) }
+        } catch (_: Exception) { applicationUpdatedAt.clear() }
         requestNotificationPermission()
         scheduleSync()
         buildUi()
@@ -428,7 +433,8 @@ class MainActivity : Activity() {
         val notices = mutableListOf<String>()
         applicationStatuses.forEach { (id, stage) ->
             val title = opportunities.firstOrNull { it.id == id }?.title ?: "Offre enregistrée"
-            notices.add("Candidature — $title\nStatut actuel : $stage")
+            val changedAt = applicationUpdatedAt[id]?.let { java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.FRANCE).format(java.util.Date(it)) } ?: "Date non renseignée"
+            notices.add("Candidature — $title\nStatut actuel : $stage\nDernière mise à jour : $changedAt")
         }
         opportunities.filter { it.status.contains("A_VERIFIER", true) || it.status.contains("À VÉRIFIER", true) ||
             it.lastVerifiedAt.isBlank() }.take(10).forEach { row ->
@@ -1197,9 +1203,15 @@ class MainActivity : Activity() {
             .setTitle("Où en êtes-vous ?")
             .setSingleChoiceItems(choices, selected) { dialog, which ->
                 applicationStatuses[id] = choices[which]
+                applicationUpdatedAt[id] = System.currentTimeMillis()
                 val saved = org.json.JSONObject()
                 applicationStatuses.forEach { (key, value) -> saved.put(key, value) }
-                prefs.edit().putString("application_statuses", saved.toString()).apply()
+                val dates = org.json.JSONObject()
+                applicationUpdatedAt.forEach { (key, value) -> dates.put(key, value) }
+                prefs.edit()
+                    .putString("application_statuses", saved.toString())
+                    .putString("application_updated_at", dates.toString())
+                    .apply()
                 dialog.dismiss()
                 renderOpportunities()
             }
