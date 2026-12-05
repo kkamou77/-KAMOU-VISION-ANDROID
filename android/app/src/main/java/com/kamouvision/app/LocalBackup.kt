@@ -11,7 +11,7 @@ import org.json.JSONObject
 object LocalBackup {
     const val FORMAT = "kamou-vision-local-backup"
     const val VERSION = 1
-    const MAX_BYTES = 2 * 1024 * 1024
+    const val MAX_BYTES = 2 * 1024 * 1024
     private val allowedDataKeys = setOf(
         "favorite_ids", "application_statuses", "application_updated_at",
         "assistant_destination"
