@@ -260,20 +260,60 @@ def test_official_news_from_any_source_deduplicates_normalized_titles():
             "id": "eures-copy-older",
             "source_id": "eu_eures_news",
             "title": "Support for cross-border job mobility",
-            "published_at": "2024-10-01T10:00:00+00:00",
+            "published_at": "2026-11-01T10:00:00+00:00",
         },
         {
             "id": "eures-copy-newer",
             "source_id": "eu_eures_news",
             "title": "SUPPORT for cross-border job mobility!",
-            "published_at": "2024-11-27T15:29:19+00:00",
+            "published_at": "2026-11-27T15:29:19+00:00",
         },
         {
             "id": "different-source",
             "source_id": "another_official_source",
             "title": "Support for cross-border job mobility",
-            "published_at": "2024-11-27T15:29:19+00:00",
+            "published_at": "2026-11-27T15:29:19+00:00",
         },
     ]
     result = _filter_public_feed_items(items, date(2026, 12, 4))
     assert {item["id"] for item in result} == {"eures-copy-newer", "different-source"}
+
+
+def test_eures_official_news_feed_keeps_only_recent_dated_items():
+    from datetime import date
+    from export_public_api import _filter_public_feed_items
+
+    items = [
+        {
+            "id": "recent",
+            "source_id": "eu_eures_news",
+            "title": "EURES publishes new mobility information",
+            "published_at": "2026-11-28T10:00:00+00:00",
+        },
+        {
+            "id": "old",
+            "source_id": "eu_eures_news",
+            "title": "Old EURES announcement",
+            "published_at": "2026-07-01T10:00:00+00:00",
+        },
+        {
+            "id": "undated",
+            "source_id": "eu_eures_news",
+            "title": "EURES announcement without date",
+            "published_at": None,
+        },
+        {
+            "id": "future",
+            "source_id": "eu_eures_news",
+            "title": "Future EURES announcement",
+            "published_at": "2026-12-20T10:00:00+00:00",
+        },
+        {
+            "id": "unfiltered-source",
+            "source_id": "pt_iefp_nonresident",
+            "title": "IEFP offer",
+            "published_at": None,
+        },
+    ]
+    result = _filter_public_feed_items(items, date(2026, 12, 5))
+    assert {item["id"] for item in result} == {"recent", "unfiltered-source"}

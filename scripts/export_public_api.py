@@ -48,8 +48,22 @@ def _normalized_title(value: str) -> str:
 
 
 def _keep_official_news(item: dict, today: date) -> bool:
-    """Écarte les communiqués hors sujet, annonces d'événements passés et doublons anciens."""
-    if item.get("source_id") != "ca_ircc_news_rss_fr":
+    """Écarte les actualités IRCC hors sujet et les nouvelles officielles trop anciennes."""
+    source_id = item.get("source_id")
+    # Le fil EURES est une actualité institutionnelle (pas une offre). Garder
+    # uniquement les publications datées, non futures et récentes permet d'éviter
+    # que des anciennes annonces remplissent le fil principal.
+    if source_id == "eu_eures_news":
+        published = item.get("published_at")
+        if not published:
+            return False
+        try:
+            published_day = datetime.fromisoformat(published.replace("Z", "+00:00")).date()
+        except (TypeError, ValueError):
+            return False
+        return today - timedelta(days=120) <= published_day <= today
+
+    if source_id != "ca_ircc_news_rss_fr":
         return True
     title = str(item.get("title", "")).casefold()
     normalized_title = _normalized_title(title)
@@ -71,7 +85,6 @@ def _keep_official_news(item: dict, today: date) -> bool:
         "penuries de main d oeuvre", "main d oeuvre"
     )
     return any(_normalized_title(term) in normalized_title for term in relevant)
-
 
 
 
