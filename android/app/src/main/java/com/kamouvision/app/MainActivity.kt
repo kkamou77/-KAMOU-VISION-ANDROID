@@ -33,7 +33,7 @@ class MainActivity : Activity() {
     private val INK: Int get() = if (darkMode) 0xFFF4F7FF.toInt() else 0xFF172B32.toInt()
     private val MUTED: Int get() = if (darkMode) 0xFFB8C5D8.toInt() else 0xFF5D6C70.toInt()
     private val BG: Int get() = if (darkMode) 0xFF050D1F.toInt() else 0xFFF4F7F6.toInt()
-    private val GREEN: Int get() = if (darkMode) 0xFFF2C14E.toInt() else 0xFF176B55.toInt()
+    private val GREEN: Int get() = if (darkMode) 0xFFF2C14E.toInt() else 0xFFB8892D.toInt()
     private val SURFACE: Int get() = if (darkMode) 0xFF0D1B32.toInt() else 0xFFFFFFFF.toInt()
     private val BORDER: Int get() = if (darkMode) 0xFF29436A.toInt() else 0xFFE2E9E6.toInt()
     private lateinit var root: LinearLayout
@@ -147,6 +147,9 @@ class MainActivity : Activity() {
         heroCard.addView(actionButton("⌕  Explorer les actualités  ›", { searchField.requestFocus(); renderOpportunities() }, true))
         content.addView(heroCard)
 
+        // Accès principaux visibles dès l'ouverture : composition de la maquette A.
+        content.addView(homeShortcutGrid())
+
         content.addView(text("VOTRE TABLEAU DE BORD", 17f, INK, true).apply { setPadding(0, dp(12), 0, dp(10)) })
         val dashboardRow = horizontalRow()
         listOf("Publications", "Favoris", "Suivis", "À vérifier").forEachIndexed { index, label ->
@@ -207,7 +210,7 @@ class MainActivity : Activity() {
 
         // Les offres sont visibles directement sur l’accueil, sans lancer une recherche.
         val heading = horizontalRow()
-        heading.addView(text("FIL D’ACTUALITÉS INTERNATIONALES", 16f, NAVY, true), LinearLayout.LayoutParams(0, -2, 1f))
+        heading.addView(text("FIL D’ACTUALITÉS INTERNATIONALES", 16f, INK, true), LinearLayout.LayoutParams(0, -2, 1f))
         heading.addView(actionButton("Actualiser", ::refresh), params(dp(112), dp(48)))
         content.addView(heading, params().apply { topMargin = dp(6); bottomMargin = dp(10) })
 
@@ -322,6 +325,78 @@ class MainActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(buildBottomNavigation(), params())
         setContentView(root)
+    }
+
+
+    /**
+     * Maquette A : grille de rubriques en cartes, placée sous le bandeau d'accueil.
+     * Les raccourcis restent accessibles sans ouvrir le menu ni lancer une recherche.
+     */
+    private fun homeShortcutGrid(): LinearLayout {
+        val section = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = params().apply { bottomMargin = dp(12) }
+        }
+        section.addView(text("DÉCOUVRIR KAMOU VISION", 13f, GREEN, true).apply {
+            setPadding(dp(2), 0, 0, dp(9))
+        })
+
+        fun tile(symbol: String, title: String, subtitle: String, action: () -> Unit) =
+            homeShortcutCard(symbol, title, subtitle, action)
+
+        fun addPair(left: View, right: View) {
+            val row = horizontalRow()
+            row.addView(left, LinearLayout.LayoutParams(0, dp(112), 1f))
+            row.addView(right, LinearLayout.LayoutParams(0, dp(112), 1f).apply {
+                leftMargin = dp(9)
+            })
+            section.addView(row, params().apply { bottomMargin = dp(9) })
+        }
+
+        addPair(
+            tile("⌕", "Emploi & métiers", "Offres par pays", ::showGuidedSearch),
+            tile("♧", "Agriculture", "Choisir le secteur", ::showGuidedSearch)
+        )
+        addPair(
+            tile("▤", "Études & formation", "Apprendre un métier", ::showLearningCenter),
+            tile("◎", "Voyage & visas", "Démarches officielles", ::showVisaGuides)
+        )
+        addPair(
+            tile("✓", "Offres à vérifier", "Éviter les arnaques", ::showVerificationHelp),
+            tile("↗", "Mon parcours", "Préparer mon projet", ::showDepartureAssistant)
+        )
+        return section
+    }
+
+    private fun homeShortcutCard(
+        symbol: String,
+        title: String,
+        subtitle: String,
+        action: () -> Unit
+    ): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(13), dp(12), dp(11), dp(11))
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(SURFACE)
+            cornerRadius = dp(18).toFloat()
+            setStroke(dp(1), BORDER)
+        }
+        isClickable = true
+        isFocusable = true
+        contentDescription = "$title. $subtitle."
+        setOnClickListener { action() }
+        addView(text(symbol, 22f, GREEN, true).apply {
+            setPadding(0, 0, 0, dp(4))
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        })
+        addView(text(title, 14f, INK, true).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        })
+        addView(text(subtitle, 11f, MUTED).apply {
+            setPadding(0, dp(3), 0, 0)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        })
     }
 
     private fun updateDashboardStats() {
