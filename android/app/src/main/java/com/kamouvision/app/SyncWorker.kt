@@ -21,9 +21,12 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
         val base = (prefs.getString("api_base", MainActivity.DEFAULT_API_BASE) ?: MainActivity.DEFAULT_API_BASE).ifBlank { MainActivity.DEFAULT_API_BASE }
         if (base.isBlank()) return Result.success()
         return try {
-            val feed = withContext(Dispatchers.IO) {
-                OpportunityRepository.fetchAndCache(applicationContext, base)
+            val fetchResult = withContext(Dispatchers.IO) {
+                OpportunityRepository.fetchAndCacheWithFallback(
+                    applicationContext, base, MainActivity.DEFAULT_API_BASE
+                )
             }
+            val feed = fetchResult.feed
             val seen = prefs.getStringSet("seen_ids", emptySet())?.toMutableSet() ?: mutableSetOf()
             val fresh = mutableListOf<String>()
             val firstSync = !prefs.getBoolean("has_initial_sync", false)
