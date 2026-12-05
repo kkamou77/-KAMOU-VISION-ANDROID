@@ -1228,12 +1228,14 @@ class MainActivity : Activity() {
         status.text = "Connexion au serveur…"
         Thread {
             try {
-                val feed = OpportunityRepository.fetchAndCache(this, base)
+                val fetchResult = OpportunityRepository.fetchAndCacheWithFallback(this, base, DEFAULT_API_BASE)
+                val feed = fetchResult.feed
                 runOnUiThread {
                     opportunities = feed.items
                     val generatedAt = feed.generatedAt
                         .replace("T", " ").take(19).ifBlank { "date inconnue" }
                     status.text = when {
+                        fetchResult.fallbackUsed -> "Serveur enregistré inaccessible · flux public chargé · ${feed.items.size} publication(s) · $generatedAt UTC"
                         feed.items.isEmpty() -> "Serveur connecté · aucune publication · API du $generatedAt UTC"
                         feed.apiStatus == "DONNEES_A_VERIFIER" -> "Serveur connecté · ${feed.items.size} publication(s) à vérifier · $generatedAt UTC"
                         else -> "Serveur connecté · ${feed.items.size} publication(s) · $generatedAt UTC"
