@@ -1,6 +1,6 @@
 # KAMOU VISION
 
-Version du socle : **0.37.0** (premier registre documentaire européen).
+Version du socle historique : **0.37.0** (premier registre documentaire européen). La version Android courante est **0.57.0**.
 
 Nouvelle base logicielle, indépendante des anciennes archives Kamou Intelligence.
 
@@ -19,11 +19,11 @@ Rechercher des offres d'emploi et évaluer séparément les preuves relatives au
 
 ## État du projet
 
-Version du noyau Python : **0.37.0** ; application Android : **0.55.0**. Le noyau métier, le suivi local des candidatures, le tableau de bord HTML statique, l’API JSON statique gratuite, le client Android natif, le connecteur RSS/Atom contrôlé et un registre documentaire européen de 15 sources sont présents. La base SQLite est persistée dans le dépôt et l’API est publiée via GitHub Actions. Aucun flux n’est encore homologué comme source d’offres réellement collectées; le serveur permanent et les notifications push ne sont pas déployés. L’APK actuellement construit est un APK debug, pas un APK release signé pour distribution publique.
+Version du noyau Python : **0.37.0** ; application Android : **0.57.0**. Le noyau métier, le suivi local des candidatures, le tableau de bord HTML statique, l’API JSON statique gratuite, le client Android natif, le connecteur RSS/Atom contrôlé et un registre documentaire européen de 15 sources sont présents. La base SQLite est persistée dans le dépôt et l’API est publiée via GitHub Actions. Aucun flux n’est encore homologué comme source d’offres réellement collectées; le serveur permanent et les notifications push ne sont pas déployés. L’APK actuellement construit est un APK debug, pas un APK release signé pour distribution publique.
 
-## Application Android\n\nLa version Android actuelle est **0.56.0**. Elle comprend les guides pays, l'assistant de préparation, la pré-vérification anti-arnaque et les contrôles d'effacement des données locales. Les APK produites par le workflow standard sont des APK debug; une APK release signée nécessite la configuration des secrets de signature.
+## Application Android\n\nLa version Android actuelle est **0.57.0**. Elle comprend les guides pays, l'assistant de préparation, la pré-vérification anti-arnaque et les contrôles d'effacement des données locales. Les APK produites par le workflow standard sont des APK debug; une APK release signée nécessite la configuration des secrets de signature.
 
-La version 0.56.0 ajoute une sauvegarde locale JSON versionnée, accessible depuis le menu principal. L'export comprend les favoris, le suivi des candidatures (statuts et dates), les champs de profil et la destination de projet. La restauration valide intégralement le fichier avant écriture et est limitée à 2 Mio. Les paramètres du serveur, le cache des offres et les préférences d'interface ne sont pas exportés. La sauvegarde est effectuée à la demande de l'utilisateur via le sélecteur de fichiers Android.\n\n## Confidentialité et conditions d'utilisation
+La version 0.57.0 finalise l'accueil Maquette A (navigation inférieure, six accès rapides, thème navy/or) et renforce le chargement de secours du flux public lorsque l'endpoint personnalisé échoue. Le workflow principal a validé les tests unitaires, la compilation APK debug, l'API publique et le test smoke sur émulateur Android API 35. L'APK debug est disponible comme artefact GitHub Actions; la signature release reste conditionnée à la configuration des quatre secrets de signature.\n\nLa version 0.56.0 ajoute une sauvegarde locale JSON versionnée, accessible depuis le menu principal. L'export comprend les favoris, le suivi des candidatures (statuts et dates), les champs de profil et la destination de projet. La restauration valide intégralement le fichier avant écriture et est limitée à 2 Mio. Les paramètres du serveur, le cache des offres et les préférences d'interface ne sont pas exportés. La sauvegarde est effectuée à la demande de l'utilisateur via le sélecteur de fichiers Android.\n\n## Confidentialité et conditions d'utilisation
 
 - [Guide d'utilisation](docs/USER_GUIDE.md)
 - [Politique de confidentialité](docs/PRIVACY_POLICY.md)
