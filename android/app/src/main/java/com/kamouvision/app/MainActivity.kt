@@ -24,6 +24,8 @@ class MainActivity : Activity() {
     companion object {
         const val DEFAULT_API_BASE = "https://raw.githubusercontent.com/kkamou77/-KAMOU-VISION-ANDROID/main/docs"
         private const val VOICE_REQUEST = 710
+        private const val BACKUP_EXPORT_REQUEST = 711
+        private const val BACKUP_IMPORT_REQUEST = 712
     }
 
     private val darkMode: Boolean get() = prefs.getBoolean("dark_mode", true)
@@ -376,7 +378,8 @@ class MainActivity : Activity() {
             "Mon profil", "Centre d'information et de prévention", "Visas et démarches par pays",
             "Vérifier une offre", "Aide", "Centre de notifications",
             if (darkMode) "Mode clair" else "Mode sombre",
-            "Paramètres du serveur", "Préparer mon projet de départ", "Confidentialité et effacement des données"
+            "Paramètres du serveur", "Préparer mon projet de départ", "Confidentialité et effacement des données",
+            "Sauvegarder / restaurer mes données"
         )
         labels.forEachIndexed { index, label -> menu.menu.add(0, index, index, label) }
         menu.setOnMenuItemClickListener { item ->
@@ -395,6 +398,7 @@ class MainActivity : Activity() {
                 11 -> configureServer()
                 12 -> showDepartureAssistant()
                 13 -> showPrivacyControls()
+                14 -> showBackupOptions()
             }
             true
         }
@@ -1041,12 +1045,75 @@ class MainActivity : Activity() {
         catch (_: Exception) { Toast.makeText(this, "La recherche vocale n'est pas disponible sur ce téléphone.", Toast.LENGTH_LONG).show() }
     }
 
+    private fun showBackupOptions() {
+        AlertDialog.Builder(this)
+            .setTitle("Sauvegarde locale")
+            .setMessage("Exportez vos favoris, candidatures suivies et profil dans un fichier JSON. La restauration remplace ces données locales. Les paramètres du serveur et les offres en cache ne sont pas inclus.")
+            .setPositiveButton("Exporter") { _, _ ->
+                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/json"
+                    putExtra(Intent.EXTRA_TITLE, "kamou-vision-backup.json")
+                }
+                startActivityForResult(intent, BACKUP_EXPORT_REQUEST)
+            }
+            .setNeutralButton("Restaurer") { _, _ ->
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/json"
+                }
+                startActivityForResult(intent, BACKUP_IMPORT_REQUEST)
+            }
+            .setNegativeButton("Annuler", null)
+            .show()
+    }
+
+    private fun readBackup(uri: Uri): String {
+        val output = java.io.ByteArrayOutputStream()
+        contentResolver.openInputStream(uri)?.use { input ->
+            val buffer = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                require(total <= LocalBackup.MAX_BYTES) { "Fichier trop volumineux (maximum 2 Mio)." }
+                output.write(buffer, 0, count)
+            }
+        } ?: throw IllegalArgumentException("Impossible d'ouvrir le fichier.")
+        return output.toString("UTF-8")
+    }
+
+    private fun writeBackup(uri: Uri, content: String) {
+        contentResolver.openOutputStream(uri, "wt")?.use { output ->
+            output.write(content.toByteArray(Charsets.UTF_8))
+            output.flush()
+        } ?: throw IllegalArgumentException("Impossible d'écrire le fichier.")
+    }
+
     @Deprecated("Deprecated by Android, retained for broad device compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == VOICE_REQUEST && resultCode == RESULT_OK) {
-            val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if (!spoken.isNullOrBlank()) searchField.setText(spoken)
+        if (resultCode != RESULT_OK || data?.data == null) return
+        val uri = data.data!!
+        try {
+            when (requestCode) {
+                BACKUP_EXPORT_REQUEST -> {
+                    writeBackup(uri, LocalBackup.export(prefs))
+                    Toast.makeText(this, "Sauvegarde exportée.", Toast.LENGTH_LONG).show()
+                }
+                BACKUP_IMPORT_REQUEST -> {
+                    val summary = LocalBackup.import(prefs, readBackup(uri))
+                    Toast.makeText(this, summary, Toast.LENGTH_LONG).show()
+                    recreate()
+                }
+                VOICE_REQUEST -> {
+                    val spoken = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+                    if (!spoken.isNullOrBlank()) searchField.setText(spoken)
+                }
+            }
+        } catch (error: Exception) {
+            Toast.makeText(this, error.message ?: "Opération de sauvegarde impossible.", Toast.LENGTH_LONG).show()
         }
     }
 
