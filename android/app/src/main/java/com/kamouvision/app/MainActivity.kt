@@ -1094,8 +1094,13 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated by Android, retained for broad device compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (resultCode != RESULT_OK || data?.data == null) return
-        val uri = data.data!!
+        if (resultCode != RESULT_OK) return
+        if (requestCode == VOICE_REQUEST) {
+            val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if (!spoken.isNullOrBlank()) searchField.setText(spoken)
+            return
+        }
+        val uri = data?.data ?: return
         try {
             when (requestCode) {
                 BACKUP_EXPORT_REQUEST -> {
@@ -1106,10 +1111,6 @@ class MainActivity : Activity() {
                     val summary = LocalBackup.import(prefs, readBackup(uri))
                     Toast.makeText(this, summary, Toast.LENGTH_LONG).show()
                     recreate()
-                }
-                VOICE_REQUEST -> {
-                    val spoken = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-                    if (!spoken.isNullOrBlank()) searchField.setText(spoken)
                 }
             }
         } catch (error: Exception) {
