@@ -490,23 +490,29 @@ class MainActivity : Activity() {
     private fun buildBottomNavigation(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
-        setPadding(dp(8), dp(7), dp(8), dp(7))
+        setPadding(dp(5), dp(7), dp(5), dp(7))
         setBackgroundColor(NAVY)
         addView(navButton("⌂\nAccueil") {
             showFavoritesOnly = false; showTrackedOnly = false
             searchField.setText("")
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) }
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("▣\nOffres") {
-            showFavoritesOnly = false; showTrackedOnly = false
+        addView(navButton("⌕\nRechercher") {
+            searchField.requestFocus()
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("▤\nSuivi") {
+        addView(navButton("♡\nFavoris") {
+            showFavoritesOnly = true; showTrackedOnly = false
+            renderOpportunities()
+            content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
+        }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        addView(navButton("▤\nCandidatures") {
             showTrackedOnly = true; showFavoritesOnly = false
             renderOpportunities()
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("ⓘ\nAide") { showHelp() }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        addView(navButton("♙\nProfil") { showProfileEditor() },
+            LinearLayout.LayoutParams(0, dp(54), 1f))
     }
 
     private fun navButton(label: String, action: () -> Unit) = Button(this).apply {
