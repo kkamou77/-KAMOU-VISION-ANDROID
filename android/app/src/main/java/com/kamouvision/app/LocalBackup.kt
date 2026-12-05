@@ -116,6 +116,7 @@ object LocalBackup {
         prefs.all.keys.filter { it.startsWith("profile_") }.forEach { editor.remove(it) }
         profileValues.forEach { (key, value) -> editor.putString(key, value) }
         if (data.has("assistant_destination")) editor.putString("assistant_destination", destination)
+        else editor.remove("assistant_destination")
         require(editor.commit()) { "Impossible d'enregistrer la sauvegarde sur cet appareil." }
         return "${favorites.size} favoris, ${statusMap.size} candidatures et ${profileValues.size} champs de profil restaurés."
     }
