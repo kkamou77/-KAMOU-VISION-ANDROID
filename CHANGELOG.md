@@ -1,3 +1,12 @@
+# KAMOU VISION 0.57.0 — maquette A
+
+- Added six primary shortcut cards immediately below the home hero: jobs, agriculture, training, visas, offer verification, and personal journey.
+- Kept existing profile, opportunity feed, tracking, favorites, and navigation flows.
+- Corrected the official-news section title contrast in dark mode.
+- Set the light-mode accent to gold to match the selected navy-and-gold visual direction.
+- Added automatic retry against the public feed when a saved custom API endpoint fails, in both foreground refresh and background sync.
+- Updated the bottom navigation to match maquette A: Home, Search, Favorites, Applications, and Profile.
+
 ## 0.55.0 — Confidentialité et contrôle des données locales
 
 - Ajout d'une rubrique « Confidentialité et effacement des données » dans le menu.

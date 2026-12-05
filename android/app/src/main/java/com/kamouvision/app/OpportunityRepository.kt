@@ -13,6 +13,11 @@ data class OpportunityFeed(
     val generatedAt: String
 )
 
+data class OpportunityFetchResult(
+    val feed: OpportunityFeed,
+    val fallbackUsed: Boolean
+)
+
 object OpportunityRepository {
     private const val PREFS_NAME = "kamou"
     private const val CACHE_KEY = "cached_feed"
@@ -26,6 +31,33 @@ object OpportunityRepository {
             .putString(CACHE_KEY, payload.toString())
             .apply()
         return feed
+    }
+
+    /**
+     * If a saved custom endpoint is unavailable, retry the public static feed.
+     * A successful fallback refreshes the same cache so the screen and worker agree.
+     */
+    fun fetchAndCacheWithFallback(
+        context: Context,
+        configuredBase: String,
+        publicBase: String
+    ): OpportunityFetchResult {
+        val sameEndpoint = try {
+            Api.normalizeBase(configuredBase) == Api.normalizeBase(publicBase)
+        } catch (_: Exception) {
+            false
+        }
+        return try {
+            OpportunityFetchResult(fetchAndCache(context, configuredBase), fallbackUsed = false)
+        } catch (primaryError: Exception) {
+            if (sameEndpoint) throw primaryError
+            try {
+                OpportunityFetchResult(fetchAndCache(context, publicBase), fallbackUsed = true)
+            } catch (fallbackError: Exception) {
+                fallbackError.addSuppressed(primaryError)
+                throw fallbackError
+            }
+        }
     }
 
     fun readCached(context: Context): OpportunityFeed? {
