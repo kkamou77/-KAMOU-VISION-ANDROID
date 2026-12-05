@@ -260,19 +260,19 @@ def test_official_news_from_any_source_deduplicates_normalized_titles():
             "id": "eures-copy-older",
             "source_id": "eu_eures_news",
             "title": "Support for cross-border job mobility",
-            "published_at": "2024-10-01T10:00:00+00:00",
+            "published_at": "2026-11-01T10:00:00+00:00",
         },
         {
             "id": "eures-copy-newer",
             "source_id": "eu_eures_news",
             "title": "SUPPORT for cross-border job mobility!",
-            "published_at": "2024-11-27T15:29:19+00:00",
+            "published_at": "2026-11-27T15:29:19+00:00",
         },
         {
             "id": "different-source",
             "source_id": "another_official_source",
             "title": "Support for cross-border job mobility",
-            "published_at": "2024-11-27T15:29:19+00:00",
+            "published_at": "2026-11-27T15:29:19+00:00",
         },
     ]
     result = _filter_public_feed_items(items, date(2026, 12, 4))
