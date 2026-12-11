@@ -60,7 +60,8 @@ internal object PhotoLoader {
                         connection.disconnect()
                     }
                 }
-                val bitmap = BitmapFactory.decodeFile(file.absolutePath) ?: return@execute
+                val decodeOptions = BitmapFactory.Options().apply { inSampleSize = 2 }
+                val bitmap = BitmapFactory.decodeFile(file.absolutePath, decodeOptions) ?: return@execute
                 memory.put(imageUrl, bitmap)
                 target.post {
                     if (target.tag == imageUrl) target.setImageBitmap(bitmap)
