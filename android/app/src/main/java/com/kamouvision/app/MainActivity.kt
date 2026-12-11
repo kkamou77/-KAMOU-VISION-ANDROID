@@ -41,6 +41,7 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private val dashboardValues = mutableListOf<TextView>()
     private lateinit var results: LinearLayout
+    private lateinit var homeBannerFlipper: ViewFlipper
     private lateinit var searchField: EditText
     private var opportunities: List<Opportunity> = emptyList()
     private var favoriteIds: Set<String> = emptySet()
@@ -146,6 +147,8 @@ class MainActivity : Activity() {
         heroCard.addView(text("Découvrez les offres, programmes publics, démarches d’immigration et informations officielles de mobilité internationale.", 16f, 0xFFF4F7FF.toInt(), true).apply { setPadding(0, 0, 0, dp(14)) })
         heroCard.addView(actionButton("⌕  Explorer les actualités  ›", { searchField.requestFocus(); renderOpportunities() }, true))
         content.addView(heroCard)
+
+        content.addView(buildHomeBannerCarousel())
 
         // Accès principaux visibles dès l'ouverture : composition de la maquette A.
         content.addView(homeShortcutGrid())
@@ -325,6 +328,92 @@ class MainActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(buildBottomNavigation(), params())
         setContentView(root)
+        homeBannerFlipper.startFlipping()
+    }
+
+    private fun buildHomeBannerCarousel(): ViewFlipper {
+        homeBannerFlipper = ViewFlipper(this).apply {
+            setFlipInterval(6200)
+            setInAnimation(this@MainActivity, android.R.anim.slide_in_left)
+            setOutAnimation(this@MainActivity, android.R.anim.fade_out)
+            setAutoStart(true)
+            isFocusable = true
+            contentDescription = "Actualités et annonces défilantes automatiquement"
+        }
+        updateHomeBanners()
+        return homeBannerFlipper.apply {
+            layoutParams = params().apply { bottomMargin = dp(14) }
+        }
+    }
+
+    private fun buildHomeBannerCard(label: String, headline: String, detail: String, action: () -> Unit): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18), dp(15), dp(18), dp(15))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                orientation = android.graphics.drawable.GradientDrawable.Orientation.TL_BR
+                colors = intArrayOf(0xFF10294A.toInt(), 0xFF071326.toInt())
+                cornerRadius = dp(20).toFloat()
+                setStroke(dp(1), 0xFFB88A32.toInt())
+            }
+            isClickable = true
+            isFocusable = true
+            contentDescription = "$label. $headline. $detail"
+            setOnClickListener { action() }
+            addView(text(label, 11f, 0xFFF2C14E.toInt(), true))
+            addView(text(headline, 18f, 0xFFFFFFFF.toInt(), true).apply {
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(0, dp(6), 0, dp(4))
+            })
+            addView(text(detail, 13f, 0xFFD8E2F0.toInt()).apply {
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            addView(text("TOUCHER POUR CONSULTER  →", 10f, 0xFFF2C14E.toInt(), true).apply {
+                setPadding(0, dp(9), 0, 0)
+            })
+        }
+
+    private fun updateHomeBanners() {
+        if (!::homeBannerFlipper.isInitialized) return
+        homeBannerFlipper.removeAllViews()
+        val latest = opportunities
+            .filter { it.title.isNotBlank() }
+            .sortedByDescending { it.publishedAt }
+            .take(3)
+        latest.forEach { row ->
+            val detail = listOf(row.country, row.employer).filter { it.isNotBlank() }.joinToString(" · ")
+                .ifBlank { "Publication à consulter et à vérifier auprès de la source" }
+            homeBannerFlipper.addView(
+                buildHomeBannerCard("PUBLICATION RÉCENTE", row.title, detail, ::scrollToOpportunityFeed),
+                android.widget.FrameLayout.LayoutParams(-1, dp(166))
+            )
+        }
+        homeBannerFlipper.addView(
+            buildHomeBannerCard(
+                "INFORMATIONS ET DÉMARCHES",
+                "Comprendre les voies légales de mobilité",
+                "Visas, permis de travail, programmes publics et démarches officielles.",
+                ::showVisaGuides
+            ),
+            android.widget.FrameLayout.LayoutParams(-1, dp(166))
+        )
+        homeBannerFlipper.addView(
+            buildHomeBannerCard(
+                "VOTRE ESPACE PERSONNEL",
+                "Suivre vos favoris et candidatures",
+                "${favoriteIds.size} favori(s) · ${applicationStatuses.size} candidature(s) suivie(s)",
+                ::showNotificationCenter
+            ),
+            android.widget.FrameLayout.LayoutParams(-1, dp(166))
+        )
+    }
+
+    private fun scrollToOpportunityFeed() {
+        if (::results.isInitialized) renderOpportunities()
+        (content.parent as? ScrollView)?.smoothScrollTo(0, dp(760))
     }
 
 
@@ -405,6 +494,7 @@ class MainActivity : Activity() {
         dashboardValues[1].text = favoriteIds.size.toString()
         dashboardValues[2].text = applicationStatuses.size.toString()
         dashboardValues[3].text = opportunities.count { it.status.contains("verif", ignoreCase = true) || it.status.contains("vérif", ignoreCase = true) || it.lastVerifiedAt.isBlank() }.toString()
+        updateHomeBanners()
     }
 
     private fun buildTopBar(): LinearLayout = LinearLayout(this).apply {
@@ -432,6 +522,18 @@ class MainActivity : Activity() {
         }
         addView(logo, LinearLayout.LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(12) })
         addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        val notificationButton = Button(this@MainActivity).apply {
+            text = "🔔"
+            textSize = 19f
+            isAllCaps = false
+            contentDescription = "Ouvrir le centre de notifications"
+            setTextColor(0xFFFFFFFF.toInt())
+            backgroundTintList = android.content.res.ColorStateList.valueOf(NAVY)
+            minWidth = dp(44)
+            minHeight = dp(50)
+            setOnClickListener { showNotificationCenter() }
+        }
+        addView(notificationButton)
         val menuButton = Button(this@MainActivity).apply {
             text = "☰"
             textSize = 25f
