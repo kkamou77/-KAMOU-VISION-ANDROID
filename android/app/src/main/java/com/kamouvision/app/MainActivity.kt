@@ -40,6 +40,7 @@ class MainActivity : Activity() {
     private lateinit var content: LinearLayout
     private lateinit var status: TextView
     private val dashboardValues = mutableListOf<TextView>()
+    private var tickerView: TextView? = null
     private lateinit var results: LinearLayout
     private lateinit var searchField: EditText
     private var opportunities: List<Opportunity> = emptyList()
@@ -143,11 +144,17 @@ class MainActivity : Activity() {
         }
         heroCard.addView(text("BIENVENUE SUR", 13f, if (darkMode) 0xFFF2C14E.toInt() else 0xFFD5AD62.toInt(), true))
         heroCard.addView(text("KAMOU VISION", 28f, 0xFFFFFFFF.toInt(), true).apply { setPadding(0, dp(5), 0, dp(7)) })
-        heroCard.addView(text("Découvrez les offres, programmes publics, démarches d’immigration et informations officielles de mobilité internationale.", 16f, 0xFFF4F7FF.toInt(), true).apply { setPadding(0, 0, 0, dp(14)) })
+        heroCard.addView(text("Découvrez les offres, programmes publics, démarches d’immigration et informations officielles de mobilité internationale.", 16f, 0xFFF4F7FF.toInt(), true).apply { setPadding(0, 0, 0, dp(10)) })
+        heroCard.addView(ImageView(this).apply {
+            setImageResource(R.drawable.kv_hero_globe)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Illustration de mobilité internationale"
+        }, params(-1, dp(104)).apply { bottomMargin = dp(10) })
         heroCard.addView(actionButton("⌕  Explorer les actualités  ›", { searchField.requestFocus(); renderOpportunities() }, true))
         content.addView(heroCard)
+        content.addView(buildLiveTicker())
 
-        // Accès principaux visibles dès l'ouverture : composition de la maquette A.
+        // Accès principaux visibles dès l'ouverture : grille de rubriques.
         content.addView(homeShortcutGrid())
 
         content.addView(text("VOTRE TABLEAU DE BORD", 17f, INK, true).apply { setPadding(0, dp(12), 0, dp(10)) })
@@ -332,6 +339,45 @@ class MainActivity : Activity() {
      * Maquette A : grille de rubriques en cartes, placée sous le bandeau d'accueil.
      * Les raccourcis restent accessibles sans ouvrir le menu ni lancer une recherche.
      */
+    private fun buildLiveTicker(): LinearLayout {
+        val strip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(5), dp(12), dp(5))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(if (darkMode) 0xFF172B49.toInt() else 0xFFFFF4D8.toInt())
+                cornerRadius = dp(14).toFloat()
+                setStroke(dp(1), if (darkMode) 0xFF35547C.toInt() else 0xFFE5C777.toInt())
+            }
+            layoutParams = params().apply { bottomMargin = dp(14); topMargin = dp(2) }
+        }
+        strip.addView(text("EN DIRECT", 10f, if (darkMode) 0xFFF2C14E.toInt() else 0xFF80520F.toInt(), true).apply {
+            setPadding(0, 0, dp(10), 0)
+        })
+        val ticker = text(currentTickerText(), 12f, INK, true).apply {
+            isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.MARQUEE
+            marqueeRepeatLimit = -1
+            isSelected = true
+            contentDescription = "Actualités et annonces internationales défilantes"
+        }
+        tickerView = ticker
+        strip.addView(ticker, LinearLayout.LayoutParams(0, dp(34), 1f))
+        return strip
+    }
+
+    private fun currentTickerText(): String {
+        val headlines = opportunities.asSequence()
+            .filter { it.title.isNotBlank() }
+            .take(6)
+            .map { row ->
+                val place = row.country.takeIf { it.isNotBlank() } ?: "International"
+                "$place — ${row.title}"
+            }.toList()
+        return if (headlines.isNotEmpty()) headlines.joinToString("     •     ")
+        else "Emplois internationaux     •     Visas et démarches officielles     •     Études et formations     •     Programmes publics"
+    }
+
     private fun homeShortcutGrid(): LinearLayout {
         val section = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -400,6 +446,7 @@ class MainActivity : Activity() {
     }
 
     private fun updateDashboardStats() {
+        tickerView?.text = currentTickerText()
         if (dashboardValues.size < 4) return
         dashboardValues[0].text = opportunities.size.toString()
         dashboardValues[1].text = favoriteIds.size.toString()
@@ -432,6 +479,18 @@ class MainActivity : Activity() {
         }
         addView(logo, LinearLayout.LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(12) })
         addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        val notificationButton = TextView(this@MainActivity).apply {
+            text = "🔔"
+            gravity = Gravity.CENTER
+            textSize = 22f
+            setTextColor(0xFFF2C14E.toInt())
+            contentDescription = "Ouvrir le centre de notifications"
+            isClickable = true
+            isFocusable = true
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            setOnClickListener { showNotificationCenter() }
+        }
+        addView(notificationButton, LinearLayout.LayoutParams(dp(44), dp(48)))
         val menuButton = Button(this@MainActivity).apply {
             text = "☰"
             textSize = 25f
