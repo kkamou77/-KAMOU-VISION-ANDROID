@@ -389,7 +389,7 @@ class MainActivity : Activity() {
                 "Des métiers qui construisent l’avenir",
                 "Maçonnerie, coffrage, ferraillage et gros œuvre.",
                 ::scrollToOpportunityFeed,
-                "https://images.pexels.com/photos/18283441/pexels-photo-18283441.jpeg?cs=srgb&dl=pexels-wolfgang-weiser-467045605-18283441.jpg&fm=jpg",
+                "https://images.pexels.com/photos/18283441/pexels-photo-18283441/free-photo-of-workers-laying-out-concrete-reinforcements-at-the-construction-site.jpeg?auto=compress&dpr=1&h=750&w=1260",
                 "Photo : Wolfgang Weiser · Pexels"
             ),
             android.widget.FrameLayout.LayoutParams(-1, dp(166))
@@ -400,7 +400,7 @@ class MainActivity : Activity() {
                 "Préparer un départ dans les règles",
                 "Visas, permis de travail et démarches officielles.",
                 ::showVisaGuides,
-                "https://images.pexels.com/photos/38876595/pexels-photo-38876595.jpeg?cs=srgb&dl=pexels-railgunbreaker-38876595.jpg&fm=jpg",
+                "https://images.pexels.com/photos/38876595/pexels-photo-38876595/free-photo-of-airplanes-at-airport-terminal-and-runway.jpeg?auto=compress&dpr=1&h=750&w=1260",
                 "Photo : Guohua Song · Pexels"
             ),
             android.widget.FrameLayout.LayoutParams(-1, dp(166))
@@ -411,7 +411,7 @@ class MainActivity : Activity() {
                 "Développer ses compétences",
                 "Ateliers pratiques, métiers techniques et apprentissage.",
                 ::showVisaGuides,
-                "https://images.pexels.com/photos/16850246/pexels-photo-16850246.jpeg?cs=srgb&dl=pexels-safari-consoler-3290243-16850246.jpg&fm=jpg",
+                "https://images.pexels.com/photos/16850246/pexels-photo-16850246/free-photo-of-people-working-in-a-workshop.jpeg?auto=compress&dpr=1&h=750&w=1260",
                 "Photo : Safari Consoler · Pexels"
             ),
             android.widget.FrameLayout.LayoutParams(-1, dp(166))
@@ -422,7 +422,7 @@ class MainActivity : Activity() {
                 "Découvrir les emplois agricoles",
                 "Serres, récoltes et activités de terrain.",
                 ::scrollToOpportunityFeed,
-                "https://images.pexels.com/photos/15682913/pexels-photo-15682913.jpeg?cs=srgb&dl=pexels-jonathanborba-15682913.jpg&fm=jpg",
+                "https://images.pexels.com/photos/15682913/pexels-photo-15682913/free-photo-of-people-working-in-poly-tunnel.jpeg?auto=compress&dpr=1&h=750&w=1260",
                 "Photo : Jonathan Borba · Pexels"
             ),
             android.widget.FrameLayout.LayoutParams(-1, dp(166))
