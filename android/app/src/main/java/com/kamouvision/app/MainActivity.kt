@@ -1447,7 +1447,7 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(12), 0, 0, 0)
             }
-            titleBlock.addView(text(row.title, 17f, NAVY, true))
+            titleBlock.addView(text(row.title, 17f, INK, true))
             titleBlock.addView(text("${flagFor(row.country)}  ${row.employer}", 14f, MUTED, true))
             heading.addView(titleBlock, LinearLayout.LayoutParams(0, -2, 1f))
             item.addView(heading)
