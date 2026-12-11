@@ -469,12 +469,12 @@ class MainActivity : Activity() {
         val brand = LinearLayout(this@MainActivity).apply {
             orientation = LinearLayout.VERTICAL
             addView(text("KAMOU VISION", 19f, 0xFFFFFFFF.toInt(), true))
-            addView(text("EMPLOI • MOBILITÉ • AVENIR", 10f, 0xFFC3EBD4.toInt(), true))
+            addView(text("VOYAGE • EMPLOI • OPPORTUNITÉS", 10f, 0xFFC3EBD4.toInt(), true))
         }
         val logo = ImageView(this@MainActivity).apply {
             setImageResource(R.drawable.ic_kamou_vision_logo)
             scaleType = ImageView.ScaleType.FIT_CENTER
-            contentDescription = "Logo KAMOU VISION : K connecté, réseau et opportunités"
+            contentDescription = "Logo KAMOU VISION : K Voyage et Opportunités, avion et mouvement"
         }
         addView(logo, LinearLayout.LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(12) })
         addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
