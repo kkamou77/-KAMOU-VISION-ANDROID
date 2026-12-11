@@ -319,7 +319,7 @@ class MainActivity : Activity() {
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setPadding(0, dp(6), 0, dp(4))
             })
-            copy.addView(text(detail, 12f, 0xFFD8E2F0.toInt()).apply {
+            copy.addView(text(detail, 12f, 0xFFE4E9E3.toInt()).apply {
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
             })
