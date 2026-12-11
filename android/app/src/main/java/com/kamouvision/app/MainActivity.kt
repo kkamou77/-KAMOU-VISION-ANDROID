@@ -354,14 +354,15 @@ class MainActivity : Activity() {
         strip.addView(text("EN DIRECT", 10f, if (darkMode) 0xFFF2C14E.toInt() else 0xFF80520F.toInt(), true).apply {
             setPadding(0, 0, dp(10), 0)
         })
-        tickerView = text(currentTickerText(), 12f, INK, true).apply {
+        val ticker = text(currentTickerText(), 12f, INK, true).apply {
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.MARQUEE
             marqueeRepeatLimit = -1
             isSelected = true
             contentDescription = "Actualités et annonces internationales défilantes"
         }
-        strip.addView(tickerView, LinearLayout.LayoutParams(0, dp(34), 1f))
+        tickerView = ticker
+        strip.addView(ticker, LinearLayout.LayoutParams(0, dp(34), 1f))
         return strip
     }
 
