@@ -124,7 +124,8 @@ def test_eu_immigration_and_public_services_sources_have_distinct_categories():
 
 def test_official_government_program_announcement_is_exported_as_non_job():
     announcements = load_curated_announcements(
-        REPO_ROOT / "data/curated_announcements.json"
+        REPO_ROOT / "data/curated_announcements.json",
+        today=date(2026, 12, 4),
     )
     assert len(announcements) == 1
     item = announcements[0]
