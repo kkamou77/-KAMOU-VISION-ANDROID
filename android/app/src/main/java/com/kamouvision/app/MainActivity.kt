@@ -479,7 +479,7 @@ class MainActivity : Activity() {
         addView(logo, LinearLayout.LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(12) })
         addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         val notificationButton = TextView(this@MainActivity).apply {
-            text = "♧"
+            text = "🔔"
             gravity = Gravity.CENTER
             textSize = 22f
             setTextColor(0xFFF2C14E.toInt())
