@@ -2,6 +2,7 @@
 
 - Ajout d'un carrousel automatique de bannières qui met en avant les publications récentes réellement présentes dans le flux, puis les informations de mobilité légale et le suivi personnel.
 - Ajout d'un accès direct au centre de notifications dans l'en-tête, à côté du menu.
+- Ajout de trois illustrations vectorielles locales (emploi, mobilité légale, profil) dans les bannières; aucun téléchargement d'image externe n'est requis.
 - Conservation de la palette bleu nuit et or, de la grille des accès rapides, des cartes de statistiques et de la navigation inférieure permanente.
 - Les bannières ouvrent les écrans correspondants; les publications affichées restent soumises à vérification.
 - Version Android 0.58.0 / versionCode 58.
