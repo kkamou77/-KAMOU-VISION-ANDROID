@@ -348,9 +348,9 @@ class MainActivity : Activity() {
 
     private fun buildHomeBannerCard(label: String, headline: String, detail: String, action: () -> Unit): LinearLayout =
         LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(18), dp(15), dp(18), dp(15))
+            setPadding(dp(18), dp(15), dp(16), dp(15))
             background = android.graphics.drawable.GradientDrawable().apply {
                 orientation = android.graphics.drawable.GradientDrawable.Orientation.TL_BR
                 colors = intArrayOf(0xFF10294A.toInt(), 0xFF071326.toInt())
@@ -361,19 +361,35 @@ class MainActivity : Activity() {
             isFocusable = true
             contentDescription = "$label. $headline. $detail"
             setOnClickListener { action() }
-            addView(text(label, 11f, 0xFFF2C14E.toInt(), true))
-            addView(text(headline, 18f, 0xFFFFFFFF.toInt(), true).apply {
+            val copy = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            copy.addView(text(label, 11f, 0xFFF2C14E.toInt(), true))
+            copy.addView(text(headline, 17f, 0xFFFFFFFF.toInt(), true).apply {
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setPadding(0, dp(6), 0, dp(4))
             })
-            addView(text(detail, 13f, 0xFFD8E2F0.toInt()).apply {
+            copy.addView(text(detail, 12f, 0xFFD8E2F0.toInt()).apply {
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
             })
-            addView(text("TOUCHER POUR CONSULTER  →", 10f, 0xFFF2C14E.toInt(), true).apply {
-                setPadding(0, dp(9), 0, 0)
+            copy.addView(text("TOUCHER POUR CONSULTER  →", 10f, 0xFFF2C14E.toInt(), true).apply {
+                setPadding(0, dp(8), 0, 0)
             })
+            addView(copy, LinearLayout.LayoutParams(0, -1, 1f))
+            val illustration = when {
+                label.contains("PUBLICATION", true) -> R.drawable.ic_banner_job
+                label.contains("INFORMATIONS", true) -> R.drawable.ic_banner_legal
+                else -> R.drawable.ic_banner_profile
+            }
+            addView(ImageView(this@MainActivity).apply {
+                setImageResource(illustration)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                contentDescription = null
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LinearLayout.LayoutParams(dp(76), dp(76)).apply { leftMargin = dp(8) })
         }
 
     private fun updateHomeBanners() {
