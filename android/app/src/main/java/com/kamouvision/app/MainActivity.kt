@@ -294,7 +294,14 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun buildHomeBannerCard(label: String, headline: String, detail: String, action: () -> Unit): LinearLayout =
+    private fun buildHomeBannerCard(
+        label: String,
+        headline: String,
+        detail: String,
+        action: () -> Unit,
+        photoUrl: String? = null,
+        photoCredit: String = ""
+    ): LinearLayout =
         LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -328,16 +335,36 @@ class MainActivity : Activity() {
             })
             addView(copy, LinearLayout.LayoutParams(0, -1, 1f))
             val illustration = when {
-                label.contains("PUBLICATION", true) -> R.drawable.ic_banner_job
-                label.contains("INFORMATIONS", true) -> R.drawable.ic_banner_legal
+                label.contains("PUBLICATION", true) || label.contains("BTP", true) -> R.drawable.ic_banner_job
+                label.contains("INFORMATIONS", true) || label.contains("MOBILITÉ", true) -> R.drawable.ic_banner_legal
                 else -> R.drawable.ic_banner_profile
             }
-            addView(ImageView(this@MainActivity).apply {
+            val visual = FrameLayout(this@MainActivity).apply {
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(0xFF183A2D.toInt())
+                    cornerRadius = dp(15).toFloat()
+                }
+                clipToOutline = true
+            }
+            val photo = ImageView(this@MainActivity).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
                 setImageResource(illustration)
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                contentDescription = null
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, LinearLayout.LayoutParams(dp(76), dp(76)).apply { leftMargin = dp(8) })
+                contentDescription = if (photoUrl != null) "Photographie illustrative — $label" else null
+                importantForAccessibility = if (photoUrl != null) View.IMPORTANT_FOR_ACCESSIBILITY_YES else View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            visual.addView(photo, FrameLayout.LayoutParams(-1, -1))
+            if (photoUrl != null) PhotoLoader.load(this@MainActivity, photoUrl, photo)
+            if (photoCredit.isNotBlank()) {
+                visual.addView(TextView(this@MainActivity).apply {
+                    text = photoCredit
+                    textSize = 8f
+                    setTextColor(0xFFFFFFFF.toInt())
+                    setPadding(dp(5), dp(3), dp(5), dp(3))
+                    setBackgroundColor(0x99071914.toInt())
+                    gravity = Gravity.CENTER
+                }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END))
+            }
+            addView(visual, LinearLayout.LayoutParams(dp(116), dp(132)).apply { leftMargin = dp(10) })
         }
 
     private fun updateHomeBanners() {
@@ -355,6 +382,51 @@ class MainActivity : Activity() {
                 android.widget.FrameLayout.LayoutParams(-1, dp(166))
             )
         }
+        // Photographies éditoriales Pexels : visuels illustratifs, indépendants des annonces réelles.
+        homeBannerFlipper.addView(
+            buildHomeBannerCard(
+                "BTP & EMPLOI",
+                "Des métiers qui construisent l’avenir",
+                "Maçonnerie, coffrage, ferraillage et gros œuvre.",
+                ::scrollToOpportunityFeed,
+                "https://images.pexels.com/photos/18283441/pexels-photo-18283441.jpeg?cs=srgb&dl=pexels-wolfgang-weiser-467045605-18283441.jpg&fm=jpg",
+                "Photo : Wolfgang Weiser · Pexels"
+            ),
+            android.widget.FrameLayout.LayoutParams(-1, dp(166))
+        )
+        homeBannerFlipper.addView(
+            buildHomeBannerCard(
+                "MOBILITÉ INTERNATIONALE",
+                "Préparer un départ dans les règles",
+                "Visas, permis de travail et démarches officielles.",
+                ::showVisaGuides,
+                "https://images.pexels.com/photos/38876595/pexels-photo-38876595.jpeg?cs=srgb&dl=pexels-railgunbreaker-38876595.jpg&fm=jpg",
+                "Photo : Guohua Song · Pexels"
+            ),
+            android.widget.FrameLayout.LayoutParams(-1, dp(166))
+        )
+        homeBannerFlipper.addView(
+            buildHomeBannerCard(
+                "FORMATION & APPRENTISSAGE",
+                "Développer ses compétences",
+                "Ateliers pratiques, métiers techniques et apprentissage.",
+                ::showVisaGuides,
+                "https://images.pexels.com/photos/16850246/pexels-photo-16850246.jpeg?cs=srgb&dl=pexels-safari-consoler-3290243-16850246.jpg&fm=jpg",
+                "Photo : Safari Consoler · Pexels"
+            ),
+            android.widget.FrameLayout.LayoutParams(-1, dp(166))
+        )
+        homeBannerFlipper.addView(
+            buildHomeBannerCard(
+                "AGRICULTURE & SAISONNIER",
+                "Découvrir les emplois agricoles",
+                "Serres, récoltes et activités de terrain.",
+                ::scrollToOpportunityFeed,
+                "https://images.pexels.com/photos/15682913/pexels-photo-15682913.jpeg?cs=srgb&dl=pexels-jonathanborba-15682913.jpg&fm=jpg",
+                "Photo : Jonathan Borba · Pexels"
+            ),
+            android.widget.FrameLayout.LayoutParams(-1, dp(166))
+        )
         homeBannerFlipper.addView(
             buildHomeBannerCard(
                 "INFORMATIONS ET DÉMARCHES",
