@@ -28,14 +28,14 @@ class MainActivity : Activity() {
         private const val BACKUP_IMPORT_REQUEST = 712
     }
 
-    private val darkMode: Boolean get() = prefs.getBoolean("dark_mode", true)
-    private val NAVY: Int get() = if (darkMode) 0xFF0A1830.toInt() else 0xFF12313A.toInt()
-    private val INK: Int get() = if (darkMode) 0xFFF4F7FF.toInt() else 0xFF172B32.toInt()
-    private val MUTED: Int get() = if (darkMode) 0xFFB8C5D8.toInt() else 0xFF5D6C70.toInt()
-    private val BG: Int get() = if (darkMode) 0xFF050D1F.toInt() else 0xFFF4F7F6.toInt()
-    private val GREEN: Int get() = if (darkMode) 0xFFF2C14E.toInt() else 0xFFB8892D.toInt()
-    private val SURFACE: Int get() = if (darkMode) 0xFF0D1B32.toInt() else 0xFFFFFFFF.toInt()
-    private val BORDER: Int get() = if (darkMode) 0xFF29436A.toInt() else 0xFFE2E9E6.toInt()
+    private val darkMode: Boolean get() = true
+    private val NAVY: Int get() = 0xFF071426.toInt()
+    private val INK: Int get() = 0xFFF5F3EC.toInt()
+    private val MUTED: Int get() = 0xFFB7C2D3.toInt()
+    private val BG: Int get() = 0xFF071426.toInt()
+    private val GREEN: Int get() = 0xFFD6AE55.toInt()
+    private val SURFACE: Int get() = 0xFF10243D.toInt()
+    private val BORDER: Int get() = 0xFF34445C.toInt()
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private lateinit var status: TextView
@@ -55,16 +55,11 @@ class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("kamou", Context.MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        setTheme(if (prefs.getBoolean("dark_mode", true)) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
+        setTheme(android.R.style.Theme_Material_NoActionBar)
         super.onCreate(savedInstanceState)
         window.statusBarColor = BG
         window.navigationBarColor = NAVY
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            window.decorView.systemUiVisibility = if (darkMode) 0 else
-                (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR)
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            window.decorView.systemUiVisibility = if (darkMode) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-        }
+        window.decorView.systemUiVisibility = 0
         favoriteIds = prefs.getStringSet("favorite_ids", emptySet())?.toSet() ?: emptySet()
         try {
             val saved = org.json.JSONObject(prefs.getString("application_statuses", "{}") ?: "{}")
@@ -115,8 +110,8 @@ class MainActivity : Activity() {
             minHeight = dp(58)
             minimumHeight = dp(58)
             setPadding(dp(12), dp(10), dp(12), dp(10))
-            setTextColor(if (primary && darkMode) 0xFF07111F.toInt() else if (primary) 0xFFFFFFFF.toInt() else if (darkMode) INK else NAVY)
-            backgroundTintList = android.content.res.ColorStateList.valueOf(if (primary && darkMode) 0xFFF2C14E.toInt() else if (primary) NAVY else if (darkMode) 0xFF183052.toInt() else 0xFFE6EEEA.toInt())
+            setTextColor(if (primary) NAVY else INK)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(if (primary) 0xFFD6AE55.toInt() else 0xFF183052.toInt())
             contentDescription = label
             setOnClickListener { action() }
         }
@@ -476,10 +471,10 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             textSize = 24f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(if (darkMode) 0xFF0A1830.toInt() else NAVY)
+            setTextColor(NAVY)
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(if (darkMode) 0xFFF2C14E.toInt() else 0xFFD9B45A.toInt())
+                setColor(0xFFD6AE55.toInt())
                 setStroke(dp(2), 0xFFFFFFFF.toInt())
             }
             contentDescription = "Logo KAMOU VISION"
@@ -518,7 +513,6 @@ class MainActivity : Activity() {
             "Accueil", "Trouver un emploi", "Mes favoris", "Mes candidatures",
             "Mon profil", "Centre d'information et de prévention", "Visas et démarches par pays",
             "Vérifier une offre", "Aide", "Centre de notifications",
-            if (darkMode) "Mode clair" else "Mode sombre",
             "Paramètres du serveur", "Préparer mon projet de départ", "Confidentialité et effacement des données",
             "Sauvegarder / restaurer mes données"
         )
@@ -535,11 +529,10 @@ class MainActivity : Activity() {
                 7 -> showVerificationHelp()
                 8 -> showHelp()
                 9 -> showNotificationCenter()
-                10 -> { prefs.edit().putBoolean("dark_mode", !darkMode).apply(); recreate() }
-                11 -> configureServer()
-                12 -> showDepartureAssistant()
-                13 -> showPrivacyControls()
-                14 -> showBackupOptions()
+                10 -> configureServer()
+                11 -> showDepartureAssistant()
+                12 -> showPrivacyControls()
+                13 -> showBackupOptions()
             }
             true
         }
@@ -583,7 +576,7 @@ class MainActivity : Activity() {
 
     private fun navButton(label: String, action: () -> Unit) = Button(this).apply {
         text = label; isAllCaps = false; textSize = 11f
-        setTextColor(if (darkMode) 0xFFF2C14E.toInt() else 0xFFFFFFFF.toInt())
+        setTextColor(0xFFD6AE55.toInt())
         backgroundTintList = android.content.res.ColorStateList.valueOf(NAVY)
         minHeight = dp(48)
         setOnClickListener { action() }
@@ -1534,7 +1527,7 @@ class MainActivity : Activity() {
             val freshnessLabel = publicationFreshnessLabel(row.publishedAt)
             val freshnessColor = if (freshnessLabel.startsWith("Information ancienne") ||
                 freshnessLabel.startsWith("Date inconnue")) {
-                if (darkMode) 0xFFFFC477.toInt() else 0xFF8A570F.toInt()
+                0xFFD6AE55.toInt()
             } else GREEN
             item.addView(text(freshnessLabel, 12f, freshnessColor, true).apply {
                 setPadding(0, 0, 0, dp(5))
