@@ -283,7 +283,7 @@ class MainActivity : Activity() {
                     }
                     3 -> showVerificationHelp()
                 }
-                if (index != 3) content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
+                if (index != 3) scrollToOpportunityResults()
             }
             dashboardRow.addView(tile, LinearLayout.LayoutParams(0, dp(76), 1f).apply {
                 if (index > 0) leftMargin = dp(6)
@@ -622,21 +622,21 @@ class MainActivity : Activity() {
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) }
         }, LinearLayout.LayoutParams(0, dp(52), 1f))
         addView(navButton(R.drawable.ic_nav_search, "Rechercher") {
-            searchField.requestFocus(); content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
+            searchField.requestFocus(); scrollToOpportunityResults()
         }, LinearLayout.LayoutParams(0, dp(52), 1f))
         addView(navButton(R.drawable.ic_nav_favorites, "Favoris") {
             showFavoritesOnly = true; showTrackedOnly = false
             selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
             searchField.setText("")
             renderOpportunities()
-            content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
+            scrollToOpportunityResults()
         }, LinearLayout.LayoutParams(0, dp(52), 1f))
         addView(navButton(R.drawable.ic_nav_tracking, "Suivi") {
             showTrackedOnly = true; showFavoritesOnly = false
             selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
             searchField.setText("")
             renderOpportunities()
-            content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
+            scrollToOpportunityResults()
         }, LinearLayout.LayoutParams(0, dp(52), 1f))
         addView(navButton(R.drawable.ic_nav_profile, "Profil") { showProfileEditor() }, LinearLayout.LayoutParams(0, dp(52), 1f))
     }
