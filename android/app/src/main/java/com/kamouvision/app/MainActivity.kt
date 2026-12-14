@@ -246,11 +246,11 @@ class MainActivity : Activity() {
         LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(18), dp(15), dp(16), dp(15))
+            setPadding(dp(19), dp(16), dp(16), dp(16))
             background = android.graphics.drawable.GradientDrawable().apply {
                 orientation = android.graphics.drawable.GradientDrawable.Orientation.TL_BR
                 colors = intArrayOf(0xFF0B3D2E.toInt(), 0xFF071A14.toInt())
-                cornerRadius = dp(20).toFloat()
+                cornerRadius = dp(23).toFloat()
                 setStroke(dp(1), 0xFF1B8F5A.toInt())
             }
             isClickable = true
@@ -305,7 +305,7 @@ class MainActivity : Activity() {
                     gravity = Gravity.CENTER
                 }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END))
             }
-            addView(visual, LinearLayout.LayoutParams(dp(116), dp(132)).apply { leftMargin = dp(10) })
+            addView(visual, LinearLayout.LayoutParams(dp(128), dp(150)).apply { leftMargin = dp(10) })
         }
 
     private fun updateHomeBanners() {
@@ -331,7 +331,7 @@ class MainActivity : Activity() {
                 .ifBlank { "Publication à consulter et à vérifier auprès de la source" }
             homeBannerFlipper.addView(
                 buildHomeBannerCard("PUBLICATION RÉCENTE", row.title, detail, ::scrollToOpportunityFeed),
-                android.widget.FrameLayout.LayoutParams(-1, dp(166))
+                android.widget.FrameLayout.LayoutParams(-1, dp(184))
             )
         }
         // Photographies éditoriales Pexels : visuels illustratifs, indépendants des annonces réelles.
