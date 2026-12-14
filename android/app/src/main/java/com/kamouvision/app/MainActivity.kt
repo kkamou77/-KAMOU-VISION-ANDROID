@@ -79,6 +79,7 @@ class MainActivity : Activity() {
         restoreCachedFeed()
         refresh()
         requestNotificationPermission()
+        root.post { if (!prefs.getBoolean("quick_profile_seen", false)) showQuickProfileSetup() }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
@@ -189,13 +190,24 @@ class MainActivity : Activity() {
 
         val profileCard = card()
         profileCard.addView(text("MON PROJET PROFESSIONNEL", 12f, GREEN, true))
-        profileCard.addView(text("Un profil complet améliore la pertinence des résultats.", 13f, MUTED).apply { setPadding(0, dp(6), 0, dp(8)) })
-        profileCard.addView(text("Profil complété à ${profileCompletionPercent()} %", 18f, INK, true).apply { setPadding(0, 0, 0, dp(8)) })
+        val profileReady = profileCompletionPercent() == 100
+        profileCard.addView(text(
+            if (profileReady) "Votre profil est prêt. Les offres peuvent être mieux adaptées à votre parcours."
+            else "Indiquez votre métier, le pays visé et votre expérience pour recevoir des offres plus adaptées.",
+            13f, MUTED
+        ).apply { setPadding(0, dp(6), 0, dp(8)) })
+        profileCard.addView(text(
+            if (profileReady) "Vos 3 informations principales sont enregistrées"
+            else "3 informations simples pour commencer",
+            17f, INK, true
+        ).apply { setPadding(0, 0, 0, dp(8)) })
         profileCard.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100; progress = profileCompletionPercent()
             progressTintList = android.content.res.ColorStateList.valueOf(GREEN); progressBackgroundTintList = android.content.res.ColorStateList.valueOf(BORDER)
         }, params().apply { bottomMargin = dp(12) })
-        profileCard.addView(actionButton("Compléter mon profil  →", ::showProfileEditor, true)); content.addView(profileCard)
+        profileCard.addView(actionButton(if (profileReady) "Modifier mon profil" else "Renseigner mes 3 informations  →", {
+            if (profileReady) showProfileEditor() else showQuickProfileSetup()
+        }, true)); content.addView(profileCard)
 
         val feedHeading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         feedHeading.addView(LinearLayout(this).apply {
@@ -205,7 +217,7 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(0, -2, 1f))
         feedHeading.addView(actionButton("Actualiser", ::refresh), params(dp(108), dp(46)))
         content.addView(feedHeading, params().apply { topMargin = dp(18); bottomMargin = dp(10) })
-        status = text("Connexion au serveur…", 12f, MUTED, true).apply {
+        status = text("Nous préparons les dernières informations…", 12f, MUTED, true).apply {
             setPadding(dp(12), dp(10), dp(12), dp(10))
             background = android.graphics.drawable.GradientDrawable().apply { setColor(SURFACE); cornerRadius = dp(12).toFloat(); setStroke(dp(1), BORDER) }
         }
@@ -538,16 +550,23 @@ class MainActivity : Activity() {
     }
 
     private fun showMainMenu(anchor: View) {
-        val menu = PopupMenu(this, anchor)
-        val labels = listOf(
-            "Accueil", "Trouver un emploi", "Mes favoris", "Mes candidatures",
-            "Mon profil", "Centre d'information et de prévention", "Visas et démarches par pays",
-            "Vérifier une offre", "Aide", "Centre de notifications",
-            if (darkMode) "Mode clair" else "Mode sombre",
-            "Paramètres du serveur", "Préparer mon projet de départ", "Confidentialité et effacement des données",
-            "Sauvegarder / restaurer mes données"
-        )
-        labels.forEachIndexed { index, label -> menu.menu.add(0, index, index, label) }
+        val menu = PopupMenu(android.view.ContextThemeWrapper(this, R.style.KamouPopupTheme), anchor)
+        menu.menu.add(0, 0, 0, "Accueil")
+        menu.menu.add(0, 1, 1, "Explorer les opportunités")
+        menu.menu.add(0, 2, 2, "Mes favoris")
+        menu.menu.add(0, 3, 3, "Mes candidatures")
+        menu.menu.add(0, 4, 4, "Mon profil")
+        val more = menu.menu.addSubMenu(0, 5, 5, "Plus")
+        more.add(1, 10, 0, "Études et formations")
+        more.add(1, 11, 1, "Visas et démarches")
+        more.add(1, 12, 2, "Vérifier une offre")
+        more.add(1, 13, 3, "Centre d'aide")
+        more.add(1, 14, 4, "Notifications")
+        more.add(1, 15, 5, if (darkMode) "Passer en mode clair" else "Passer en mode sombre")
+        more.add(1, 16, 6, "Réglages")
+        more.add(1, 17, 7, "Préparer mon départ")
+        more.add(1, 18, 8, "Confidentialité")
+        more.add(1, 19, 9, "Sauvegarde des données")
         menu.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 0 -> { showFavoritesOnly = false; showTrackedOnly = false; selectedJobTerms = emptyList(); selectedCountryFilter = ""; searchField.setText(""); content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) } }
@@ -555,16 +574,17 @@ class MainActivity : Activity() {
                 2 -> { showFavoritesOnly = true; showTrackedOnly = false; renderOpportunities() }
                 3 -> { showTrackedOnly = true; showFavoritesOnly = false; renderOpportunities() }
                 4 -> showProfileEditor()
-                5 -> showLearningCenter()
-                6 -> showVisaGuides()
-                7 -> showVerificationHelp()
-                8 -> showHelp()
-                9 -> showNotificationCenter()
-                10 -> { prefs.edit().putBoolean("dark_mode", !darkMode).apply(); recreate() }
-                11 -> configureServer()
-                12 -> showDepartureAssistant()
-                13 -> showPrivacyControls()
-                14 -> showBackupOptions()
+                10 -> showLearningCenter()
+                11 -> showVisaGuides()
+                12 -> showVerificationHelp()
+                13 -> showHelp()
+                14 -> showNotificationCenter()
+                15 -> { prefs.edit().putBoolean("dark_mode", !darkMode).apply(); recreate() }
+                16 -> configureServer()
+                17 -> showDepartureAssistant()
+                18 -> showPrivacyControls()
+                19 -> showBackupOptions()
+                else -> return@setOnMenuItemClickListener false
             }
             true
         }
@@ -587,41 +607,80 @@ class MainActivity : Activity() {
             showFavoritesOnly = false; showTrackedOnly = false
             searchField.setText("")
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) }
-        }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("⌕\nRechercher") {
+        }, LinearLayout.LayoutParams(0, dp(62), 1f))
+        addView(navButton("⌕\nChercher") {
             searchField.requestFocus()
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
-        }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        }, LinearLayout.LayoutParams(0, dp(62), 1f))
         addView(navButton("♡\nFavoris") {
             showFavoritesOnly = true; showTrackedOnly = false
             renderOpportunities()
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
-        }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("▤\nCandidatures") {
+        }, LinearLayout.LayoutParams(0, dp(62), 1f))
+        addView(navButton("▤\nSuivi") {
             showTrackedOnly = true; showFavoritesOnly = false
             renderOpportunities()
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
-        }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        }, LinearLayout.LayoutParams(0, dp(62), 1f))
         addView(navButton("♙\nProfil") { showProfileEditor() },
-            LinearLayout.LayoutParams(0, dp(54), 1f))
+            LinearLayout.LayoutParams(0, dp(62), 1f))
     }
 
-    private fun navButton(label: String, action: () -> Unit) = Button(this).apply {
-        text = label; isAllCaps = false; textSize = 11f
-        typeface = Typeface.DEFAULT_BOLD
-        setTextColor(if (darkMode) 0xFFB9E7C9.toInt() else 0xFFFFFFFF.toInt())
-        backgroundTintList = android.content.res.ColorStateList.valueOf(NAVY)
-        minHeight = dp(54); minimumHeight = dp(54)
-        setPadding(dp(2), dp(5), dp(2), dp(5))
-        stateListAnimator = null
-        setOnClickListener { action() }
+    private fun navButton(label: String, action: () -> Unit): LinearLayout {
+        val parts = label.split("\\n", limit = 2)
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(1), dp(3), dp(1), dp(3))
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(NAVY); cornerRadius = dp(10).toFloat() }
+            isClickable = true
+            isFocusable = true
+            contentDescription = parts.lastOrNull().orEmpty()
+            addView(text(parts.firstOrNull().orEmpty(), 21f, 0xFFE4C878.toInt(), true).apply { gravity = Gravity.CENTER })
+            addView(text(parts.lastOrNull().orEmpty(), 10f, 0xFFFFFFFF.toInt(), true).apply {
+                gravity = Gravity.CENTER; includeFontPadding = false; maxLines = 1
+            })
+            setOnClickListener { action() }
+        }
     }
-
 
     private fun profileCompletionPercent(): Int {
-        val required = listOf("full_name", "profession", "experience", "skills", "languages", "nationality", "country")
+        val required = listOf("profession", "target_country", "experience")
         val completed = required.count { !prefs.getString("profile_$it", "").isNullOrBlank() }
         return (completed * 100) / required.size
+    }
+
+    private fun showQuickProfileSetup() {
+        val fields = listOf(
+            "profession" to "Quel métier recherchez-vous ?",
+            "target_country" to "Dans quel pays souhaitez-vous travailler ?",
+            "experience" to "Combien d'années d'expérience avez-vous ?"
+        )
+        val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(4)) }
+        val editors = linkedMapOf<String, EditText>()
+        fields.forEach { (key, hint) ->
+            val field = EditText(this).apply {
+                this.hint = hint; textSize = 16f; setSingleLine(true)
+                setText(prefs.getString("profile_$key", ""))
+                inputType = if (key == "experience") android.text.InputType.TYPE_CLASS_NUMBER
+                    else android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            }
+            editors[key] = field
+            panel.addView(field, params().apply { bottomMargin = dp(8) })
+        }
+        AlertDialog.Builder(this, R.style.KamouDialogTheme)
+            .setTitle("Commençons par votre projet")
+            .setMessage("Répondez à ces 3 questions. Vous pourrez compléter le reste plus tard.")
+            .setView(panel)
+            .setNegativeButton("Plus tard") { _, _ -> prefs.edit().putBoolean("quick_profile_seen", true).apply() }
+            .setPositiveButton("Enregistrer") { _, _ ->
+                val editor = prefs.edit().putBoolean("quick_profile_seen", true)
+                editors.forEach { (key, field) -> editor.putString("profile_$key", field.text.toString().trim()) }
+                editor.apply()
+                Toast.makeText(this, "Votre projet est enregistré.", Toast.LENGTH_SHORT).show()
+                recreate()
+            }
+            .show()
     }
 
     private fun showNotificationCenter() {
@@ -640,7 +699,7 @@ class MainActivity : Activity() {
         val body = if (notices.isEmpty()) {
             "Vous n'avez pas encore de notification. Enregistrez une candidature, complétez votre profil ou consultez les offres à vérifier."
         } else notices.distinct().joinToString("\n\n")
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(this, R.style.KamouDialogTheme)
             .setTitle("Centre de notifications")
             .setMessage(body)
             .setPositiveButton("Fermer", null)
@@ -688,7 +747,7 @@ class MainActivity : Activity() {
             container.addView(editor, params().apply { bottomMargin = dp(5) })
         }
         val scroll = ScrollView(this).apply { addView(container) }
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(this, R.style.KamouDialogTheme)
             .setTitle("Mon profil professionnel")
             .setMessage("Remplissez les champs utiles. Ne saisissez que des informations exactes.")
             .setView(scroll)
@@ -719,7 +778,7 @@ class MainActivity : Activity() {
         val lines = labels.mapNotNull { (key, label) ->
             prefs.getString("profile_$key", "")?.takeIf { it.isNotBlank() }?.let { "$label : $it" }
         }
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(this, R.style.KamouDialogTheme)
             .setTitle("Mon profil enregistré")
             .setMessage(if (lines.isEmpty()) "Aucune information enregistrée. Ouvrez « Créer / modifier mon profil » pour commencer." else lines.joinToString("\n\n"))
             .setPositiveButton("Fermer", null)
@@ -728,7 +787,7 @@ class MainActivity : Activity() {
 
     private fun showGuidedSearch() {
         val jobs = arrayOf("Bâtiment / maçonnerie", "Agriculture / élevage", "Usine / production", "Hôtellerie / restauration", "Nettoyage", "Transport / logistique", "Pêche / travail manuel", "Services / manutention", "Formation / apprentissage", "Tous les métiers")
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(this, R.style.KamouDialogTheme)
             .setTitle("1 sur 2 — Quel travail cherchez-vous ?")
             .setItems(jobs) { _, which ->
                 val job = jobs[which]
@@ -761,7 +820,7 @@ class MainActivity : Activity() {
                 list.adapter = adapter
                 panel.addView(filter)
                 panel.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(420)))
-                val dialog = AlertDialog.Builder(this)
+                val dialog = AlertDialog.Builder(this, R.style.KamouDialogTheme)
                     .setTitle("2 sur 2 — Choisissez un pays ou une région")
                     .setView(panel)
                     .setNegativeButton("Annuler", null)
@@ -821,7 +880,7 @@ class MainActivity : Activity() {
         val residence = prefs.getString("profile_country", "").orEmpty().ifBlank { "Non renseigné" }
         val profession = prefs.getString("profile_profession", "").orEmpty().ifBlank { "Non renseigné" }
         val experience = prefs.getString("profile_experience", "").orEmpty().ifBlank { "Non renseignée" }
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(this, R.style.KamouDialogTheme)
             .setTitle("Préparons votre projet — 1/2")
             .setMessage("Votre profil actuel :\nNationalité : $nationality\nRésidence : $residence\nMétier : $profession\nExpérience : $experience ans\n\nIndiquez le pays qui vous intéresse. Vous pourrez modifier votre profil à tout moment.")
             .setView(destinationField)
@@ -841,7 +900,7 @@ class MainActivity : Activity() {
 
     private fun showDepartureObjective(destination: String) {
         val objectives = arrayOf("Trouver un emploi salarié", "Travail saisonnier", "Études", "Formation ou apprentissage", "Regroupement familial (si éligible)", "Créer une activité / entreprendre", "Je ne sais pas encore")
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(this, R.style.KamouDialogTheme)
             .setTitle("Votre objectif — 2/2")
             .setItems(objectives) { _, which ->
                 val objective = objectives[which]
@@ -860,7 +919,7 @@ class MainActivity : Activity() {
                     else -> "Comparer les voies légales disponibles avant de choisir. Ne vous engagez pas financièrement tant que les conditions officielles ne sont pas confirmées."
                 }
                 val summary = "PROJET À EXAMINER\nDestination : $destination\nObjectif : $objective\nNationalité : $nationality\nRésidence actuelle : $residence\nMétier déclaré : $profession\nExpérience déclarée : $experience\n\nVÉRIFICATIONS PRIORITAIRES\n$objectiveSteps$common\n\nIMPORTANT\nCe parcours est une aide générale. Il ne confirme pas votre éligibilité et ne garantit ni emploi, ni visa, ni entrée dans le pays. Les règles varient selon votre situation et peuvent changer."
-                AlertDialog.Builder(this)
+                AlertDialog.Builder(this, R.style.KamouDialogTheme)
                     .setTitle("Votre feuille de route")
                     .setMessage(summary)
                     .setPositiveButton("Voir les guides par pays") { _, _ -> showVisaGuides() }
@@ -893,7 +952,7 @@ class MainActivity : Activity() {
                     score >= 3 -> "Bon début : relisez les explications des questions manquées et vérifiez toujours les règles officielles."
                     else -> "Prenez le temps de parcourir le Centre d'information avant d'engager des démarches ou de payer qui que ce soit."
                 }
-                AlertDialog.Builder(this)
+                AlertDialog.Builder(this, R.style.KamouDialogTheme)
                     .setTitle("Résultat : $score/${questions.size}")
                     .setMessage("$result\n\nVotre résultat est pédagogique. Il ne constitue ni une évaluation juridique ni une garantie d'éligibilité à un visa.")
                     .setPositiveButton("Revoir les informations") { _, _ -> showLearningCenter() }
@@ -903,7 +962,7 @@ class MainActivity : Activity() {
             }
             val q = questions[index]
             var selected = -1
-            AlertDialog.Builder(this)
+            AlertDialog.Builder(this, R.style.KamouDialogTheme)
                 .setTitle("Question ${index + 1}/${questions.size}\n${q.title}")
                 .setSingleChoiceItems(q.answers.toTypedArray(), -1) { _, which -> selected = which }
                 .setPositiveButton("Valider") { _, _ ->
@@ -912,7 +971,7 @@ class MainActivity : Activity() {
                         askQuestion(index, score)
                     } else {
                         val correct = selected == q.correct
-                        AlertDialog.Builder(this)
+                        AlertDialog.Builder(this, R.style.KamouDialogTheme)
                             .setTitle(if (correct) "Bonne réponse" else "À retenir")
                             .setMessage(q.explanation)
                             .setPositiveButton("Continuer") { _, _ -> askQuestion(index + 1, score + if (correct) 1 else 0) }
@@ -942,10 +1001,10 @@ class MainActivity : Activity() {
             "Les traversées maritimes et les trajets clandestins dans le désert exposent à des risques graves : noyade, déshydratation, violences, exploitation, abandon et disparition. Les passeurs ne garantissent ni sécurité ni arrivée.\n\nCette application encourage les démarches légales et la recherche d'informations fiables. Si une personne est en danger immédiat, contactez les services d'urgence ou les autorités compétentes du lieu où elle se trouve.",
             "Avant tout départ : 1) identifier une voie légale adaptée ; 2) vérifier les règles sur un site gouvernemental ; 3) vérifier l'employeur et le contrat ; 4) confirmer l'autorisation et le visa requis ; 5) calculer les frais réels et prévoir un budget ; 6) conserver des copies de ses documents et les coordonnées utiles.\n\nNe démissionnez pas, ne vendez pas vos biens et ne payez pas de frais importants sur la base d'une simple promesse."
         )
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(this, R.style.KamouDialogTheme)
             .setTitle("Centre d'information KAMOU VISION")
             .setItems(topics) { _, index ->
-                AlertDialog.Builder(this)
+                AlertDialog.Builder(this, R.style.KamouDialogTheme)
                     .setTitle(topics[index])
                     .setMessage(explanations[index] + "\n\nÀ retenir : les règles changent et dépendent de chaque pays. Cette information est pédagogique et ne remplace pas une décision officielle ni un conseil juridique adapté.")
                     .setPositiveButton("Compris", null)
@@ -1025,7 +1084,7 @@ class MainActivity : Activity() {
         list.adapter = adapter
         panel.addView(filter)
         panel.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(440)))
-        val picker = AlertDialog.Builder(this)
+        val picker = AlertDialog.Builder(this, R.style.KamouDialogTheme)
             .setTitle("Guides officiels par pays")
             .setMessage("Recherchez une destination puis ouvrez sa fiche.")
             .setView(panel)
@@ -1035,7 +1094,7 @@ class MainActivity : Activity() {
             val nationality = prefs.getString("profile_nationality", "").orEmpty().ifBlank { "Non renseignée" }
             val residence = prefs.getString("profile_country", "").orEmpty().ifBlank { "Non renseigné" }
             val message = "${guide.steps}\n\nVOTRE SITUATION\nNationalité : $nationality\nPays de résidence : $residence\n\nDOCUMENTS À PRÉPARER\n${guide.documents}\n\nÀ VÉRIFIER AVANT DE COMMENCER\n• La catégorie de visa correspond-elle à votre objectif ?\n• Votre nationalité et votre résidence permettent-elles de déposer dans ce consulat ?\n• L'employeur et le contrat sont-ils vérifiables ?\n• Les frais, délais, quotas et documents sont-ils confirmés par une source officielle ?\n\nIMPORTANT\nCette fiche est un repère général, pas une confirmation d'éligibilité. Les règles peuvent changer. Ne payez jamais un intermédiaire pour garantir un emploi ou un visa.\n\nSource officielle : ouvrez le portail indiqué."
-            AlertDialog.Builder(this)
+            AlertDialog.Builder(this, R.style.KamouDialogTheme)
                 .setTitle("Guide — ${guide.country}")
                 .setMessage(message)
                 .setPositiveButton("Ouvrir le site officiel") { _, _ ->
@@ -1103,7 +1162,7 @@ class MainActivity : Activity() {
         })
         listOf(payment, guarantee, urgency, unverifiable).forEach { panel.addView(it) }
         val scroll = ScrollView(this).apply { addView(panel) }
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(this, R.style.KamouDialogTheme)
             .setTitle("Pré-vérifier une offre")
             .setMessage("Cet outil repère des signaux d'alerte. Il ne consulte pas les registres en direct et ne certifie ni l'entreprise, ni l'offre, ni le visa.")
             .setView(scroll)
@@ -1160,7 +1219,7 @@ class MainActivity : Activity() {
                     appendLine()
                     appendLine("Ce rapport est une aide à la vigilance, pas une enquête ni une certification.")
                 }
-                AlertDialog.Builder(this)
+                AlertDialog.Builder(this, R.style.KamouDialogTheme)
                     .setTitle("Résultat de la pré-vérification")
                     .setMessage(report)
                     .setPositiveButton("Fermer", null)
@@ -1176,12 +1235,12 @@ class MainActivity : Activity() {
 
     private fun showPrivacyControls() {
         val message = "PROTECTION DES DONNÉES\\n\\nVotre profil, vos favoris, le suivi des candidatures et vos préférences sont conservés localement dans les données privées de l'application sur ce téléphone. Ils ne sont pas envoyés avec les demandes de consultation du catalogue public.\\n\\nLa synchronisation automatique consulte le catalogue public en HTTPS. Les notifications sont créées sur le téléphone. La recherche vocale peut utiliser le service de reconnaissance vocale configuré sur Android, soumis à ses propres règles.\\n\\nEFFACER LES DONNÉES LOCALES\\nCette action supprime le profil, les favoris, les statuts de candidature, les préférences et l'adresse de serveur personnalisée enregistrés par KAMOU VISION. La synchronisation en arrière-plan sera annulée puis réinitialisée au redémarrage de l'application. Elle ne supprime pas les données déjà transmises à des sites tiers, ni l'historique du navigateur."
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(this, R.style.KamouDialogTheme)
             .setTitle("Confidentialité et données")
             .setMessage(message)
             .setNegativeButton("Fermer", null)
             .setPositiveButton("Effacer mes données") { _, _ ->
-                AlertDialog.Builder(this)
+                AlertDialog.Builder(this, R.style.KamouDialogTheme)
                     .setTitle("Confirmer l'effacement")
                     .setMessage("Confirmez-vous la suppression du profil, des favoris, du suivi et des préférences enregistrés sur ce téléphone ? Cette action est irréversible.")
                     .setNegativeButton("Annuler", null)
@@ -1203,7 +1262,7 @@ class MainActivity : Activity() {
     }
 
     private fun showHelp() {
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(this, R.style.KamouDialogTheme)
             .setTitle("Aide KAMOU VISION")
             .setMessage("1. Choisissez « Trouver un emploi ».\n2. Sélectionnez votre métier et le pays.\n3. Ouvrez une annonce pour lire la source.\n4. Enregistrez-la dans vos favoris ou ajoutez-la au suivi.\n5. Vérifiez toujours les conditions de recrutement et de visa.")
             .setPositiveButton("Fermer", null)
@@ -1221,7 +1280,7 @@ class MainActivity : Activity() {
     }
 
     private fun showBackupOptions() {
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(this, R.style.KamouDialogTheme)
             .setTitle("Sauvegarde locale")
             .setMessage("Exportez vos favoris, candidatures suivies et profil dans un fichier JSON. La restauration remplace ces données locales. Les paramètres du serveur et les offres en cache ne sont pas inclus.")
             .setPositiveButton("Exporter") { _, _ ->
@@ -1298,7 +1357,7 @@ class MainActivity : Activity() {
             hint = "Adresse HTTPS de l'API"; setSingleLine(true)
             setText(prefs.getString("api_base", DEFAULT_API_BASE))
         }
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(this, R.style.KamouDialogTheme)
             .setTitle("Serveur KAMOU VISION")
             .setMessage("Adresse technique réservée à la configuration.")
             .setView(field)
@@ -1319,7 +1378,7 @@ class MainActivity : Activity() {
         opportunities = feed.items
         val generatedAt = feed.generatedAt
             .replace("T", " ").take(19).ifBlank { "date inconnue" }
-        status.text = "Données enregistrées sur l'appareil · ${opportunities.size} publication(s) · $generatedAt UTC · actualisation en cours"
+        status.text = "Vos informations enregistrées sont affichées. Mise à jour en cours."
         renderOpportunities()
     }
 
@@ -1335,10 +1394,9 @@ class MainActivity : Activity() {
                     val generatedAt = feed.generatedAt
                         .replace("T", " ").take(19).ifBlank { "date inconnue" }
                     status.text = when {
-                        fetchResult.fallbackUsed -> "Serveur enregistré inaccessible · flux public chargé · ${feed.items.size} publication(s) · $generatedAt UTC"
-                        feed.items.isEmpty() -> "Serveur connecté · aucune publication · API du $generatedAt UTC"
-                        feed.apiStatus == "DONNEES_A_VERIFIER" -> "Serveur connecté · ${feed.items.size} publication(s) à vérifier · $generatedAt UTC"
-                        else -> "Serveur connecté · ${feed.items.size} publication(s) · $generatedAt UTC"
+                        fetchResult.fallbackUsed -> "Les informations publiques sont affichées."
+                        feed.items.isEmpty() -> "Aucune nouvelle information pour le moment."
+                        else -> "${feed.items.size} informations disponibles. Vérifiez chaque annonce avant de postuler."
                     }
                     renderOpportunities()
                 }
@@ -1348,9 +1406,9 @@ class MainActivity : Activity() {
                     .take(140)
                 runOnUiThread {
                     status.text = if (opportunities.isEmpty()) {
-                        "Connexion impossible : $reason"
+                        "Impossible de charger les informations. Vérifiez votre connexion Internet."
                     } else {
-                        "Actualisation impossible : $reason · anciennes données conservées"
+                        "La mise à jour a échoué. Les informations déjà affichées sont conservées."
                     }
                     renderOpportunities()
                 }
@@ -1541,7 +1599,7 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(12), 0, 0, 0)
             }
-            titleBlock.addView(text(row.title, 17f, NAVY, true))
+            titleBlock.addView(text(row.title, 17f, INK, true))
             titleBlock.addView(text("${flagFor(row.country)}  ${row.employer}", 14f, MUTED, true))
             heading.addView(titleBlock, LinearLayout.LayoutParams(0, -2, 1f))
             item.addView(heading)
@@ -1631,9 +1689,7 @@ class MainActivity : Activity() {
                     12f, MUTED
                 ).apply { setPadding(0, dp(3), 0, 0) })
             }
-            if (row.summary.isNotBlank()) item.addView(text(row.summary, 14f, INK).apply {
-                setPadding(0, dp(9), 0, dp(8))
-            })
+            if (row.summary.isNotBlank()) item.addView(expandableSummary(row.summary))
             if (Api.isSafeHttpsUrl(row.url)) item.addView(actionButton("Lire l'annonce officielle", {
                 try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(row.url))) }
                 catch (_: Exception) { Toast.makeText(this, "Impossible d'ouvrir ce lien", Toast.LENGTH_SHORT).show() }
@@ -1647,6 +1703,23 @@ class MainActivity : Activity() {
             }), LinearLayout.LayoutParams(0, dp(54), 1f).apply { leftMargin = dp(8) })
             item.addView(controls)
             results.addView(item)
+        }
+    }
+
+    private fun expandableSummary(summary: String): TextView = text(summary, 14f, INK).apply {
+        val fullText = summary.trim()
+        maxLines = 3
+        ellipsize = android.text.TextUtils.TruncateAt.END
+        setPadding(0, dp(9), 0, dp(8))
+        if (fullText.length > 150) {
+            isClickable = true; isFocusable = true
+            text = "$fullText…  Lire la suite"
+            setOnClickListener {
+                val expanded = maxLines == Int.MAX_VALUE
+                maxLines = if (expanded) 3 else Int.MAX_VALUE
+                ellipsize = if (expanded) android.text.TextUtils.TruncateAt.END else null
+                text = if (expanded) "$fullText…  Lire la suite" else "$fullText\\nLire moins"
+            }
         }
     }
 
@@ -1676,7 +1749,7 @@ class MainActivity : Activity() {
         val choices = arrayOf("À étudier", "Candidature envoyée", "Entretien", "Offre reçue", "Refusée", "Abandonnée")
         val current = applicationStatuses[id]
         val selected = choices.indexOf(current).coerceAtLeast(0)
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(this, R.style.KamouDialogTheme)
             .setTitle("Où en êtes-vous ?")
             .setSingleChoiceItems(choices, selected) { dialog, which ->
                 applicationStatuses[id] = choices[which]
@@ -1738,7 +1811,7 @@ class MainActivity : Activity() {
             prefs.getBoolean("notification_permission_asked", false)
         ) return
 
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(this, R.style.KamouDialogTheme)
             .setTitle("Recevoir les alertes KAMOU VISION")
             .setMessage("Autorisez les notifications pour être informé des nouvelles publications et des mises à jour importantes. Vous pourrez modifier ce choix dans les paramètres du téléphone.")
             .setPositiveButton("Autoriser") { _, _ ->
