@@ -231,6 +231,22 @@ class MainActivity : Activity() {
             dashboardValues.add(value)
             tile.addView(value)
             tile.addView(text(label, 9.5f, MUTED, true).apply { gravity = Gravity.CENTER })
+            tile.isClickable = true
+            tile.isFocusable = true
+            tile.contentDescription = "$label. Ouvrir cette rubrique."
+            tile.setOnClickListener {
+                when (index) {
+                    0 -> {
+                        showFavoritesOnly = false; showTrackedOnly = false
+                        selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
+                        searchField.setText("")
+                    }
+                    1 -> { showFavoritesOnly = true; showTrackedOnly = false; renderOpportunities() }
+                    2 -> { showTrackedOnly = true; showFavoritesOnly = false; renderOpportunities() }
+                    3 -> showVerificationHelp()
+                }
+                if (index != 3) content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
+            }
             dashboardRow.addView(tile, LinearLayout.LayoutParams(0, dp(76), 1f).apply {
                 if (index > 0) leftMargin = dp(6)
             })
@@ -478,9 +494,12 @@ class MainActivity : Activity() {
             cornerRadius = dp(14).toFloat()
             setStroke(dp(1), GOLD)
         }
-        addView(text("◆", 12f, GOLD, true).apply {
-            setPadding(0, 0, dp(9), 0)
-        })
+        addView(ImageView(this@MainActivity).apply {
+            setImageResource(R.drawable.ic_nav_sparkle)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = null
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(dp(16), dp(16)).apply { rightMargin = dp(9) })
         val ticker = TextView(this@MainActivity).apply {
             text = "KAMOU VISION  •  EMPLOI INTERNATIONAL  •  OFFRES BTP  •  AGRICULTURE  •  FORMATION  •  VISAS ET DÉMARCHES LÉGALES  •  ACTUALITÉS OFFICIELLES  •  "
             textSize = 11f
