@@ -7,6 +7,8 @@
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:windowBackground">#F8F6E7</item>
+        <item name="android:alertDialogTheme">@style/KamouDialogLightTheme</item>
+        <item name="android:popupMenuStyle">@style/KamouPopupTheme</item>
     </style>
     <style name="AppThemeDark" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
@@ -16,5 +18,23 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:windowBackground">#071A14</item>
+        <item name="android:alertDialogTheme">@style/KamouDialogTheme</item>
+        <item name="android:popupMenuStyle">@style/KamouPopupTheme</item>
+    </style>
+    <style name="KamouDialogTheme" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#45C987</item>
+        <item name="android:windowBackground">#102C22</item>
+        <item name="android:textColorPrimary">#F8F6E7</item>
+        <item name="android:textColorSecondary">#C3D3CB</item>
+    </style>
+    <style name="KamouDialogLightTheme" parent="android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">#1B8F5A</item>
+        <item name="android:windowBackground">#F8F6E7</item>
+        <item name="android:textColorPrimary">#18352A</item>
+        <item name="android:textColorSecondary">#66716D</item>
+    </style>
+    <style name="KamouPopupTheme" parent="android:style/Widget.Material.PopupMenu">
+        <item name="android:popupBackground">#102C22</item>
+        <item name="android:textColor">#F8F6E7</item>
     </style>
 </resources>
