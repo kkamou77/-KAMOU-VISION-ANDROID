@@ -29,13 +29,13 @@ class MainActivity : Activity() {
     }
 
     private val darkMode: Boolean get() = true
-    private val NAVY: Int get() = 0xFF071426.toInt()
+    private val NAVY: Int get() = 0xFF123F78.toInt()
     private val INK: Int get() = 0xFFFFFFFF.toInt()
     private val MUTED: Int get() = 0xFFB8C5D8.toInt()
-    private val BG: Int get() = 0xFF050D1F.toInt()
-    private val GOLD: Int get() = 0xFFF4F7FF.toInt()
-    private val SURFACE: Int get() = 0xFF0D1B32.toInt()
-    private val BORDER: Int get() = 0xFF29436A.toInt()
+    private val BG: Int get() = 0xFF071B3D.toInt()
+    private val GOLD: Int get() = 0xFF8FC5FF.toInt()
+    private val SURFACE: Int get() = 0xFF102D55.toInt()
+    private val BORDER: Int get() = 0xFF37669B.toInt()
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private lateinit var status: TextView
@@ -111,7 +111,7 @@ class MainActivity : Activity() {
             minimumHeight = dp(46)
             setPadding(dp(10), dp(7), dp(10), dp(7))
             setTextColor(if (primary) NAVY else INK)
-            backgroundTintList = android.content.res.ColorStateList.valueOf(if (primary) 0xFFF4F7FF.toInt() else 0xFF10243D.toInt())
+            backgroundTintList = android.content.res.ColorStateList.valueOf(if (primary) 0xFF8FC5FF.toInt() else 0xFF10243D.toInt())
             contentDescription = label
             setOnClickListener { action() }
         }
@@ -162,12 +162,12 @@ class MainActivity : Activity() {
             setPadding(dp(16), dp(14), dp(16), dp(14))
             background = android.graphics.drawable.GradientDrawable().apply {
                 orientation = android.graphics.drawable.GradientDrawable.Orientation.TL_BR
-                colors = intArrayOf(0xFF10243D.toInt(), 0xFF050D1F.toInt())
+                colors = intArrayOf(0xFF17477F.toInt(), 0xFF0A2348.toInt())
                 cornerRadius = dp(20).toFloat()
-                setStroke(dp(1), 0xFFF4F7FF.toInt())
+                setStroke(dp(1), 0xFF8FC5FF.toInt())
             }
         }
-        welcome.addView(text("VOTRE MOBILITÉ. VOTRE AVENIR.", 11f, 0xFFF4F7FF.toInt(), true))
+        welcome.addView(text("VOTRE MOBILITÉ. VOTRE AVENIR.", 11f, 0xFF8FC5FF.toInt(), true))
         welcome.addView(text("KAMOU VISION", 25f, 0xFFFFFFFF.toInt(), true).apply {
             setPadding(0, dp(4), 0, dp(3))
         })
@@ -187,7 +187,7 @@ class MainActivity : Activity() {
         content.addView(buildHomeBannerCarousel())
 
         // Recherche placée tôt dans le parcours, avec recherche vocale conservée.
-        content.addView(text("QUE RECHERCHEZ-VOUS ?", 12f, 0xFFF4F7FF.toInt(), true).apply {
+        content.addView(text("QUE RECHERCHEZ-VOUS ?", 12f, 0xFF8FC5FF.toInt(), true).apply {
             setPadding(dp(2), dp(5), 0, dp(8))
         })
         val searchRow = horizontalRow()
@@ -201,7 +201,7 @@ class MainActivity : Activity() {
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(SURFACE)
                 cornerRadius = dp(14).toFloat()
-                setStroke(dp(1), 0xFFF4F7FF.toInt())
+                setStroke(dp(1), 0xFF8FC5FF.toInt())
             }
             contentDescription = "Rechercher un métier, un pays ou une entreprise"
             addTextChangedListener(object : android.text.TextWatcher {
@@ -241,7 +241,7 @@ class MainActivity : Activity() {
                     setStroke(dp(1), BORDER)
                 }
             }
-            val value = text("0", 21f, 0xFFF4F7FF.toInt(), true)
+            val value = text("0", 21f, 0xFF8FC5FF.toInt(), true)
             dashboardValues.add(value)
             tile.addView(value)
             tile.addView(text(label, 10f, MUTED, true).apply { gravity = Gravity.CENTER })
@@ -252,26 +252,26 @@ class MainActivity : Activity() {
         content.addView(dashboardRow, params().apply { bottomMargin = dp(14) })
 
         val profileCard = card()
-        profileCard.addView(text("MON PROJET PROFESSIONNEL", 12f, 0xFFF4F7FF.toInt(), true))
+        profileCard.addView(text("MON PROJET PROFESSIONNEL", 12f, 0xFF8FC5FF.toInt(), true))
         profileCard.addView(text("Profil complété à ${profileCompletionPercent()} %", 17f, INK, true).apply {
             setPadding(0, dp(6), 0, dp(5))
         })
         profileCard.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             progress = profileCompletionPercent()
-            progressTintList = android.content.res.ColorStateList.valueOf(0xFFF4F7FF.toInt())
+            progressTintList = android.content.res.ColorStateList.valueOf(0xFF8FC5FF.toInt())
             progressBackgroundTintList = android.content.res.ColorStateList.valueOf(BORDER)
         }, params().apply { bottomMargin = dp(10) })
         profileCard.addView(actionButton("Modifier mon profil", ::showProfileEditor, true))
         content.addView(profileCard)
 
         // Etat de synchronisation visible, sans prendre la place d'une grande carte.
-        status = text("Connexion au serveur…", 12f, 0xFFF4F7FF.toInt(), true).apply {
+        status = text("Connexion au serveur…", 12f, 0xFF8FC5FF.toInt(), true).apply {
             setPadding(dp(12), dp(10), dp(12), dp(10))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF050D1F.toInt())
+                setColor(BG)
                 cornerRadius = dp(11).toFloat()
-                setStroke(dp(1), 0xFF29436A.toInt())
+                setStroke(dp(1), 0xFF37669B.toInt())
             }
         }
         content.addView(status, params().apply { bottomMargin = dp(15) })
@@ -287,7 +287,7 @@ class MainActivity : Activity() {
         })
 
         val alerts = card()
-        alerts.addView(text("CENTRE D’ALERTES", 12f, 0xFFF4F7FF.toInt(), true))
+        alerts.addView(text("CENTRE D’ALERTES", 12f, 0xFF8FC5FF.toInt(), true))
         alerts.addView(text("Retrouvez les rappels de candidatures et les notifications importantes.", 13f, INK).apply {
             setPadding(0, dp(6), 0, dp(10))
         })
@@ -325,9 +325,9 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(15), dp(16), dp(15))
             background = android.graphics.drawable.GradientDrawable().apply {
                 orientation = android.graphics.drawable.GradientDrawable.Orientation.TL_BR
-                colors = intArrayOf(0xFF10243D.toInt(), 0xFF050D1F.toInt())
+                colors = intArrayOf(0xFF17477F.toInt(), 0xFF0A2348.toInt())
                 cornerRadius = dp(20).toFloat()
-                setStroke(dp(1), 0xFFF4F7FF.toInt())
+                setStroke(dp(1), 0xFF8FC5FF.toInt())
             }
             isClickable = true
             isFocusable = true
@@ -337,7 +337,7 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            copy.addView(text(label, 11f, 0xFFF4F7FF.toInt(), true))
+            copy.addView(text(label, 11f, 0xFF8FC5FF.toInt(), true))
             copy.addView(text(headline, 17f, 0xFFFFFFFF.toInt(), true).apply {
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
@@ -347,7 +347,7 @@ class MainActivity : Activity() {
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
             })
-            copy.addView(text("TOUCHER POUR CONSULTER  →", 10f, 0xFFF4F7FF.toInt(), true).apply {
+            copy.addView(text("TOUCHER POUR CONSULTER  →", 10f, 0xFF8FC5FF.toInt(), true).apply {
                 setPadding(0, dp(8), 0, 0)
             })
             addView(copy, LinearLayout.LayoutParams(0, -1, 1f))
@@ -479,7 +479,7 @@ class MainActivity : Activity() {
         isFocusable = true
         contentDescription = title
         setOnClickListener { action() }
-        addView(text(symbol, 16f, GOLD, true).apply {
+        addView(text(symbol, 16f, INK, true).apply {
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(3))
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -559,7 +559,7 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(11), dp(7), dp(11), dp(7))
         background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(0xFF0D1B32.toInt())
+            setColor(0xFF102D55.toInt())
             cornerRadius = dp(14).toFloat()
             setStroke(dp(1), GOLD)
         }
@@ -1615,7 +1615,7 @@ class MainActivity : Activity() {
             val freshnessLabel = publicationFreshnessLabel(row.publishedAt)
             val freshnessColor = if (freshnessLabel.startsWith("Information ancienne") ||
                 freshnessLabel.startsWith("Date inconnue")) {
-                0xFFF4F7FF.toInt()
+                0xFF8FC5FF.toInt()
             } else GOLD
             item.addView(text(freshnessLabel, 12f, freshnessColor, true).apply {
                 setPadding(0, 0, 0, dp(5))
@@ -1629,7 +1629,7 @@ class MainActivity : Activity() {
                     "Échéance annoncée : ${row.deadline}"
                 }
                 val deadlineColor = if (deadlinePassed) {
-                    0xFFF4F7FF.toInt()
+                    0xFF8FC5FF.toInt()
                 } else MUTED
                 item.addView(text(deadlineLabel, 12f, deadlineColor, deadlinePassed).apply {
                     setPadding(0, 0, 0, dp(5))
@@ -1662,7 +1662,7 @@ class MainActivity : Activity() {
             val statusColor = if ((isGovernmentProgram && row.status == "OUVERT_AUX_EMPLOYEURS") ||
                 (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true))) {
                 GOLD
-            } else 0xFFF4F7FF.toInt()
+            } else 0xFF8FC5FF.toInt()
             item.addView(text(statusText, 13f, statusColor, true))
             if (row.lastVerifiedAt.isNotBlank()) {
                 item.addView(text(
@@ -1672,7 +1672,7 @@ class MainActivity : Activity() {
             } else {
                 item.addView(text(
                     "Contrôle humain de cette publication : non effectué",
-                    12f, 0xFFF4F7FF.toInt(), true
+                    12f, 0xFF8FC5FF.toInt(), true
                 ).apply { setPadding(0, dp(5), 0, 0) })
             }
             if (row.lastVerifiedAt.isBlank() && row.collectedAt.isNotBlank()) {
