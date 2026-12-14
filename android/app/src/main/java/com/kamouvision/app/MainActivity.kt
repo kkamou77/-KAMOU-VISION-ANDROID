@@ -55,7 +55,7 @@ class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("kamou", Context.MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        setTheme(if (prefs.getBoolean("dark_mode", true)) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
+        setTheme(if (prefs.getBoolean("dark_mode", true)) R.style.AppThemeDark else R.style.AppTheme)
         super.onCreate(savedInstanceState)
         window.statusBarColor = BG
         window.navigationBarColor = NAVY
