@@ -6,8 +6,8 @@ WINDOW_XML="${RUNNER_TEMP:-/tmp}/kamou-window.xml"
 JOBS_FILE="${RUNNER_TEMP:-/tmp}/kamou-jobscheduler.txt"
 
 dump_ui() {
-  adb shell uiautomator dump /sdcard/kamou-window.xml >/dev/null 2>&1
-  adb pull /sdcard/kamou-window.xml "$WINDOW_XML" >/dev/null 2>&1
+  timeout 30s adb shell uiautomator dump /sdcard/kamou-window.xml >/dev/null 2>&1
+  timeout 20s adb pull /sdcard/kamou-window.xml "$WINDOW_XML" >/dev/null 2>&1
 }
 
 # Le premier lancement présente désormais un questionnaire facultatif.
@@ -29,10 +29,19 @@ for node in root.iter():
             break
 PY
 )
-  if [ -n "$COORDS" ]; then
-    # shellcheck disable=SC2086
-    adb shell input tap $COORDS
-    sleep 2
+  if [ -z "$COORDS" ]; then
+    echo "Le questionnaire de premier lancement est affiché mais son bouton Plus tard est introuvable."
+    cat "$WINDOW_XML"
+    exit 1
+  fi
+  # shellcheck disable=SC2086
+  timeout 20s adb shell input tap $COORDS
+  sleep 2
+  dump_ui
+  if grep -q "Commençons par votre projet" "$WINDOW_XML"; then
+    echo "Le questionnaire initial est toujours affiché après le clic sur Plus tard."
+    cat "$WINDOW_XML"
+    exit 1
   fi
 }
 
@@ -44,7 +53,7 @@ sleep 5
 dismiss_quick_setup_if_present
 
 # Capturer l'accueil réel de l'émulateur pour une vérification visuelle.
-adb shell screencap -p /sdcard/kamou-home.png
+timeout 20s adb shell screencap -p /sdcard/kamou-home.png
 adb pull /sdcard/kamou-home.png "${RUNNER_TEMP:-/tmp}/kamou-home.png" >/dev/null
 
 # Vérifier l'écran d'accueil après fermeture éventuelle du questionnaire.
@@ -74,7 +83,7 @@ if [ "$SYNC_FOUND" != "true" ]; then
 fi
 
 # Capturer aussi le fil d'informations après défilement.
-adb shell screencap -p /sdcard/kamou-feed.png
+timeout 20s adb shell screencap -p /sdcard/kamou-feed.png
 adb pull /sdcard/kamou-feed.png "${RUNNER_TEMP:-/tmp}/kamou-feed.png" >/dev/null
 
 adb shell input keyevent KEYCODE_HOME
