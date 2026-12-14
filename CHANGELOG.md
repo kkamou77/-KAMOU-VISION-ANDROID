@@ -1,3 +1,10 @@
+## 0.59.0 — Refonte de l’accueil
+- Remplacement de la composition précédente par une page d’accueil hiérarchisée : hero de marque, carrousel éditorial, recherche dédiée, univers de navigation, indicateurs personnels et fil international.
+- Amélioration des espacements, des surfaces, des rayons de cartes et de la lisibilité de la navigation.
+- Conservation des fonctions existantes : recherche vocale, raccourcis, profil professionnel, favoris, suivi des candidatures, notifications et actualisation.
+- Palette Vert Forêt & Ivoire et prise en charge des modes clair et sombre conservées.
+- Validation visuelle sur appareil réel encore requise; ne pas considérer cette version comme finale avant contrôle de l'utilisateur.
+
 # KAMOU VISION 0.58.1 — finition identité Club 4
 
 - Harmonisation des boîtes de dialogue Android avec les thèmes clair et sombre vert forêt/ivoire.
