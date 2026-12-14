@@ -525,7 +525,7 @@ class MainActivity : Activity() {
         })
         val ticker = TextView(this@MainActivity).apply {
             text = "KAMOU VISION  •  EMPLOI INTERNATIONAL  •  OFFRES BTP  •  AGRICULTURE  •  FORMATION  •  VISAS ET DÉMARCHES LÉGALES  •  ACTUALITÉS OFFICIELLES  •  "
-            textSize = 10.5f
+            textSize = 11f
             setTextColor(INK)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             isSingleLine = true
