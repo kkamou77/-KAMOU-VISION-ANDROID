@@ -257,8 +257,18 @@ class MainActivity : Activity() {
                         selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
                         searchField.setText("")
                     }
-                    1 -> { showFavoritesOnly = true; showTrackedOnly = false; renderOpportunities() }
-                    2 -> { showTrackedOnly = true; showFavoritesOnly = false; renderOpportunities() }
+                    1 -> {
+                        showFavoritesOnly = true; showTrackedOnly = false
+                        selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
+                        searchField.setText("")
+                        renderOpportunities()
+                    }
+                    2 -> {
+                        showTrackedOnly = true; showFavoritesOnly = false
+                        selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
+                        searchField.setText("")
+                        renderOpportunities()
+                    }
                     3 -> showVerificationHelp()
                 }
                 if (index != 3) content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
@@ -573,18 +583,26 @@ class MainActivity : Activity() {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
         setPadding(dp(5), dp(3), dp(5), dp(3)); setBackgroundColor(NAVY)
         addView(navButton(R.drawable.ic_nav_home, "Accueil") {
-            showFavoritesOnly = false; showTrackedOnly = false; searchField.setText("")
+            showFavoritesOnly = false; showTrackedOnly = false
+            selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
+            searchField.setText("")
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) }
         }, LinearLayout.LayoutParams(0, dp(52), 1f))
         addView(navButton(R.drawable.ic_nav_search, "Rechercher") {
             searchField.requestFocus(); content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
         }, LinearLayout.LayoutParams(0, dp(58), 1f))
         addView(navButton(R.drawable.ic_nav_favorites, "Favoris") {
-            showFavoritesOnly = true; showTrackedOnly = false; renderOpportunities()
+            showFavoritesOnly = true; showTrackedOnly = false
+            selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
+            searchField.setText("")
+            renderOpportunities()
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
         }, LinearLayout.LayoutParams(0, dp(58), 1f))
         addView(navButton(R.drawable.ic_nav_tracking, "Suivi") {
-            showTrackedOnly = true; showFavoritesOnly = false; renderOpportunities()
+            showTrackedOnly = true; showFavoritesOnly = false
+            selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
+            searchField.setText("")
+            renderOpportunities()
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
         }, LinearLayout.LayoutParams(0, dp(58), 1f))
         addView(navButton(R.drawable.ic_nav_profile, "Profil") { showProfileEditor() }, LinearLayout.LayoutParams(0, dp(58), 1f))
