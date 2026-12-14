@@ -136,7 +136,7 @@ class MainActivity : Activity() {
             setPadding(dp(20), dp(22), dp(20), dp(20))
             background = android.graphics.drawable.GradientDrawable().apply {
                 orientation = android.graphics.drawable.GradientDrawable.Orientation.TL_BR
-                colors = intArrayOf(0xFF17150F.toInt(), 0xFF07090D.toInt())
+                colors = intArrayOf(0xFF101722.toInt(), 0xFF07090D.toInt())
                 cornerRadius = dp(24).toFloat()
                 setStroke(dp(1), 0xFFD4AF37.toInt())
             }
@@ -524,11 +524,11 @@ class MainActivity : Activity() {
 
     private fun buildBottomNavigation(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-        setPadding(dp(5), dp(5), dp(5), dp(5)); setBackgroundColor(NAVY)
+        setPadding(dp(5), dp(3), dp(5), dp(3)); setBackgroundColor(NAVY)
         addView(navButton(R.drawable.ic_nav_home, "Accueil") {
             showFavoritesOnly = false; showTrackedOnly = false; searchField.setText("")
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) }
-        }, LinearLayout.LayoutParams(0, dp(58), 1f))
+        }, LinearLayout.LayoutParams(0, dp(52), 1f))
         addView(navButton(R.drawable.ic_nav_search, "Rechercher") {
             searchField.requestFocus(); content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
         }, LinearLayout.LayoutParams(0, dp(58), 1f))
@@ -550,8 +550,8 @@ class MainActivity : Activity() {
             addView(ImageView(this@MainActivity).apply {
                 setImageResource(icon); scaleType = ImageView.ScaleType.FIT_CENTER
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, LinearLayout.LayoutParams(dp(23), dp(23)))
-            addView(text(label, 10f, GOLD, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(2), 0, 0) })
+            }, LinearLayout.LayoutParams(dp(22), dp(22)))
+            addView(text(label, 9.5f, GOLD, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(1), 0, 0) })
         }
 
     private fun profileCompletionPercent(): Int {
