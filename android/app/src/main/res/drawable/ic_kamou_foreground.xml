@@ -5,7 +5,7 @@
     android:viewportHeight="108">
     <path android:fillColor="#00000000" android:strokeColor="#D4AF37"
         android:strokeWidth="3.2"
-        android:pathData="M54,8 A46,46 0,1 0,54 100 A46,46 0,1 0,54 8 Z" />
+        android:pathData="M54,20 A34,34 0,1 0,54 88 A34,34 0,1 0,54 20 Z" />
     <path android:fillColor="#F4F1E8"
         android:pathData="M29,33 A7,7 0,1 0,43 33 A7,7 0,1 0,29 33 Z
             M65,33 A7,7 0,1 0,79 33 A7,7 0,1 0,65 33 Z" />
