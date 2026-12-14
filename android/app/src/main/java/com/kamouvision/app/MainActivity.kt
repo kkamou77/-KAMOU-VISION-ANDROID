@@ -112,6 +112,21 @@ class MainActivity : Activity() {
             setPadding(dp(10), dp(7), dp(10), dp(7))
             setTextColor(if (primary) NAVY else INK)
             backgroundTintList = android.content.res.ColorStateList.valueOf(if (primary) 0xFFD4AF37.toInt() else 0xFF171B22.toInt())
+            val actionIcon = when {
+                label.contains("explorer", true) || label.contains("rechercher", true) -> R.drawable.ic_nav_search
+                label.contains("actualiser", true) || label.contains("rafraîchir", true) -> R.drawable.ic_nav_sparkle
+                label.contains("profil", true) -> R.drawable.ic_nav_profile
+                label.contains("notification", true) || label.contains("alerte", true) -> R.drawable.ic_nav_bell
+                label.contains("favori", true) -> R.drawable.ic_nav_favorites
+                label.contains("suivi", true) || label.contains("candidature", true) -> R.drawable.ic_nav_tracking
+                else -> 0
+            }
+            if (actionIcon != 0) {
+                val iconDrawable = androidx.appcompat.content.res.AppCompatResources.getDrawable(this@MainActivity, actionIcon)?.mutate()
+                iconDrawable?.setTint(if (primary) NAVY else GOLD)
+                setCompoundDrawablesRelativeWithIntrinsicBounds(iconDrawable, null, null, null)
+                compoundDrawablePadding = dp(7)
+            }
             contentDescription = label
             setOnClickListener { action() }
         }
