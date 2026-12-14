@@ -105,6 +105,7 @@ jobs:
           ls -l /dev/kvm
 
       - name: Smoke test on Android emulator
+        timeout-minutes: 15
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           emulator-boot-timeout: 600
@@ -115,6 +116,14 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           disable-animations: true
           script: sh android/smoke-test.sh
+
+      - name: Upload emulator screenshots for visual review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kamou-vision-ui-check
+          path: ${{ runner.temp }}/kamou-*.png
+          if-no-files-found: warn
 
       - name: Check release signing secrets
         id: signing

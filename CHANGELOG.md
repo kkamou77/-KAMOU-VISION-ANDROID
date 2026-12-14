@@ -1,4 +1,25 @@
-# KAMOU VISION 0.57.0 — maquette A
+## 0.59.0 — Refonte de l’accueil
+- Remplacement de la composition précédente par une page d’accueil hiérarchisée : hero de marque, carrousel éditorial, recherche dédiée, univers de navigation, indicateurs personnels et fil international.
+- Amélioration des espacements, des surfaces, des rayons de cartes et de la lisibilité de la navigation.
+- Conservation des fonctions existantes : recherche vocale, raccourcis, profil professionnel, favoris, suivi des candidatures, notifications et actualisation.
+- Palette Vert Forêt & Ivoire et prise en charge des modes clair et sombre conservées.
+- Validation visuelle sur appareil réel encore requise; ne pas considérer cette version comme finale avant contrôle de l'utilisateur.
+
+# KAMOU VISION 0.58.1 — finition identité Club 4
+
+- Harmonisation des boîtes de dialogue Android avec les thèmes clair et sombre vert forêt/ivoire.
+- Remplacement des anciennes illustrations bleu-or par les couleurs Club 4.
+- Le carrousel d'accueil n'affiche plus les publications anciennes, sans date, illisibles ou datées dans le futur.
+- La date de publication est affichée dans les bannières lorsqu'elle est fournie.
+- Version Android 0.58.1 / versionCode 59.
+
+
+- Ajout d'un carrousel automatique de bannières qui met en avant les publications récentes réellement présentes dans le flux, puis les informations de mobilité légale et le suivi personnel.
+- Ajout d'un accès direct au centre de notifications dans l'en-tête, à côté du menu.
+- Ajout de trois illustrations vectorielles locales (emploi, mobilité légale, profil) dans les bannières; aucun téléchargement d'image externe n'est requis.
+- Conservation de la palette bleu nuit et or, de la grille des accès rapides, des cartes de statistiques et de la navigation inférieure permanente.
+- Les bannières ouvrent les écrans correspondants; les publications affichées restent soumises à vérification.
+- Version Android 0.58.0 / versionCode 58.
 
 - Added six primary shortcut cards immediately below the home hero: jobs, agriculture, training, visas, offer verification, and personal journey.
 - Kept existing profile, opportunity feed, tracking, favorites, and navigation flows.
