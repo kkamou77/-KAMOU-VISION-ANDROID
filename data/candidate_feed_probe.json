@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-14T16:09:10.395133+00:00",
+  "checked_at": "2026-12-14T16:09:54.241337+00:00",
   "note": "Diagnostic only: aucune source n'est activée automatiquement.",
   "results": [
     {
@@ -136,13 +136,14 @@
       "source_id": "eu_eures_events",
       "publisher": "EURES / Autorité européenne du travail - Événements",
       "feed_url": "https://ec.europa.eu/newsroom/eures/feed?item_type_id=1446&lang=en&orderby=item_date",
-      "http_status": 500,
-      "content_type": "text/html",
-      "fetched": false,
-      "error": "HTTP 500; redirection ou erreur non suivie",
-      "item_count": 0,
+      "http_status": 200,
+      "content_type": "application/xml",
+      "fetched": true,
+      "error": null,
+      "item_count": 60,
       "parseable_items": 0,
-      "status": "FETCH_FAILED"
+      "status": "VALID_XML_FEED_NO_USABLE_ITEMS",
+      "sample_items": []
     },
     {
       "source_id": "ca_ircc_news_rss",
