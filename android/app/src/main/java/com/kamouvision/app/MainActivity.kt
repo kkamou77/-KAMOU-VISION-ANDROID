@@ -33,7 +33,7 @@ class MainActivity : Activity() {
     private val INK: Int get() = 0xFFF5F3EC.toInt()
     private val MUTED: Int get() = 0xFFB7C2D3.toInt()
     private val BG: Int get() = 0xFF071426.toInt()
-    private val GREEN: Int get() = 0xFFD6AE55.toInt()
+    private val GOLD: Int get() = 0xFFD6AE55.toInt()
     private val SURFACE: Int get() = 0xFF10243D.toInt()
     private val BORDER: Int get() = 0xFF34445C.toInt()
     private lateinit var root: LinearLayout
@@ -385,7 +385,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             layoutParams = params().apply { bottomMargin = dp(12) }
         }
-        section.addView(text("DÉCOUVRIR KAMOU VISION", 13f, GREEN, true).apply {
+        section.addView(text("DÉCOUVRIR KAMOU VISION", 13f, GOLD, true).apply {
             setPadding(dp(2), 0, 0, dp(9))
         })
 
@@ -434,7 +434,7 @@ class MainActivity : Activity() {
         isFocusable = true
         contentDescription = "$title. $subtitle."
         setOnClickListener { action() }
-        addView(text(symbol, 22f, GREEN, true).apply {
+        addView(text(symbol, 22f, GOLD, true).apply {
             setPadding(0, 0, 0, dp(4))
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         })
@@ -1063,7 +1063,7 @@ class MainActivity : Activity() {
         listOf(employer, country, offerUrl, contact).forEach {
             panel.addView(it, params().apply { topMargin = dp(7) })
         }
-        panel.addView(text("SIGNES D'ALERTE À SIGNALER", 13f, GREEN, true).apply {
+        panel.addView(text("SIGNES D'ALERTE À SIGNALER", 13f, GOLD, true).apply {
             setPadding(0, dp(12), 0, dp(4))
         })
         listOf(payment, guarantee, urgency, unverifiable).forEach { panel.addView(it) }
@@ -1484,7 +1484,7 @@ class MainActivity : Activity() {
         if (hasMatchingProfile && rankedVisible.isNotEmpty()) {
             results.addView(text(
                 "CLASSEMENT PAR COMPATIBILITÉ",
-                12f, GREEN, true
+                12f, GOLD, true
             ).apply { setPadding(dp(2), dp(2), 0, dp(9)) })
             results.addView(text(
                 "Les offres avec le meilleur score apparaissent en premier. Ce classement évalue uniquement le métier et les compétences, pas l'éligibilité au visa.",
@@ -1510,7 +1510,7 @@ class MainActivity : Activity() {
             titleBlock.addView(text("${flagFor(row.country)}  ${row.employer}", 14f, MUTED, true))
             heading.addView(titleBlock, LinearLayout.LayoutParams(0, -2, 1f))
             item.addView(heading)
-            item.addView(text(row.category.uppercase(Locale.ROOT), 11f, GREEN, true).apply {
+            item.addView(text(row.category.uppercase(Locale.ROOT), 11f, GOLD, true).apply {
                 setPadding(0, dp(9), 0, dp(3))
             })
             item.addView(text("Source : ${row.sourceName}", 12f, MUTED).apply {
@@ -1528,7 +1528,7 @@ class MainActivity : Activity() {
             val freshnessColor = if (freshnessLabel.startsWith("Information ancienne") ||
                 freshnessLabel.startsWith("Date inconnue")) {
                 0xFFD6AE55.toInt()
-            } else GREEN
+            } else GOLD
             item.addView(text(freshnessLabel, 12f, freshnessColor, true).apply {
                 setPadding(0, 0, 0, dp(5))
             })
@@ -1551,13 +1551,13 @@ class MainActivity : Activity() {
                 setPadding(0, dp(10), 0, dp(4))
             })
             opportunityMatchScore(row)?.let { score ->
-                item.addView(text("Compatibilité indicative avec votre profil : $score %", 13f, GREEN, true).apply {
+                item.addView(text("Compatibilité indicative avec votre profil : $score %", 13f, GOLD, true).apply {
                     setPadding(0, dp(4), 0, dp(5))
                 })
                 item.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
                     max = 100
                     progress = score
-                    progressTintList = android.content.res.ColorStateList.valueOf(GREEN)
+                    progressTintList = android.content.res.ColorStateList.valueOf(GOLD)
                     progressBackgroundTintList = android.content.res.ColorStateList.valueOf(BORDER)
                 }, params().apply { bottomMargin = dp(8) })
             }
@@ -1573,7 +1573,7 @@ class MainActivity : Activity() {
             }
             val statusColor = if ((isGovernmentProgram && row.status == "OUVERT_AUX_EMPLOYEURS") ||
                 (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true))) {
-                GREEN
+                GOLD
             } else 0xFFD6AE55.toInt()
             item.addView(text(statusText, 13f, statusColor, true))
             if (row.lastVerifiedAt.isNotBlank()) {
