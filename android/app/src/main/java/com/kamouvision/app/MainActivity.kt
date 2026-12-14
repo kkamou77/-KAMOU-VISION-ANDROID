@@ -215,11 +215,23 @@ class MainActivity : Activity() {
                     setStroke(dp(1), BORDER)
                 }
             }
-            val value = text("0", 21f, 0xFFD4AF37.toInt(), true)
+            val statIcons = listOf(
+                R.drawable.ic_stat_offers,
+                R.drawable.ic_nav_favorites,
+                R.drawable.ic_nav_tracking,
+                R.drawable.ic_stat_review
+            )
+            tile.addView(ImageView(this).apply {
+                setImageResource(statIcons[index])
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                contentDescription = null
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LinearLayout.LayoutParams(dp(18), dp(18)).apply { bottomMargin = dp(1) })
+            val value = text("0", 19f, 0xFFD4AF37.toInt(), true)
             dashboardValues.add(value)
             tile.addView(value)
-            tile.addView(text(label, 10f, MUTED, true).apply { gravity = Gravity.CENTER })
-            dashboardRow.addView(tile, LinearLayout.LayoutParams(0, dp(72), 1f).apply {
+            tile.addView(text(label, 9.5f, MUTED, true).apply { gravity = Gravity.CENTER })
+            dashboardRow.addView(tile, LinearLayout.LayoutParams(0, dp(76), 1f).apply {
                 if (index > 0) leftMargin = dp(6)
             })
         }
