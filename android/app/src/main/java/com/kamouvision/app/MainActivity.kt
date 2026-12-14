@@ -16,6 +16,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.*
 import androidx.work.*
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import java.util.Locale
 import java.text.Normalizer
 import java.util.concurrent.TimeUnit
@@ -55,7 +56,7 @@ class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("kamou", Context.MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        setTheme(R.style.AppTheme)
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         window.statusBarColor = BG
         window.navigationBarColor = NAVY
