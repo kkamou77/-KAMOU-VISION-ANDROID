@@ -484,8 +484,8 @@ class MainActivity : Activity() {
         }
         addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         val notificationButton = Button(this@MainActivity).apply {
-            text = "♧"
-            textSize = 18f
+            text = "🔔"
+            textSize = 15f
             isAllCaps = false
             contentDescription = "Ouvrir le centre de notifications"
             setTextColor(GOLD)
