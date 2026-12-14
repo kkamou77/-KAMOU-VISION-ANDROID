@@ -716,6 +716,7 @@ class MainActivity : Activity() {
         val fields = listOf(
             "full_name" to "Nom et prénom",
             "profession" to "Métier recherché",
+            "target_country" to "Pays où vous souhaitez travailler",
             "experience" to "Années d'expérience",
             "skills" to "Compétences principales",
             "languages" to "Langues parlées",
