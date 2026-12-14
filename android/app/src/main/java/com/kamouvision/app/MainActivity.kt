@@ -605,22 +605,22 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(0, dp(52), 1f))
         addView(navButton(R.drawable.ic_nav_search, "Rechercher") {
             searchField.requestFocus(); content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
-        }, LinearLayout.LayoutParams(0, dp(58), 1f))
+        }, LinearLayout.LayoutParams(0, dp(52), 1f))
         addView(navButton(R.drawable.ic_nav_favorites, "Favoris") {
             showFavoritesOnly = true; showTrackedOnly = false
             selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
             searchField.setText("")
             renderOpportunities()
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
-        }, LinearLayout.LayoutParams(0, dp(58), 1f))
+        }, LinearLayout.LayoutParams(0, dp(52), 1f))
         addView(navButton(R.drawable.ic_nav_tracking, "Suivi") {
             showTrackedOnly = true; showFavoritesOnly = false
             selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
             searchField.setText("")
             renderOpportunities()
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
-        }, LinearLayout.LayoutParams(0, dp(58), 1f))
-        addView(navButton(R.drawable.ic_nav_profile, "Profil") { showProfileEditor() }, LinearLayout.LayoutParams(0, dp(58), 1f))
+        }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        addView(navButton(R.drawable.ic_nav_profile, "Profil") { showProfileEditor() }, LinearLayout.LayoutParams(0, dp(52), 1f))
     }
 
     private fun navButton(icon: Int, label: String, action: () -> Unit): LinearLayout =
