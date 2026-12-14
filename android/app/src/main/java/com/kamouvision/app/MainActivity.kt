@@ -136,7 +136,7 @@ class MainActivity : Activity() {
             setPadding(dp(16), dp(14), dp(16), dp(14))
             background = android.graphics.drawable.GradientDrawable().apply {
                 orientation = android.graphics.drawable.GradientDrawable.Orientation.TL_BR
-                colors = intArrayOf(0xFF17150F.toInt(), 0xFF07090D.toInt())
+                colors = intArrayOf(0xFF142238.toInt(), 0xFF07090D.toInt())
                 cornerRadius = dp(20).toFloat()
                 setStroke(dp(1), 0xFFD6C18A.toInt())
             }
@@ -240,12 +240,12 @@ class MainActivity : Activity() {
         content.addView(profileCard)
 
         // Etat de synchronisation visible, sans prendre la place d'une grande carte.
-        status = text("Connexion au serveur…", 12f, 0xFFF0D99A.toInt(), true).apply {
+        status = text("Connexion au serveur…", 12f, 0xFFD6C18A.toInt(), true).apply {
             setPadding(dp(12), dp(10), dp(12), dp(10))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(0xFF07090D.toInt())
                 cornerRadius = dp(11).toFloat()
-                setStroke(dp(1), 0xFF8C742D.toInt())
+                setStroke(dp(1), 0xFF8B7950.toInt())
             }
         }
         content.addView(status, params().apply { bottomMargin = dp(15) })
@@ -298,7 +298,7 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(15), dp(16), dp(15))
             background = android.graphics.drawable.GradientDrawable().apply {
                 orientation = android.graphics.drawable.GradientDrawable.Orientation.TL_BR
-                colors = intArrayOf(0xFF15130D.toInt(), 0xFF07090D.toInt())
+                colors = intArrayOf(0xFF142238.toInt(), 0xFF07090D.toInt())
                 cornerRadius = dp(20).toFloat()
                 setStroke(dp(1), 0xFFD6C18A.toInt())
             }
