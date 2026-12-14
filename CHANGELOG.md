@@ -1,4 +1,11 @@
-# KAMOU VISION 0.58.0 — accueil dynamique navy & or
+# KAMOU VISION 0.58.1 — finition identité Club 4
+
+- Harmonisation des boîtes de dialogue Android avec les thèmes clair et sombre vert forêt/ivoire.
+- Remplacement des anciennes illustrations bleu-or par les couleurs Club 4.
+- Le carrousel d'accueil n'affiche plus les publications anciennes, sans date, illisibles ou datées dans le futur.
+- La date de publication est affichée dans les bannières lorsqu'elle est fournie.
+- Version Android 0.58.1 / versionCode 59.
+
 
 - Ajout d'un carrousel automatique de bannières qui met en avant les publications récentes réellement présentes dans le flux, puis les informations de mobilité légale et le suivi personnel.
 - Ajout d'un accès direct au centre de notifications dans l'en-tête, à côté du menu.
