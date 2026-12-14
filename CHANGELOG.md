@@ -1,4 +1,12 @@
-# KAMOU VISION 0.58.0 — accueil dynamique navy & or
+# KAMOU VISION 0.59.0 — identité bleu nuit et or sur toute l’application
+
+- Application forcée sur une identité unique bleu nuit profond (#071426), surfaces bleu profond (#10243D), or (#D6AE55) et ivoire (#F5F3EC).
+- Suppression de l'ancien thème clair vert/ivoire et de son basculement, qui réintroduisait des couleurs turquoise/vertes sur les écrans.
+- Application du thème Android partagé aux dialogues, champs et contrôles natifs, en plus de l'accueil, des cartes, des boutons et de la navigation.
+- Harmonisation de la barre d’état et de la barre système inférieure.
+- Version Android 0.59.0 / versionCode 59.
+
+## 0.58.0 — accueil dynamique navy & or
 
 - Ajout d'un carrousel automatique de bannières qui met en avant les publications récentes réellement présentes dans le flux, puis les informations de mobilité légale et le suivi personnel.
 - Ajout d'un accès direct au centre de notifications dans l'en-tête, à côté du menu.
