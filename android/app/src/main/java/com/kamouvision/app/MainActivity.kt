@@ -550,7 +550,7 @@ class MainActivity : Activity() {
     }
 
     private fun showMainMenu(anchor: View) {
-        val menu = PopupMenu(android.view.ContextThemeWrapper(this, R.style.KamouPopupTheme), anchor)
+        val menu = PopupMenu(this, anchor)
         menu.menu.add(0, 0, 0, "Accueil")
         menu.menu.add(0, 1, 1, "Explorer les opportunités")
         menu.menu.add(0, 2, 2, "Mes favoris")
@@ -668,7 +668,7 @@ class MainActivity : Activity() {
             editors[key] = field
             panel.addView(field, params().apply { bottomMargin = dp(8) })
         }
-        AlertDialog.Builder(this, R.style.KamouDialogTheme)
+        AlertDialog.Builder(this)
             .setTitle("Commençons par votre projet")
             .setMessage("Répondez à ces 3 questions. Vous pourrez compléter le reste plus tard.")
             .setView(panel)
@@ -699,7 +699,7 @@ class MainActivity : Activity() {
         val body = if (notices.isEmpty()) {
             "Vous n'avez pas encore de notification. Enregistrez une candidature, complétez votre profil ou consultez les offres à vérifier."
         } else notices.distinct().joinToString("\n\n")
-        AlertDialog.Builder(this, R.style.KamouDialogTheme)
+        AlertDialog.Builder(this)
             .setTitle("Centre de notifications")
             .setMessage(body)
             .setPositiveButton("Fermer", null)
@@ -747,7 +747,7 @@ class MainActivity : Activity() {
             container.addView(editor, params().apply { bottomMargin = dp(5) })
         }
         val scroll = ScrollView(this).apply { addView(container) }
-        AlertDialog.Builder(this, R.style.KamouDialogTheme)
+        AlertDialog.Builder(this)
             .setTitle("Mon profil professionnel")
             .setMessage("Remplissez les champs utiles. Ne saisissez que des informations exactes.")
             .setView(scroll)
@@ -778,7 +778,7 @@ class MainActivity : Activity() {
         val lines = labels.mapNotNull { (key, label) ->
             prefs.getString("profile_$key", "")?.takeIf { it.isNotBlank() }?.let { "$label : $it" }
         }
-        AlertDialog.Builder(this, R.style.KamouDialogTheme)
+        AlertDialog.Builder(this)
             .setTitle("Mon profil enregistré")
             .setMessage(if (lines.isEmpty()) "Aucune information enregistrée. Ouvrez « Créer / modifier mon profil » pour commencer." else lines.joinToString("\n\n"))
             .setPositiveButton("Fermer", null)
@@ -787,7 +787,7 @@ class MainActivity : Activity() {
 
     private fun showGuidedSearch() {
         val jobs = arrayOf("Bâtiment / maçonnerie", "Agriculture / élevage", "Usine / production", "Hôtellerie / restauration", "Nettoyage", "Transport / logistique", "Pêche / travail manuel", "Services / manutention", "Formation / apprentissage", "Tous les métiers")
-        AlertDialog.Builder(this, R.style.KamouDialogTheme)
+        AlertDialog.Builder(this)
             .setTitle("1 sur 2 — Quel travail cherchez-vous ?")
             .setItems(jobs) { _, which ->
                 val job = jobs[which]
@@ -820,7 +820,7 @@ class MainActivity : Activity() {
                 list.adapter = adapter
                 panel.addView(filter)
                 panel.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(420)))
-                val dialog = AlertDialog.Builder(this, R.style.KamouDialogTheme)
+                val dialog = AlertDialog.Builder(this)
                     .setTitle("2 sur 2 — Choisissez un pays ou une région")
                     .setView(panel)
                     .setNegativeButton("Annuler", null)
@@ -880,7 +880,7 @@ class MainActivity : Activity() {
         val residence = prefs.getString("profile_country", "").orEmpty().ifBlank { "Non renseigné" }
         val profession = prefs.getString("profile_profession", "").orEmpty().ifBlank { "Non renseigné" }
         val experience = prefs.getString("profile_experience", "").orEmpty().ifBlank { "Non renseignée" }
-        AlertDialog.Builder(this, R.style.KamouDialogTheme)
+        AlertDialog.Builder(this)
             .setTitle("Préparons votre projet — 1/2")
             .setMessage("Votre profil actuel :\nNationalité : $nationality\nRésidence : $residence\nMétier : $profession\nExpérience : $experience ans\n\nIndiquez le pays qui vous intéresse. Vous pourrez modifier votre profil à tout moment.")
             .setView(destinationField)
@@ -900,7 +900,7 @@ class MainActivity : Activity() {
 
     private fun showDepartureObjective(destination: String) {
         val objectives = arrayOf("Trouver un emploi salarié", "Travail saisonnier", "Études", "Formation ou apprentissage", "Regroupement familial (si éligible)", "Créer une activité / entreprendre", "Je ne sais pas encore")
-        AlertDialog.Builder(this, R.style.KamouDialogTheme)
+        AlertDialog.Builder(this)
             .setTitle("Votre objectif — 2/2")
             .setItems(objectives) { _, which ->
                 val objective = objectives[which]
@@ -919,7 +919,7 @@ class MainActivity : Activity() {
                     else -> "Comparer les voies légales disponibles avant de choisir. Ne vous engagez pas financièrement tant que les conditions officielles ne sont pas confirmées."
                 }
                 val summary = "PROJET À EXAMINER\nDestination : $destination\nObjectif : $objective\nNationalité : $nationality\nRésidence actuelle : $residence\nMétier déclaré : $profession\nExpérience déclarée : $experience\n\nVÉRIFICATIONS PRIORITAIRES\n$objectiveSteps$common\n\nIMPORTANT\nCe parcours est une aide générale. Il ne confirme pas votre éligibilité et ne garantit ni emploi, ni visa, ni entrée dans le pays. Les règles varient selon votre situation et peuvent changer."
-                AlertDialog.Builder(this, R.style.KamouDialogTheme)
+                AlertDialog.Builder(this)
                     .setTitle("Votre feuille de route")
                     .setMessage(summary)
                     .setPositiveButton("Voir les guides par pays") { _, _ -> showVisaGuides() }
@@ -952,7 +952,7 @@ class MainActivity : Activity() {
                     score >= 3 -> "Bon début : relisez les explications des questions manquées et vérifiez toujours les règles officielles."
                     else -> "Prenez le temps de parcourir le Centre d'information avant d'engager des démarches ou de payer qui que ce soit."
                 }
-                AlertDialog.Builder(this, R.style.KamouDialogTheme)
+                AlertDialog.Builder(this)
                     .setTitle("Résultat : $score/${questions.size}")
                     .setMessage("$result\n\nVotre résultat est pédagogique. Il ne constitue ni une évaluation juridique ni une garantie d'éligibilité à un visa.")
                     .setPositiveButton("Revoir les informations") { _, _ -> showLearningCenter() }
@@ -962,7 +962,7 @@ class MainActivity : Activity() {
             }
             val q = questions[index]
             var selected = -1
-            AlertDialog.Builder(this, R.style.KamouDialogTheme)
+            AlertDialog.Builder(this)
                 .setTitle("Question ${index + 1}/${questions.size}\n${q.title}")
                 .setSingleChoiceItems(q.answers.toTypedArray(), -1) { _, which -> selected = which }
                 .setPositiveButton("Valider") { _, _ ->
@@ -971,7 +971,7 @@ class MainActivity : Activity() {
                         askQuestion(index, score)
                     } else {
                         val correct = selected == q.correct
-                        AlertDialog.Builder(this, R.style.KamouDialogTheme)
+                        AlertDialog.Builder(this)
                             .setTitle(if (correct) "Bonne réponse" else "À retenir")
                             .setMessage(q.explanation)
                             .setPositiveButton("Continuer") { _, _ -> askQuestion(index + 1, score + if (correct) 1 else 0) }
@@ -1001,10 +1001,10 @@ class MainActivity : Activity() {
             "Les traversées maritimes et les trajets clandestins dans le désert exposent à des risques graves : noyade, déshydratation, violences, exploitation, abandon et disparition. Les passeurs ne garantissent ni sécurité ni arrivée.\n\nCette application encourage les démarches légales et la recherche d'informations fiables. Si une personne est en danger immédiat, contactez les services d'urgence ou les autorités compétentes du lieu où elle se trouve.",
             "Avant tout départ : 1) identifier une voie légale adaptée ; 2) vérifier les règles sur un site gouvernemental ; 3) vérifier l'employeur et le contrat ; 4) confirmer l'autorisation et le visa requis ; 5) calculer les frais réels et prévoir un budget ; 6) conserver des copies de ses documents et les coordonnées utiles.\n\nNe démissionnez pas, ne vendez pas vos biens et ne payez pas de frais importants sur la base d'une simple promesse."
         )
-        AlertDialog.Builder(this, R.style.KamouDialogTheme)
+        AlertDialog.Builder(this)
             .setTitle("Centre d'information KAMOU VISION")
             .setItems(topics) { _, index ->
-                AlertDialog.Builder(this, R.style.KamouDialogTheme)
+                AlertDialog.Builder(this)
                     .setTitle(topics[index])
                     .setMessage(explanations[index] + "\n\nÀ retenir : les règles changent et dépendent de chaque pays. Cette information est pédagogique et ne remplace pas une décision officielle ni un conseil juridique adapté.")
                     .setPositiveButton("Compris", null)
@@ -1084,7 +1084,7 @@ class MainActivity : Activity() {
         list.adapter = adapter
         panel.addView(filter)
         panel.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(440)))
-        val picker = AlertDialog.Builder(this, R.style.KamouDialogTheme)
+        val picker = AlertDialog.Builder(this)
             .setTitle("Guides officiels par pays")
             .setMessage("Recherchez une destination puis ouvrez sa fiche.")
             .setView(panel)
@@ -1094,7 +1094,7 @@ class MainActivity : Activity() {
             val nationality = prefs.getString("profile_nationality", "").orEmpty().ifBlank { "Non renseignée" }
             val residence = prefs.getString("profile_country", "").orEmpty().ifBlank { "Non renseigné" }
             val message = "${guide.steps}\n\nVOTRE SITUATION\nNationalité : $nationality\nPays de résidence : $residence\n\nDOCUMENTS À PRÉPARER\n${guide.documents}\n\nÀ VÉRIFIER AVANT DE COMMENCER\n• La catégorie de visa correspond-elle à votre objectif ?\n• Votre nationalité et votre résidence permettent-elles de déposer dans ce consulat ?\n• L'employeur et le contrat sont-ils vérifiables ?\n• Les frais, délais, quotas et documents sont-ils confirmés par une source officielle ?\n\nIMPORTANT\nCette fiche est un repère général, pas une confirmation d'éligibilité. Les règles peuvent changer. Ne payez jamais un intermédiaire pour garantir un emploi ou un visa.\n\nSource officielle : ouvrez le portail indiqué."
-            AlertDialog.Builder(this, R.style.KamouDialogTheme)
+            AlertDialog.Builder(this)
                 .setTitle("Guide — ${guide.country}")
                 .setMessage(message)
                 .setPositiveButton("Ouvrir le site officiel") { _, _ ->
@@ -1162,7 +1162,7 @@ class MainActivity : Activity() {
         })
         listOf(payment, guarantee, urgency, unverifiable).forEach { panel.addView(it) }
         val scroll = ScrollView(this).apply { addView(panel) }
-        AlertDialog.Builder(this, R.style.KamouDialogTheme)
+        AlertDialog.Builder(this)
             .setTitle("Pré-vérifier une offre")
             .setMessage("Cet outil repère des signaux d'alerte. Il ne consulte pas les registres en direct et ne certifie ni l'entreprise, ni l'offre, ni le visa.")
             .setView(scroll)
@@ -1219,7 +1219,7 @@ class MainActivity : Activity() {
                     appendLine()
                     appendLine("Ce rapport est une aide à la vigilance, pas une enquête ni une certification.")
                 }
-                AlertDialog.Builder(this, R.style.KamouDialogTheme)
+                AlertDialog.Builder(this)
                     .setTitle("Résultat de la pré-vérification")
                     .setMessage(report)
                     .setPositiveButton("Fermer", null)
@@ -1235,12 +1235,12 @@ class MainActivity : Activity() {
 
     private fun showPrivacyControls() {
         val message = "PROTECTION DES DONNÉES\\n\\nVotre profil, vos favoris, le suivi des candidatures et vos préférences sont conservés localement dans les données privées de l'application sur ce téléphone. Ils ne sont pas envoyés avec les demandes de consultation du catalogue public.\\n\\nLa synchronisation automatique consulte le catalogue public en HTTPS. Les notifications sont créées sur le téléphone. La recherche vocale peut utiliser le service de reconnaissance vocale configuré sur Android, soumis à ses propres règles.\\n\\nEFFACER LES DONNÉES LOCALES\\nCette action supprime le profil, les favoris, les statuts de candidature, les préférences et l'adresse de serveur personnalisée enregistrés par KAMOU VISION. La synchronisation en arrière-plan sera annulée puis réinitialisée au redémarrage de l'application. Elle ne supprime pas les données déjà transmises à des sites tiers, ni l'historique du navigateur."
-        AlertDialog.Builder(this, R.style.KamouDialogTheme)
+        AlertDialog.Builder(this)
             .setTitle("Confidentialité et données")
             .setMessage(message)
             .setNegativeButton("Fermer", null)
             .setPositiveButton("Effacer mes données") { _, _ ->
-                AlertDialog.Builder(this, R.style.KamouDialogTheme)
+                AlertDialog.Builder(this)
                     .setTitle("Confirmer l'effacement")
                     .setMessage("Confirmez-vous la suppression du profil, des favoris, du suivi et des préférences enregistrés sur ce téléphone ? Cette action est irréversible.")
                     .setNegativeButton("Annuler", null)
@@ -1262,7 +1262,7 @@ class MainActivity : Activity() {
     }
 
     private fun showHelp() {
-        AlertDialog.Builder(this, R.style.KamouDialogTheme)
+        AlertDialog.Builder(this)
             .setTitle("Aide KAMOU VISION")
             .setMessage("1. Choisissez « Trouver un emploi ».\n2. Sélectionnez votre métier et le pays.\n3. Ouvrez une annonce pour lire la source.\n4. Enregistrez-la dans vos favoris ou ajoutez-la au suivi.\n5. Vérifiez toujours les conditions de recrutement et de visa.")
             .setPositiveButton("Fermer", null)
@@ -1280,7 +1280,7 @@ class MainActivity : Activity() {
     }
 
     private fun showBackupOptions() {
-        AlertDialog.Builder(this, R.style.KamouDialogTheme)
+        AlertDialog.Builder(this)
             .setTitle("Sauvegarde locale")
             .setMessage("Exportez vos favoris, candidatures suivies et profil dans un fichier JSON. La restauration remplace ces données locales. Les paramètres du serveur et les offres en cache ne sont pas inclus.")
             .setPositiveButton("Exporter") { _, _ ->
@@ -1357,7 +1357,7 @@ class MainActivity : Activity() {
             hint = "Adresse HTTPS de l'API"; setSingleLine(true)
             setText(prefs.getString("api_base", DEFAULT_API_BASE))
         }
-        AlertDialog.Builder(this, R.style.KamouDialogTheme)
+        AlertDialog.Builder(this)
             .setTitle("Serveur KAMOU VISION")
             .setMessage("Adresse technique réservée à la configuration.")
             .setView(field)
@@ -1749,7 +1749,7 @@ class MainActivity : Activity() {
         val choices = arrayOf("À étudier", "Candidature envoyée", "Entretien", "Offre reçue", "Refusée", "Abandonnée")
         val current = applicationStatuses[id]
         val selected = choices.indexOf(current).coerceAtLeast(0)
-        AlertDialog.Builder(this, R.style.KamouDialogTheme)
+        AlertDialog.Builder(this)
             .setTitle("Où en êtes-vous ?")
             .setSingleChoiceItems(choices, selected) { dialog, which ->
                 applicationStatuses[id] = choices[which]
@@ -1811,7 +1811,7 @@ class MainActivity : Activity() {
             prefs.getBoolean("notification_permission_asked", false)
         ) return
 
-        AlertDialog.Builder(this, R.style.KamouDialogTheme)
+        AlertDialog.Builder(this)
             .setTitle("Recevoir les alertes KAMOU VISION")
             .setMessage("Autorisez les notifications pour être informé des nouvelles publications et des mises à jour importantes. Vous pourrez modifier ce choix dans les paramètres du téléphone.")
             .setPositiveButton("Autoriser") { _, _ ->
