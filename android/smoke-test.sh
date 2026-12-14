@@ -68,7 +68,7 @@ fi
 SYNC_FOUND=false
 for attempt in 1 2 3 4 5 6 7 8 9 10; do
   dump_ui
-  if grep -Eq "Serveur connecté|Connexion impossible|Actualisation impossible|Données enregistrées sur l'appareil|Les informations publiques sont affichées|Aucune nouvelle information" "$WINDOW_XML"; then
+  if grep -Eq "Serveur connecté|Connexion impossible|Actualisation impossible|Impossible de charger les informations|Données enregistrées sur l'appareil|Les informations publiques sont affichées|Aucune nouvelle information" "$WINDOW_XML"; then
     SYNC_FOUND=true
     break
   fi
