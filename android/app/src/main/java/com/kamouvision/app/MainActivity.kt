@@ -189,9 +189,9 @@ class MainActivity : Activity() {
             })
         }
         searchRow.addView(searchField, LinearLayout.LayoutParams(0, dp(54), 1f))
-        searchRow.addView(actionButton("🎙", ::startVoiceSearch), params(dp(58), dp(54)).apply {
-            leftMargin = dp(8)
-        })
+        searchRow.addView(headerIconButton(R.drawable.ic_nav_mic, "Recherche vocale") { startVoiceSearch() }.apply {
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(SURFACE); cornerRadius = dp(14).toFloat(); setStroke(dp(1), BORDER) }
+        }, params(dp(54), dp(54)).apply { leftMargin = dp(8) })
         content.addView(searchRow, params().apply { bottomMargin = dp(16) })
 
         content.addView(text("ACCÈS DIRECT", 12f, 0xFFD4AF37.toInt(), true).apply {
@@ -383,71 +383,36 @@ class MainActivity : Activity() {
      * Les raccourcis restent accessibles sans ouvrir le menu ni lancer une recherche.
      */
     private fun homeShortcutGrid(): LinearLayout {
-        val section = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = params().apply { bottomMargin = dp(12) }
-        }
-        section.addView(text("DÉCOUVRIR KAMOU VISION", 13f, GOLD, true).apply {
-            setPadding(dp(2), 0, 0, dp(9))
-        })
-
-        fun tile(symbol: String, title: String, subtitle: String, action: () -> Unit) =
-            homeShortcutCard(symbol, title, subtitle, action)
-
-        fun addPair(left: View, right: View) {
+        val section = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = params().apply { bottomMargin = dp(12) } }
+        section.addView(text("DÉCOUVRIR KAMOU VISION", 13f, GOLD, true).apply { setPadding(dp(2), 0, 0, dp(9)) })
+        fun tile(icon: Int, title: String, subtitle: String, action: () -> Unit) = homeShortcutCard(icon, title, subtitle, action)
+        fun pair(left: View, right: View) {
             val row = horizontalRow()
             row.addView(left, LinearLayout.LayoutParams(0, dp(112), 1f))
-            row.addView(right, LinearLayout.LayoutParams(0, dp(112), 1f).apply {
-                leftMargin = dp(9)
-            })
+            row.addView(right, LinearLayout.LayoutParams(0, dp(112), 1f).apply { leftMargin = dp(9) })
             section.addView(row, params().apply { bottomMargin = dp(9) })
         }
-
-        addPair(
-            tile("⌕", "Emploi & métiers", "Offres par pays", ::showGuidedSearch),
-            tile("♧", "Agriculture", "Choisir le secteur", ::showGuidedSearch)
-        )
-        addPair(
-            tile("▤", "Études & formation", "Apprendre un métier", ::showLearningCenter),
-            tile("◎", "Voyage & visas", "Démarches officielles", ::showVisaGuides)
-        )
-        addPair(
-            tile("✓", "Offres à vérifier", "Éviter les arnaques", ::showVerificationHelp),
-            tile("↗", "Mon parcours", "Préparer mon projet", ::showDepartureAssistant)
-        )
+        pair(tile(R.drawable.ic_nav_search, "Emploi & métiers", "Offres par pays", ::showGuidedSearch), tile(R.drawable.ic_shortcut_leaf, "Agriculture", "Choisir le secteur", ::showGuidedSearch))
+        pair(tile(R.drawable.ic_shortcut_book, "Études & formation", "Apprendre un métier", ::showLearningCenter), tile(R.drawable.ic_shortcut_plane, "Voyage & visas", "Démarches officielles", ::showVisaGuides))
+        pair(tile(R.drawable.ic_shortcut_shield, "Offres à vérifier", "Éviter les arnaques", ::showVerificationHelp), tile(R.drawable.ic_shortcut_route, "Mon parcours", "Préparer mon projet", ::showDepartureAssistant))
         return section
     }
 
-    private fun homeShortcutCard(
-        symbol: String,
-        title: String,
-        subtitle: String,
-        action: () -> Unit
-    ): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(13), dp(12), dp(11), dp(11))
-        background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(SURFACE)
-            cornerRadius = dp(18).toFloat()
-            setStroke(dp(1), BORDER)
+    private fun homeShortcutCard(icon: Int, title: String, subtitle: String, action: () -> Unit): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(13), dp(12), dp(11), dp(11))
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(SURFACE); cornerRadius = dp(18).toFloat(); setStroke(dp(1), BORDER) }
+            isClickable = true; isFocusable = true; contentDescription = "$title. $subtitle."; setOnClickListener { action() }
+            addView(ImageView(this@MainActivity).apply {
+                setImageResource(icon); scaleType = ImageView.ScaleType.FIT_CENTER
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LinearLayout.LayoutParams(dp(30), dp(30)).apply { rightMargin = dp(11) })
+            val copy = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
+            copy.addView(text(title, 14f, INK, true))
+            copy.addView(text(subtitle, 11f, MUTED).apply { setPadding(0, dp(3), 0, 0) })
+            addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
         }
-        isClickable = true
-        isFocusable = true
-        contentDescription = "$title. $subtitle."
-        setOnClickListener { action() }
-        addView(text(symbol, 22f, GOLD, true).apply {
-            setPadding(0, 0, 0, dp(4))
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        })
-        addView(text(title, 14f, INK, true).apply {
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        })
-        addView(text(subtitle, 11f, MUTED).apply {
-            setPadding(0, dp(3), 0, 0)
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        })
-    }
 
     private fun updateDashboardStats() {
         if (dashboardValues.size < 4) return
@@ -481,33 +446,16 @@ class MainActivity : Activity() {
             addView(text("EMPLOI • MOBILITÉ • AVENIR", 8.5f, GOLD, true))
         }
         addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        val notificationButton = Button(this@MainActivity).apply {
-            text = "🔔"
-            textSize = 15f
-            isAllCaps = false
-            contentDescription = "Ouvrir le centre de notifications"
-            setTextColor(GOLD)
-            backgroundTintList = android.content.res.ColorStateList.valueOf(NAVY)
-            minWidth = dp(34); minimumWidth = dp(34)
-            minHeight = dp(42); minimumHeight = dp(42)
-            setPadding(0, 0, 0, 0)
-            setOnClickListener { showNotificationCenter() }
-        }
-        addView(notificationButton)
-        val menuButton = Button(this@MainActivity).apply {
-            text = "☰"
-            textSize = 21f
-            isAllCaps = false
-            contentDescription = "Ouvrir le menu principal"
-            setTextColor(GOLD)
-            backgroundTintList = android.content.res.ColorStateList.valueOf(NAVY)
-            minWidth = dp(38); minimumWidth = dp(38)
-            minHeight = dp(42); minimumHeight = dp(42)
-            setPadding(0, 0, 0, 0)
-            setOnClickListener { showMainMenu(this) }
-        }
-        addView(menuButton)
+        addView(headerIconButton(R.drawable.ic_nav_bell, "Ouvrir le centre de notifications") { showNotificationCenter() }, params(dp(40), dp(44)))
+        addView(headerIconButton(R.drawable.ic_nav_menu, "Ouvrir le menu principal") { showMainMenu(this) }, params(dp(40), dp(44)))
     }
+
+    private fun headerIconButton(icon: Int, description: String, action: () -> Unit): ImageView =
+        ImageView(this).apply {
+            setImageResource(icon); scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(dp(9), dp(9), dp(9), dp(9)); contentDescription = description
+            isClickable = true; isFocusable = true; setOnClickListener { action() }
+        }
 
     private fun buildBrandTicker(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -575,41 +523,36 @@ class MainActivity : Activity() {
     private fun weighted() = LinearLayout.LayoutParams(0, dp(62), 1f)
 
     private fun buildBottomNavigation(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER
-        setPadding(dp(5), dp(7), dp(5), dp(7))
-        setBackgroundColor(NAVY)
-        addView(navButton("⌂\nAccueil") {
-            showFavoritesOnly = false; showTrackedOnly = false
-            searchField.setText("")
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+        setPadding(dp(5), dp(5), dp(5), dp(5)); setBackgroundColor(NAVY)
+        addView(navButton(R.drawable.ic_nav_home, "Accueil") {
+            showFavoritesOnly = false; showTrackedOnly = false; searchField.setText("")
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) }
-        }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("⌕\nRechercher") {
-            searchField.requestFocus()
+        }, LinearLayout.LayoutParams(0, dp(58), 1f))
+        addView(navButton(R.drawable.ic_nav_search, "Rechercher") {
+            searchField.requestFocus(); content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
+        }, LinearLayout.LayoutParams(0, dp(58), 1f))
+        addView(navButton(R.drawable.ic_nav_favorites, "Favoris") {
+            showFavoritesOnly = true; showTrackedOnly = false; renderOpportunities()
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
-        }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("♡\nFavoris") {
-            showFavoritesOnly = true; showTrackedOnly = false
-            renderOpportunities()
+        }, LinearLayout.LayoutParams(0, dp(58), 1f))
+        addView(navButton(R.drawable.ic_nav_tracking, "Suivi") {
+            showTrackedOnly = true; showFavoritesOnly = false; renderOpportunities()
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
-        }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("▤\nSuivi") {
-            showTrackedOnly = true; showFavoritesOnly = false
-            renderOpportunities()
-            content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
-        }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton("♙\nProfil") { showProfileEditor() },
-            LinearLayout.LayoutParams(0, dp(54), 1f))
+        }, LinearLayout.LayoutParams(0, dp(58), 1f))
+        addView(navButton(R.drawable.ic_nav_profile, "Profil") { showProfileEditor() }, LinearLayout.LayoutParams(0, dp(58), 1f))
     }
 
-    private fun navButton(label: String, action: () -> Unit) = Button(this).apply {
-        text = label; isAllCaps = false; textSize = 11f
-        setTextColor(0xFFD4AF37.toInt())
-        backgroundTintList = android.content.res.ColorStateList.valueOf(NAVY)
-        minHeight = dp(48)
-        setOnClickListener { action() }
-    }
-
+    private fun navButton(icon: Int, label: String, action: () -> Unit): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            isClickable = true; isFocusable = true; contentDescription = label; setOnClickListener { action() }
+            addView(ImageView(this@MainActivity).apply {
+                setImageResource(icon); scaleType = ImageView.ScaleType.FIT_CENTER
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LinearLayout.LayoutParams(dp(23), dp(23)))
+            addView(text(label, 10f, GOLD, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(2), 0, 0) })
+        }
 
     private fun profileCompletionPercent(): Int {
         val required = listOf("full_name", "profession", "experience", "skills", "languages", "nationality", "country")
