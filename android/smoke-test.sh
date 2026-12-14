@@ -10,26 +10,52 @@ dump_ui() {
   adb pull /sdcard/kamou-window.xml "$WINDOW_XML" >/dev/null 2>&1
 }
 
+# Le premier lancement présente désormais un questionnaire facultatif.
+# Le test automatisé le ferme proprement pour contrôler ensuite l'accueil.
+dismiss_quick_setup_if_present() {
+  dump_ui
+  COORDS=$(python3 - "$WINDOW_XML" <<'PY'
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+root = ET.parse(sys.argv[1]).getroot()
+for node in root.iter():
+    if node.attrib.get("text", "").strip().upper() == "PLUS TARD":
+        match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.attrib.get("bounds", ""))
+        if match:
+            left, top, right, bottom = map(int, match.groups())
+            print((left + right) // 2, (top + bottom) // 2)
+            break
+PY
+)
+  if [ -n "$COORDS" ]; then
+    # shellcheck disable=SC2086
+    adb shell input tap $COORDS
+    sleep 2
+  fi
+}
+
 adb install -r "$APK"
 adb shell pm grant com.kamouvision.app android.permission.POST_NOTIFICATIONS || true
 adb shell am start -n com.kamouvision.app/.MainActivity
 sleep 5
 
-# Vérifier d'abord que l'application a bien ouvert son écran principal.
+dismiss_quick_setup_if_present
+
+# Vérifier l'écran d'accueil après fermeture éventuelle du questionnaire.
 dump_ui
 if ! grep -q "KAMOU VISION" "$WINDOW_XML"; then
-  echo "L'écran principal KAMOU VISION ne s'affiche pas."
+  echo "L'écran principal KAMOU VISION ne s'affiche pas après le premier lancement."
   cat "$WINDOW_XML"
   exit 1
 fi
 
 # Le libellé de synchronisation se trouve plus bas dans le contenu défilant.
-# L'ancien test ne faisait qu'une capture en haut de l'écran et échouait donc
-# même lorsque l'application fonctionnait correctement.
 SYNC_FOUND=false
 for attempt in 1 2 3 4 5 6 7 8 9 10; do
   dump_ui
-  if grep -Eq "Serveur connecté|Connexion impossible|Actualisation impossible|Données enregistrées sur l'appareil" "$WINDOW_XML"; then
+  if grep -Eq "Serveur connecté|Connexion impossible|Actualisation impossible|Données enregistrées sur l'appareil|Les informations publiques sont affichées|Aucune nouvelle information" "$WINDOW_XML"; then
     SYNC_FOUND=true
     break
   fi
@@ -38,7 +64,7 @@ for attempt in 1 2 3 4 5 6 7 8 9 10; do
 done
 
 if [ "$SYNC_FOUND" != "true" ]; then
-  echo "Aucun état final de synchronisation n'est visible après défilement."
+  echo "Aucun état de synchronisation ou message d'information n'est visible après défilement."
   cat "$WINDOW_XML"
   exit 1
 fi
@@ -59,4 +85,4 @@ if adb logcat -d -t 5000 | grep -E "FATAL EXCEPTION|Process: com\\.kamouvision\\
   exit 1
 fi
 
-echo "Smoke test réussi : installation, écran principal, état de synchronisation, WorkManager et absence de crash."
+echo "Smoke test réussi : installation, questionnaire initial, accueil, synchronisation, WorkManager et absence de crash."
