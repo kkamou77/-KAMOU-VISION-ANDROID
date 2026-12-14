@@ -341,7 +341,7 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(15), dp(16), dp(15))
             background = android.graphics.drawable.GradientDrawable().apply {
                 orientation = android.graphics.drawable.GradientDrawable.Orientation.TL_BR
-                colors = intArrayOf(0xFF15130D.toInt(), 0xFF07090D.toInt())
+                colors = intArrayOf(0xFF101722.toInt(), 0xFF07090D.toInt())
                 cornerRadius = dp(20).toFloat()
                 setStroke(dp(1), 0xFFD4AF37.toInt())
             }
