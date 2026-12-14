@@ -1541,7 +1541,7 @@ class MainActivity : Activity() {
                     "Échéance annoncée : ${row.deadline}"
                 }
                 val deadlineColor = if (deadlinePassed) {
-                    if (darkMode) 0xFFFFC477.toInt() else 0xFF8A570F.toInt()
+                    0xFFD6AE55.toInt()
                 } else MUTED
                 item.addView(text(deadlineLabel, 12f, deadlineColor, deadlinePassed).apply {
                     setPadding(0, 0, 0, dp(5))
@@ -1574,7 +1574,7 @@ class MainActivity : Activity() {
             val statusColor = if ((isGovernmentProgram && row.status == "OUVERT_AUX_EMPLOYEURS") ||
                 (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true))) {
                 GREEN
-            } else if (darkMode) 0xFFFFC477.toInt() else 0xFF8A570F.toInt()
+            } else 0xFFD6AE55.toInt()
             item.addView(text(statusText, 13f, statusColor, true))
             if (row.lastVerifiedAt.isNotBlank()) {
                 item.addView(text(
@@ -1584,7 +1584,7 @@ class MainActivity : Activity() {
             } else {
                 item.addView(text(
                     "Contrôle humain de cette publication : non effectué",
-                    12f, if (darkMode) 0xFFFFC477.toInt() else 0xFF8A570F.toInt(), true
+                    12f, 0xFFD6AE55.toInt(), true
                 ).apply { setPadding(0, dp(5), 0, 0) })
             }
             if (row.lastVerifiedAt.isBlank() && row.collectedAt.isNotBlank()) {
