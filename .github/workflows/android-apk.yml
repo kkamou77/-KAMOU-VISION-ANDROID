@@ -116,6 +116,14 @@ jobs:
           disable-animations: true
           script: sh android/smoke-test.sh
 
+      - name: Upload emulator screenshots for visual review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kamou-vision-ui-check
+          path: ${{ runner.temp }}/kamou-*.png
+          if-no-files-found: warn
+
       - name: Check release signing secrets
         id: signing
         env:
