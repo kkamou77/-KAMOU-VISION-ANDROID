@@ -319,7 +319,7 @@ class MainActivity : Activity() {
                     gravity = Gravity.CENTER
                 }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END))
             }
-            addView(visual, LinearLayout.LayoutParams(dp(128), dp(150)).apply { leftMargin = dp(10) })
+            addView(visual, LinearLayout.LayoutParams(dp(128), dp(124)).apply { leftMargin = dp(10) })
         }
 
     private fun updateHomeBanners() {
@@ -510,45 +510,57 @@ class MainActivity : Activity() {
     private fun buildTopBar(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(18), dp(11), dp(14), dp(11))
+        setPadding(dp(14), dp(8), dp(12), dp(8))
         elevation = dp(5).toFloat()
         setBackgroundColor(NAVY)
-        val brand = LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(text("KAMOU VISION", 19f, 0xFFFFFFFF.toInt(), true))
-            addView(text("VOYAGE • EMPLOI • OPPORTUNITÉS", 10f, 0xFFC3EBD4.toInt(), true))
-        }
+
         val logo = ImageView(this@MainActivity).apply {
             setImageResource(R.drawable.ic_kamou_vision_logo)
             scaleType = ImageView.ScaleType.FIT_CENTER
-            contentDescription = "Logo KAMOU VISION : K Voyage et Opportunités, avion et mouvement"
+            contentDescription = "Logo KAMOU VISION"
         }
-        addView(logo, LinearLayout.LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(12) })
+        addView(logo, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+            rightMargin = dp(9)
+        })
+
+        val brand = LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(text("KAMOU VISION", 17f, 0xFFFFFFFF.toInt(), true).apply {
+                maxLines = 1
+                includeFontPadding = false
+            })
+            addView(text("VOYAGE • EMPLOI • MOBILITÉ", 9f, 0xFFC3EBD4.toInt(), true).apply {
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                includeFontPadding = false
+                setPadding(0, dp(3), 0, 0)
+            })
+        }
         addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        val notificationButton = Button(this@MainActivity).apply {
-            text = "🔔"
-            textSize = 19f
-            isAllCaps = false
-            contentDescription = "Ouvrir le centre de notifications"
-            setTextColor(0xFFFFFFFF.toInt())
-            backgroundTintList = android.content.res.ColorStateList.valueOf(NAVY)
-            minWidth = dp(44)
-            minHeight = dp(50)
-            setOnClickListener { showNotificationCenter() }
-        }
-        addView(notificationButton)
-        val menuButton = Button(this@MainActivity).apply {
-            text = "☰"
-            textSize = 25f
-            isAllCaps = false
-            contentDescription = "Ouvrir le menu principal"
-            setTextColor(0xFFFFFFFF.toInt())
-            backgroundTintList = android.content.res.ColorStateList.valueOf(NAVY)
-            minWidth = dp(52)
-            minHeight = dp(50)
-            setOnClickListener { showMainMenu(this) }
-        }
-        addView(menuButton)
+
+        fun headerAction(glyph: String, description: String, action: () -> Unit): TextView =
+            TextView(this@MainActivity).apply {
+                text = glyph
+                textSize = if (glyph == "☰") 24f else 20f
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+                setTextColor(0xFFFFFFFF.toInt())
+                contentDescription = description
+                isClickable = true
+                isFocusable = true
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(if (darkMode) 0xFF174C38.toInt() else 0xFF245A43.toInt())
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(1), if (darkMode) 0xFF2B7254.toInt() else 0xFF3B765A.toInt())
+                }
+                setOnClickListener { action() }
+            }
+
+        addView(headerAction("🔔", "Ouvrir le centre de notifications", ::showNotificationCenter),
+            LinearLayout.LayoutParams(dp(42), dp(42)).apply { leftMargin = dp(6) })
+        addView(headerAction("☰", "Ouvrir le menu principal") { showMainMenu(this) },
+            LinearLayout.LayoutParams(dp(42), dp(42)).apply { leftMargin = dp(7) })
     }
 
     private fun showMainMenu(anchor: View) {
