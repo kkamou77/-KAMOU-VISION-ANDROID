@@ -1,0 +1,71 @@
+package com.kamouvision.app
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class OpportunityRepositoryTest {
+    private fun item(
+        id: String = "job-1",
+        title: String = "Maçon coffreur",
+        url: String = "https://example.org/jobs/1",
+        sourceReferenceUrl: String = ""
+    ) = JSONObject()
+        .put("id", id)
+        .put("title", title)
+        .put("employer", "Entreprise BTP")
+        .put("country", "France")
+        .put("url", url)
+        .put("source_reference_url", sourceReferenceUrl)
+
+    private fun feed(vararg items: JSONObject, version: Int = 1) = JSONObject()
+        .put("schema_version", version)
+        .put("status", "ok")
+        .put("generated_at", "2026-12-14T10:00:00Z")
+        .put("items", JSONArray(items.toList()))
+
+    @Test
+    fun parsesValidOpportunity() {
+        val parsed = OpportunityRepository.parse(feed(item()))
+        assertEquals(1, parsed.items.size)
+        assertEquals("Maçon coffreur", parsed.items.single().title)
+        assertEquals("Entreprise BTP", parsed.items.single().employer)
+        assertEquals("France", parsed.items.single().country)
+    }
+
+    @Test
+    fun rejectsUnsupportedSchemaVersion() {
+        assertThrows(IllegalArgumentException::class.java) {
+            OpportunityRepository.parse(feed(item(), version = 2))
+        }
+    }
+
+    @Test
+    fun rejectsDuplicateOpportunityIds() {
+        assertThrows(IllegalArgumentException::class.java) {
+            OpportunityRepository.parse(feed(item(), item(title = "Autre offre")))
+        }
+    }
+
+    @Test
+    fun rejectsMissingIdOrTitle() {
+        assertThrows(IllegalArgumentException::class.java) {
+            OpportunityRepository.parse(feed(item(id = " ")))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            OpportunityRepository.parse(feed(item(title = " ")))
+        }
+    }
+
+    @Test
+    fun rejectsInsecureOpportunityAndSourceLinks() {
+        assertThrows(IllegalArgumentException::class.java) {
+            OpportunityRepository.parse(feed(item(url = "http://example.org/job")))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            OpportunityRepository.parse(feed(item(sourceReferenceUrl = "http://example.org/source")))
+        }
+    }
+}
