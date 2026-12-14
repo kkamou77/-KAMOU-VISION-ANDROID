@@ -6,8 +6,21 @@ WINDOW_XML="${RUNNER_TEMP:-/tmp}/kamou-window.xml"
 JOBS_FILE="${RUNNER_TEMP:-/tmp}/kamou-jobscheduler.txt"
 
 dump_ui() {
-  timeout 30s adb shell uiautomator dump /sdcard/kamou-window.xml >/dev/null 2>&1
-  timeout 20s adb pull /sdcard/kamou-window.xml "$WINDOW_XML" >/dev/null 2>&1
+  attempt=1
+  while [ "$attempt" -le 4 ]; do
+    if timeout 30s adb shell uiautomator dump /sdcard/kamou-window.xml 2>&1 &&
+       timeout 20s adb pull /sdcard/kamou-window.xml "$WINDOW_XML" 2>&1 &&
+       [ -s "$WINDOW_XML" ]; then
+      return 0
+    fi
+    echo "Lecture de l'interface Android impossible (tentative $attempt/4); nouvelle tentative."
+    attempt=$((attempt + 1))
+    sleep 2
+  done
+  echo "Échec définitif de la lecture de l'interface Android."
+  adb devices -l
+  adb logcat -d -t 300 | tail -n 100
+  return 1
 }
 
 # Le premier lancement présente désormais un questionnaire facultatif.
