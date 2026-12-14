@@ -43,6 +43,10 @@ sleep 5
 
 dismiss_quick_setup_if_present
 
+# Capturer l'accueil réel de l'émulateur pour une vérification visuelle.
+adb shell screencap -p /sdcard/kamou-home.png
+adb pull /sdcard/kamou-home.png "${RUNNER_TEMP:-/tmp}/kamou-home.png" >/dev/null
+
 # Vérifier l'écran d'accueil après fermeture éventuelle du questionnaire.
 dump_ui
 if ! grep -q "KAMOU VISION" "$WINDOW_XML"; then
@@ -68,6 +72,10 @@ if [ "$SYNC_FOUND" != "true" ]; then
   cat "$WINDOW_XML"
   exit 1
 fi
+
+# Capturer aussi le fil d'informations après défilement.
+adb shell screencap -p /sdcard/kamou-feed.png
+adb pull /sdcard/kamou-feed.png "${RUNNER_TEMP:-/tmp}/kamou-feed.png" >/dev/null
 
 adb shell input keyevent KEYCODE_HOME
 sleep 2
