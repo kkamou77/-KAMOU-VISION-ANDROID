@@ -121,17 +121,27 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(BG)
         }
-        // Réserve la zone système Android sous la barre d'onglets.
+        // Réserve les zones système Android en haut et en bas de l'écran.
+        // Le contenu ne chevauche ni l'horloge, ni les boutons de navigation système.
+        val rootBaseTopPadding = root.paddingTop
         val rootBaseBottomPadding = root.paddingBottom
         root.setOnApplyWindowInsetsListener { view, insets ->
-            val navigationInset = if (Build.VERSION.SDK_INT >= 30) {
-                insets.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom
+            val statusInset: Int
+            val navigationInset: Int
+            if (Build.VERSION.SDK_INT >= 30) {
+                val bars = insets.getInsets(
+                    android.view.WindowInsets.Type.statusBars() or
+                        android.view.WindowInsets.Type.navigationBars()
+                )
+                statusInset = bars.top
+                navigationInset = bars.bottom
             } else {
-                insets.systemWindowInsetBottom
+                statusInset = insets.systemWindowInsetTop
+                navigationInset = insets.systemWindowInsetBottom
             }
             view.setPadding(
                 view.paddingLeft,
-                view.paddingTop,
+                rootBaseTopPadding + statusInset,
                 view.paddingRight,
                 rootBaseBottomPadding + navigationInset
             )
