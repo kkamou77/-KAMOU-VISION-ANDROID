@@ -552,10 +552,25 @@ class MainActivity : Activity() {
         labels.forEachIndexed { index, label -> menu.menu.add(0, index, index, label) }
         menu.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                0 -> { showFavoritesOnly = false; showTrackedOnly = false; selectedJobTerms = emptyList(); selectedCountryFilter = ""; searchField.setText(""); content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) } }
+                0 -> {
+                    showFavoritesOnly = false; showTrackedOnly = false
+                    selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
+                    searchField.setText("")
+                    content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) }
+                }
                 1 -> showGuidedSearch()
-                2 -> { showFavoritesOnly = true; showTrackedOnly = false; renderOpportunities() }
-                3 -> { showTrackedOnly = true; showFavoritesOnly = false; renderOpportunities() }
+                2 -> {
+                    showFavoritesOnly = true; showTrackedOnly = false
+                    selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
+                    searchField.setText("")
+                    renderOpportunities()
+                }
+                3 -> {
+                    showTrackedOnly = true; showFavoritesOnly = false
+                    selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
+                    searchField.setText("")
+                    renderOpportunities()
+                }
                 4 -> showProfileEditor()
                 5 -> showLearningCenter()
                 6 -> showVisaGuides()
