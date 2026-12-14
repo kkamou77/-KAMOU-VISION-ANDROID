@@ -694,8 +694,7 @@ class MainActivity : Activity() {
             it.lastVerifiedAt.isBlank() }.take(10).forEach { row ->
             notices.add("Vérification requise — ${row.title}\n${row.employer} · ${row.country}")
         }
-        val profilePercent = profileCompletionPercent()
-        if (profilePercent < 100) notices.add("Profil à compléter — votre profil est rempli à $profilePercent %. Ajoutez les informations manquantes.")
+        if (profileCompletionPercent() < 100) notices.add("Complétez votre projet — ajoutez votre métier, le pays visé et votre expérience pour recevoir des informations plus adaptées.")
         val body = if (notices.isEmpty()) {
             "Vous n'avez pas encore de notification. Enregistrez une candidature, complétez votre profil ou consultez les offres à vérifier."
         } else notices.distinct().joinToString("\n\n")
@@ -1707,19 +1706,29 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun expandableSummary(summary: String): TextView = text(summary, 14f, INK).apply {
+    private fun expandableSummary(summary: String): LinearLayout {
         val fullText = summary.trim()
-        maxLines = 3
-        ellipsize = android.text.TextUtils.TruncateAt.END
-        setPadding(0, dp(9), 0, dp(8))
-        if (fullText.length > 150) {
-            isClickable = true; isFocusable = true
-            text = "$fullText…  Lire la suite"
-            setOnClickListener {
-                val expanded = maxLines == Int.MAX_VALUE
-                maxLines = if (expanded) 3 else Int.MAX_VALUE
-                ellipsize = if (expanded) android.text.TextUtils.TruncateAt.END else null
-                text = if (expanded) "$fullText…  Lire la suite" else "$fullText\nLire moins"
+        val preview = text(fullText, 14f, INK).apply {
+            maxLines = 3
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(9), 0, dp(8))
+            addView(preview)
+            if (fullText.length > 150) {
+                var expanded = false
+                addView(text("Lire la suite", 12f, GREEN, true).apply {
+                    setPadding(0, dp(4), 0, 0)
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        expanded = !expanded
+                        preview.maxLines = if (expanded) Int.MAX_VALUE else 3
+                        preview.ellipsize = if (expanded) null else android.text.TextUtils.TruncateAt.END
+                        text = if (expanded) "Lire moins" else "Lire la suite"
+                    }
+                })
             }
         }
     }
