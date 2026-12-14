@@ -627,7 +627,7 @@ class MainActivity : Activity() {
     }
 
     private fun navButton(label: String, action: () -> Unit): LinearLayout {
-        val parts = label.split("\\n", limit = 2)
+        val parts = label.split("\n", limit = 2)
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -1718,7 +1718,7 @@ class MainActivity : Activity() {
                 val expanded = maxLines == Int.MAX_VALUE
                 maxLines = if (expanded) 3 else Int.MAX_VALUE
                 ellipsize = if (expanded) android.text.TextUtils.TruncateAt.END else null
-                text = if (expanded) "$fullText…  Lire la suite" else "$fullText\\nLire moins"
+                text = if (expanded) "$fullText…  Lire la suite" else "$fullText\nLire moins"
             }
         }
     }
