@@ -29,7 +29,7 @@ class MainActivity : Activity() {
     }
 
     private val darkMode: Boolean get() = prefs.getBoolean("dark_mode", true)
-    private val NAVY: Int get() = if (darkMode) 0xFF0B3D2E.toInt() else 0xFF1F1F1F.toInt()
+    private val NAVY: Int get() = if (darkMode) 0xFF0B3D2E.toInt() else 0xFF174C38.toInt()
     private val INK: Int get() = if (darkMode) 0xFFF8F6E7.toInt() else 0xFF1F1F1F.toInt()
     private val MUTED: Int get() = if (darkMode) 0xFFC3D3CB.toInt() else 0xFF66716D.toInt()
     private val BG: Int get() = if (darkMode) 0xFF071A14.toInt() else 0xFFF8F6E7.toInt()
@@ -1690,11 +1690,20 @@ class MainActivity : Activity() {
                 ).apply { setPadding(0, dp(5), 0, 0) })
             }
             if (row.lastVerifiedAt.isBlank() && row.collectedAt.isNotBlank()) {
-                val collectedAtLabel = if (row.collectedAt.contains("T")) {
-                    "${row.collectedAt.replace("T", " ").take(16)} UTC"
-                } else row.collectedAt
+                val collectedAtLabel = try {
+                    java.time.OffsetDateTime.parse(row.collectedAt)
+                        .atZoneSameInstant(java.time.ZoneId.systemDefault())
+                        .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy à HH:mm", Locale.FRANCE))
+                } catch (_: Exception) {
+                    try {
+                        java.time.LocalDate.parse(row.collectedAt)
+                            .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.FRANCE))
+                    } catch (_: Exception) {
+                        row.collectedAt.take(10)
+                    }
+                }
                 item.addView(text(
-                    "Collectée automatiquement le : $collectedAtLabel",
+                    "Ajoutée le : $collectedAtLabel",
                     12f, MUTED
                 ).apply { setPadding(0, dp(3), 0, 0) })
             }
