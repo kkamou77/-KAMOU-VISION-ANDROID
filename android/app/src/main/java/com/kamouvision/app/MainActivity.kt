@@ -370,12 +370,23 @@ class MainActivity : Activity() {
     private fun updateHomeBanners() {
         if (!::homeBannerFlipper.isInitialized) return
         homeBannerFlipper.removeAllViews()
+        // N'afficher dans le carrousel que des publications datées de moins de 30 jours.
+        // Les dates inconnues, illisibles ou futures restent dans le fil avec leur avertissement,
+        // mais ne sont jamais présentées comme des nouveautés sur l'accueil.
         val latest = opportunities
-            .filter { it.title.isNotBlank() }
+            .filter { row ->
+                row.title.isNotBlank() &&
+                    !publicationFreshnessLabel(row.publishedAt).startsWith("Information ancienne") &&
+                    !publicationFreshnessLabel(row.publishedAt).startsWith("Date inconnue") &&
+                    !publicationFreshnessLabel(row.publishedAt).startsWith("Date illisible") &&
+                    !publicationFreshnessLabel(row.publishedAt).startsWith("Date future")
+            }
             .sortedByDescending { it.publishedAt }
             .take(3)
         latest.forEach { row ->
-            val detail = listOf(row.country, row.employer).filter { it.isNotBlank() }.joinToString(" · ")
+            val published = row.publishedAt.replace("T", " ").take(16)
+            val detail = listOf(row.country, row.employer, if (published.isNotBlank()) "Publiée le $published" else "")
+                .filter { it.isNotBlank() }.joinToString(" · ")
                 .ifBlank { "Publication à consulter et à vérifier auprès de la source" }
             homeBannerFlipper.addView(
                 buildHomeBannerCard("PUBLICATION RÉCENTE", row.title, detail, ::scrollToOpportunityFeed),
