@@ -122,7 +122,7 @@ class MainActivity : Activity() {
                 else -> 0
             }
             if (actionIcon != 0) {
-                val iconDrawable = androidx.appcompat.content.res.AppCompatResources.getDrawable(this@MainActivity, actionIcon)?.mutate()
+                val iconDrawable = resources.getDrawable(actionIcon, theme).mutate()
                 iconDrawable?.setTint(if (primary) NAVY else GOLD)
                 setCompoundDrawablesRelativeWithIntrinsicBounds(iconDrawable, null, null, null)
                 compoundDrawablePadding = dp(7)
