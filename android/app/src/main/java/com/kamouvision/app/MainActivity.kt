@@ -195,6 +195,7 @@ class MainActivity : Activity() {
                     if (!s.isNullOrBlank()) {
                         selectedJobTerms = emptyList()
                         selectedCountryFilter = ""
+                        selectedContentCategory = ""
                         showFavoritesOnly = false
                         showTrackedOnly = false
                     }
