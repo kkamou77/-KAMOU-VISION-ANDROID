@@ -244,8 +244,10 @@ class MainActivity : Activity() {
     private fun buildHomeBannerCarousel(): ViewFlipper {
         homeBannerFlipper = ViewFlipper(this).apply {
             setFlipInterval(6200)
-            setInAnimation(this@MainActivity, android.R.anim.slide_in_left)
-            setOutAnimation(this@MainActivity, android.R.anim.fade_out)
+            // Avoid overlapping outgoing/incoming cards during automatic transitions.
+            // A clean instant swap is more reliable on devices with slower rendering.
+            inAnimation = null
+            outAnimation = null
             setAutoStart(true)
             isFocusable = true
             contentDescription = "Actualités et annonces défilantes automatiquement"
