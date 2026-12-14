@@ -1478,7 +1478,10 @@ class MainActivity : Activity() {
                 setPadding(dp(12), 0, 0, 0)
             }
             titleBlock.addView(text(row.title, 16f, INK, true))
-            titleBlock.addView(text("${flagFor(row.country)}  ${row.employer}", 14f, MUTED, true))
+            val countryLine = horizontalRow().apply { gravity = Gravity.CENTER_VERTICAL }
+            countryLine.addView(countryBadge(row.country), params(dp(30), dp(26)).apply { rightMargin = dp(7) })
+            countryLine.addView(text(row.employer, 14f, MUTED, true))
+            titleBlock.addView(countryLine)
             heading.addView(titleBlock, LinearLayout.LayoutParams(0, -2, 1f))
             item.addView(heading)
             item.addView(text(row.category.uppercase(Locale.ROOT), 11f, GOLD, true).apply {
@@ -1570,37 +1573,53 @@ class MainActivity : Activity() {
             if (row.summary.isNotBlank()) item.addView(text(row.summary, 14f, INK).apply {
                 setPadding(0, dp(9), 0, dp(8))
             })
-            if (Api.isSafeHttpsUrl(row.url)) item.addView(actionButton("Lire l'annonce officielle", {
-                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(row.url))) }
-                catch (_: Exception) { Toast.makeText(this, "Impossible d'ouvrir ce lien", Toast.LENGTH_SHORT).show() }
-            }, true).apply { layoutParams = params().apply { topMargin = dp(8); bottomMargin = dp(6) } })
+            if (Api.isSafeHttpsUrl(row.url)) {
+                val officialButton = actionButton("Lire l'annonce officielle", {
+                    try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(row.url))) }
+                    catch (_: Exception) { Toast.makeText(this, "Impossible d'ouvrir ce lien", Toast.LENGTH_SHORT).show() }
+                }, true)
+                officialButton.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_nav_external, 0, 0, 0)
+                item.addView(officialButton.apply { layoutParams = params().apply { topMargin = dp(8); bottomMargin = dp(6) } })
+            }
             val controls = horizontalRow()
             val favoriteButton = actionButton(if (favoriteIds.contains(row.id)) "Enregistrée" else "Favoris", {
                 toggleFavorite(row.id)
             })
             favoriteButton.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_nav_favorites, 0, 0, 0)
             controls.addView(favoriteButton, LinearLayout.LayoutParams(0, dp(54), 1f))
-            controls.addView(actionButton("Suivi : ${applicationStatuses[row.id] ?: "À faire"}", {
+            val trackingButton = actionButton("Suivi : ${applicationStatuses[row.id] ?: "À faire"}", {
                 chooseApplicationStatus(row.id)
-            }), LinearLayout.LayoutParams(0, dp(54), 1f).apply { leftMargin = dp(8) })
+            })
+            trackingButton.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_nav_tracking, 0, 0, 0)
+            controls.addView(trackingButton, LinearLayout.LayoutParams(0, dp(54), 1f).apply { leftMargin = dp(8) })
             item.addView(controls)
             results.addView(item)
         }
     }
 
-    private fun flagFor(country: String): String {
+    private fun countryBadge(country: String): TextView {
         val key = country.lowercase(Locale.ROOT)
-        return when {
-            key.contains("ital") -> "🇮🇹"
-            key.contains("port") -> "🇵🇹"
-            key.contains("fran") -> "🇫🇷"
-            key.contains("allem") -> "🇩🇪"
-            key.contains("irland") -> "🇮🇪"
-            key.contains("esp") -> "🇪🇸"
-            key.contains("lux") -> "🇱🇺"
-            key.contains("belg") -> "🇧🇪"
-            key.contains("pays-bas") || key.contains("holland") -> "🇳🇱"
-            else -> "🌍"
+        val code = when {
+            key.contains("ital") -> "IT"
+            key.contains("port") -> "PT"
+            key.contains("fran") -> "FR"
+            key.contains("allem") -> "DE"
+            key.contains("irland") -> "IE"
+            key.contains("esp") -> "ES"
+            key.contains("lux") -> "LU"
+            key.contains("belg") -> "BE"
+            key.contains("pays-bas") || key.contains("holland") -> "NL"
+            else -> "EU"
+        }
+        return text(code, 10f, GOLD, true).apply {
+            gravity = Gravity.CENTER
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                setColor(NAVY)
+                cornerRadius = dp(8).toFloat()
+                setStroke(dp(1), GOLD)
+            }
+            contentDescription = "Pays : $country"
         }
     }
 
