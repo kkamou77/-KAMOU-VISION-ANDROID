@@ -1575,9 +1575,11 @@ class MainActivity : Activity() {
                 catch (_: Exception) { Toast.makeText(this, "Impossible d'ouvrir ce lien", Toast.LENGTH_SHORT).show() }
             }, true).apply { layoutParams = params().apply { topMargin = dp(8); bottomMargin = dp(6) } })
             val controls = horizontalRow()
-            controls.addView(actionButton(if (favoriteIds.contains(row.id)) "♥  Enregistrée" else "♡  Favoris", {
+            val favoriteButton = actionButton(if (favoriteIds.contains(row.id)) "Enregistrée" else "Favoris", {
                 toggleFavorite(row.id)
-            }), LinearLayout.LayoutParams(0, dp(54), 1f))
+            })
+            favoriteButton.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_nav_favorites, 0, 0, 0)
+            controls.addView(favoriteButton, LinearLayout.LayoutParams(0, dp(54), 1f))
             controls.addView(actionButton("Suivi : ${applicationStatuses[row.id] ?: "À faire"}", {
                 chooseApplicationStatus(row.id)
             }), LinearLayout.LayoutParams(0, dp(54), 1f).apply { leftMargin = dp(8) })
