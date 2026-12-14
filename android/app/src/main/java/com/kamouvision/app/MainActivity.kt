@@ -1481,11 +1481,13 @@ class MainActivity : Activity() {
             }
             results.addView(card().apply {
                 addView(text(message, 15f, MUTED))
-                val hasFilters = showTrackedOnly || showFavoritesOnly || selectedCountryFilter.isNotBlank() || selectedJobTerms.isNotEmpty() || query.isNotBlank()
+                val hasFilters = showTrackedOnly || showFavoritesOnly || selectedCountryFilter.isNotBlank() ||
+                    selectedContentCategory.isNotBlank() || selectedJobTerms.isNotEmpty() || query.isNotBlank()
                 if (hasFilters) addView(actionButton("Effacer les filtres et voir toutes les offres", {
                     showTrackedOnly = false
                     showFavoritesOnly = false
                     selectedCountryFilter = ""
+                    selectedContentCategory = ""
                     selectedJobTerms = emptyList()
                     searchField.setText("")
                     renderOpportunities()
@@ -1616,9 +1618,32 @@ class MainActivity : Activity() {
                     12f, MUTED
                 ).apply { setPadding(0, dp(3), 0, 0) })
             }
-            if (row.summary.isNotBlank()) item.addView(text(row.summary, 14f, INK).apply {
-                setPadding(0, dp(9), 0, dp(8))
-            })
+            if (row.summary.isNotBlank()) {
+                val summaryView = text(row.summary, 14f, INK).apply {
+                    maxLines = 3
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setPadding(0, dp(9), 0, dp(4))
+                }
+                item.addView(summaryView)
+                if (row.summary.length > 150) {
+                    val expandLabel = text("Lire la suite", 12f, GOLD, true).apply {
+                        setPadding(0, dp(3), 0, dp(8))
+                        isClickable = true
+                        isFocusable = true
+                        contentDescription = "Développer le descriptif de l'offre"
+                    }
+                    expandLabel.setOnClickListener {
+                        val expanded = summaryView.maxLines == 3
+                        summaryView.maxLines = if (expanded) Int.MAX_VALUE else 3
+                        summaryView.ellipsize = if (expanded) null else android.text.TextUtils.TruncateAt.END
+                        expandLabel.text = if (expanded) "Réduire" else "Lire la suite"
+                        expandLabel.contentDescription = if (expanded) "Réduire le descriptif de l'offre" else "Développer le descriptif de l'offre"
+                    }
+                    item.addView(expandLabel)
+                } else {
+                    summaryView.setPadding(0, dp(9), 0, dp(8))
+                }
+            }
             if (Api.isSafeHttpsUrl(row.url)) {
                 val officialButton = actionButton("Lire l'annonce officielle", {
                     try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(row.url))) }
