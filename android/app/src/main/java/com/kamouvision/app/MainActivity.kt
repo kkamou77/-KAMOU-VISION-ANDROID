@@ -97,13 +97,14 @@ class MainActivity : Activity() {
 
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(16), dp(16), dp(16))
+        setPadding(dp(18), dp(18), dp(18), dp(18))
+        elevation = dp(2).toFloat()
         background = android.graphics.drawable.GradientDrawable().apply {
             setColor(SURFACE)
-            cornerRadius = dp(18).toFloat()
+            cornerRadius = dp(22).toFloat()
             setStroke(dp(1), BORDER)
         }
-        layoutParams = params().apply { bottomMargin = dp(12) }
+        layoutParams = params().apply { bottomMargin = dp(15) }
     }
 
     private fun actionButton(label: String, action: () -> Unit, primary: Boolean = false): Button =
@@ -598,9 +599,11 @@ class MainActivity : Activity() {
 
     private fun navButton(label: String, action: () -> Unit) = Button(this).apply {
         text = label; isAllCaps = false; textSize = 11f
-        setTextColor(if (darkMode) 0xFF45C987.toInt() else 0xFFFFFFFF.toInt())
+        typeface = Typeface.DEFAULT_BOLD
+        setTextColor(if (darkMode) 0xFFB9E7C9.toInt() else 0xFFFFFFFF.toInt())
         backgroundTintList = android.content.res.ColorStateList.valueOf(NAVY)
-        minHeight = dp(48)
+        minHeight = dp(52); minimumHeight = dp(52)
+        setPadding(dp(2), dp(5), dp(2), dp(5))
         setOnClickListener { action() }
     }
 
