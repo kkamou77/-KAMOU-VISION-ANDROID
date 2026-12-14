@@ -332,3 +332,10 @@
 - Ajout d'une API FastAPI en lecture seule pour exposer les éléments de la base SQLite sans inventer employeur, pays ou confirmation.
 - Ajout d'un Dockerfile et d'un workflow GitHub Actions pour compiler un APK debug.
 - Limites : backend non hébergé, sources de collecte toujours non homologuées/activées, notifications push instantanées non configurées, APK non compilé dans cet environnement faute d'Android SDK/Gradle.
+
+
+## Android 0.61.0 — harmonisation noir profond et or (2026-12-14)
+- Harmonisation des ressources système Android avec le fond noir profond (#07090D), l'or métallique (#D4AF37) et le texte ivoire (#F4F1E8).
+- Mise à jour du fond de l'icône de lancement, de l'accent natif, du fond de fenêtre et des barres système.
+- Version Android portée à 0.61.0 (versionCode 61).
+- Contrôle préalable 0.60.0 : tests unitaires, compilation debug, validation de l'API et smoke test sur émulateur réussis. La version 0.61.0 doit repasser ces contrôles avant livraison.
