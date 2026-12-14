@@ -453,20 +453,28 @@ class MainActivity : Activity() {
     ): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(13), dp(12), dp(11), dp(11))
+        setPadding(dp(15), dp(14), dp(13), dp(13))
+        elevation = dp(1).toFloat()
         background = android.graphics.drawable.GradientDrawable().apply {
             setColor(SURFACE)
-            cornerRadius = dp(18).toFloat()
+            cornerRadius = dp(21).toFloat()
             setStroke(dp(1), BORDER)
         }
         isClickable = true
         isFocusable = true
         contentDescription = "$title. $subtitle."
         setOnClickListener { action() }
-        addView(text(symbol, 22f, GREEN, true).apply {
-            setPadding(0, 0, 0, dp(4))
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        })
+        val iconWell = FrameLayout(this@MainActivity).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(if (darkMode) 0xFF183A2D.toInt() else 0xFFEAF3EC.toInt())
+                cornerRadius = dp(13).toFloat()
+            }
+            addView(text(symbol, 23f, GREEN, true).apply {
+                gravity = Gravity.CENTER
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, FrameLayout.LayoutParams(dp(42), dp(42)))
+        }
+        addView(iconWell, params(dp(42), dp(42)).apply { bottomMargin = dp(9) })
         addView(text(title, 14f, INK, true).apply {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         })
@@ -488,7 +496,8 @@ class MainActivity : Activity() {
     private fun buildTopBar(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(18), dp(10), dp(14), dp(10))
+        setPadding(dp(18), dp(11), dp(14), dp(11))
+        elevation = dp(5).toFloat()
         setBackgroundColor(NAVY)
         val brand = LinearLayout(this@MainActivity).apply {
             orientation = LinearLayout.VERTICAL
@@ -602,8 +611,9 @@ class MainActivity : Activity() {
         typeface = Typeface.DEFAULT_BOLD
         setTextColor(if (darkMode) 0xFFB9E7C9.toInt() else 0xFFFFFFFF.toInt())
         backgroundTintList = android.content.res.ColorStateList.valueOf(NAVY)
-        minHeight = dp(52); minimumHeight = dp(52)
+        minHeight = dp(54); minimumHeight = dp(54)
         setPadding(dp(2), dp(5), dp(2), dp(5))
+        stateListAnimator = null
         setOnClickListener { action() }
     }
 
