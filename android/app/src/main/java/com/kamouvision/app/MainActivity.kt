@@ -180,6 +180,17 @@ class MainActivity : Activity() {
             hint = "Métier, pays, visa, formation…"
             textSize = 15f
             setSingleLine(true)
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+            setOnEditorActionListener { view, actionId, _ ->
+                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH ||
+                    actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+                ) {
+                    val keyboard = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                    keyboard.hideSoftInputFromWindow(view.windowToken, 0)
+                    content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
+                    true
+                } else false
+            }
             setPadding(dp(14), dp(10), dp(14), dp(10))
             setTextColor(INK)
             setHintTextColor(MUTED)
