@@ -78,8 +78,10 @@ class MainActivity : Activity() {
         buildUi()
         restoreCachedFeed()
         refresh()
-        requestNotificationPermission()
-        root.post { if (!prefs.getBoolean("quick_profile_seen", false)) showQuickProfileSetup() }
+        root.post {
+            if (!prefs.getBoolean("quick_profile_seen", false)) showQuickProfileSetup()
+            else requestNotificationPermission()
+        }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
@@ -672,7 +674,14 @@ class MainActivity : Activity() {
             .setTitle("Commençons par votre projet")
             .setMessage("Répondez à ces 3 questions. Vous pourrez compléter le reste plus tard.")
             .setView(panel)
-            .setNegativeButton("Plus tard") { _, _ -> prefs.edit().putBoolean("quick_profile_seen", true).apply() }
+            .setNegativeButton("Plus tard") { _, _ ->
+                prefs.edit().putBoolean("quick_profile_seen", true).apply()
+                requestNotificationPermission()
+            }
+            .setOnCancelListener {
+                prefs.edit().putBoolean("quick_profile_seen", true).apply()
+                requestNotificationPermission()
+            }
             .setPositiveButton("Enregistrer") { _, _ ->
                 val editor = prefs.edit().putBoolean("quick_profile_seen", true)
                 editors.forEach { (key, field) -> editor.putString("profile_$key", field.text.toString().trim()) }
