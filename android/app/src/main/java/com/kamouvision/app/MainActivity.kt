@@ -187,7 +187,7 @@ class MainActivity : Activity() {
                 ) {
                     val keyboard = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
                     keyboard.hideSoftInputFromWindow(view.windowToken, 0)
-                    content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(700)) }
+                    scrollToOpportunityResults()
                     true
                 } else false
             }
@@ -267,6 +267,7 @@ class MainActivity : Activity() {
                         showFavoritesOnly = false; showTrackedOnly = false
                         selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
                         searchField.setText("")
+                        renderOpportunities()
                     }
                     1 -> {
                         showFavoritesOnly = true; showTrackedOnly = false
@@ -437,9 +438,15 @@ class MainActivity : Activity() {
         )
     }
 
+    private fun scrollToOpportunityResults() {
+        if (!::results.isInitialized) return
+        val scroll = content.parent as? ScrollView ?: return
+        scroll.post { scroll.smoothScrollTo(0, results.top) }
+    }
+
     private fun scrollToOpportunityFeed() {
         if (::results.isInitialized) renderOpportunities()
-        (content.parent as? ScrollView)?.smoothScrollTo(0, dp(760))
+        scrollToOpportunityResults()
     }
 
 
@@ -675,7 +682,7 @@ class MainActivity : Activity() {
                 showTrackedOnly = true
                 showFavoritesOnly = false
                 renderOpportunities()
-                content.parent?.let { (it as ScrollView).smoothScrollTo(0, dp(900)) }
+                scrollToOpportunityResults()
             }
             .show()
     }
