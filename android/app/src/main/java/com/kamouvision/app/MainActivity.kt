@@ -638,7 +638,7 @@ class MainActivity : Activity() {
     }
 
     private fun navButton(label: String, action: () -> Unit) = Button(this).apply {
-        val iconEnd = label.indexOf('\\n')
+        val iconEnd = label.indexOf('\n')
         text = if (iconEnd > 0) android.text.SpannableString(label).apply {
             setSpan(
                 android.text.style.RelativeSizeSpan(0.78f),
