@@ -463,20 +463,18 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(10), dp(7), dp(8), dp(7))
         setBackgroundColor(NAVY)
-        val logo = TextView(this@MainActivity).apply {
-            text = "K"
-            gravity = Gravity.CENTER
-            textSize = 21f
-            typeface = Typeface.create("serif", Typeface.BOLD)
-            setTextColor(NAVY)
+        val logo = ImageView(this@MainActivity).apply {
+            setImageResource(R.drawable.ic_kamou_foreground)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(dp(5), dp(5), dp(5), dp(5))
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(GOLD)
+                setColor(0xFF07090D.toInt())
                 setStroke(dp(1), GOLD)
             }
-            contentDescription = "Logo KAMOU VISION"
+            contentDescription = "Logo rond KAMOU VISION — communauté et progression"
         }
-        addView(logo, LinearLayout.LayoutParams(dp(42), dp(42)).apply { rightMargin = dp(9) })
+        addView(logo, LinearLayout.LayoutParams(dp(46), dp(46)).apply { rightMargin = dp(9) })
         val brand = LinearLayout(this@MainActivity).apply {
             orientation = LinearLayout.VERTICAL
             addView(text("KAMOU VISION", 16f, INK, true))
