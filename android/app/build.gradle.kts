@@ -18,8 +18,8 @@ android {
         applicationId = "com.kamouvision.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 61
-        versionName = "0.61.0"
+        versionCode = 63
+        versionName = "0.63.0"
     }
     signingConfigs {
         if (releaseSigningEnabled) {

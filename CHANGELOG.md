@@ -1,3 +1,12 @@
+# KAMOU VISION 0.63.0 — navigation visible et palette bleu nuit / blanc
+
+- Barre inférieure remontée au-dessus de la zone de navigation Android grâce à la prise en compte des insets système.
+- Hauteur de la barre réduite et libellés conservés; pictogrammes réduits pour une meilleure hiérarchie.
+- Palette unifiée : bleu nuit profond, surfaces bleu foncé, texte et pictogrammes blancs; suppression des accents or/ivoire de l'interface.
+- Icônes des six univers réduites pour équilibrer les cartes.
+- Thème natif Android, barre d'état, barre système et fond de l'icône harmonisés.
+- Version Android 0.63.0 / versionCode 63.
+
 # KAMOU VISION 0.59.0 — identité bleu nuit et or sur toute l’application
 
 - Application forcée sur une identité unique bleu nuit profond (#071426), surfaces bleu profond (#10243D), or (#D6AE55) et ivoire (#F5F3EC).
