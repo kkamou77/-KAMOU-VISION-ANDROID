@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-18T09:50:13.294040+00:00",
+  "checked_at": "2026-12-18T16:22:18.358555+00:00",
   "note": "Diagnostic only: aucune source n'est activée automatiquement.",
   "results": [
     {
@@ -158,6 +158,10 @@
       "status": "VALID_XML_FEED",
       "sample_items": [
         {
+          "title": "Statement on International Migrants Day",
+          "url": "https://www.canada.ca/en/immigration-refugees-citizenship/news/2026/12/statement-on-international-migrants-day.html"
+        },
+        {
           "title": "Building a stronger Canada through a well-managed, predictable immigration system",
           "url": "https://www.canada.ca/en/immigration-refugees-citizenship/news/2026/11/building-a-stronger-canada-through-a-well-managed-predictable-immigration-system.html"
         },
@@ -172,10 +176,6 @@
         {
           "title": "Changes to Express Entry for high-wage occupations",
           "url": "https://www.canada.ca/en/immigration-refugees-citizenship/news/2026/10/changes-to-express-entry-for-high-wage-occupations.html"
-        },
-        {
-          "title": "Minister Metlege Diab to make an announcement in Kitchener",
-          "url": "https://www.canada.ca/en/immigration-refugees-citizenship/news/2026/10/minister-metlege-diab-to-make-an-announcement-in-kitchener.html"
         }
       ]
     },
@@ -192,6 +192,10 @@
       "status": "VALID_XML_FEED",
       "sample_items": [
         {
+          "title": "Déclaration à l’occasion de la Journée internationale des migrants",
+          "url": "https://www.canada.ca/fr/immigration-refugies-citoyennete/nouvelles/2026/12/declaration-a-loccasion-de-la-journee-internationale-des-migrants.html"
+        },
+        {
           "title": "La ministre Metlege Diab souligne la façon dont le Canada collabore avec les provinces et les territoires afin de favoriser le maintien en poste des travailleuses et travailleurs.",
           "url": "https://www.canada.ca/fr/immigration-refugies-citoyennete/nouvelles/2026/11/la-ministre-metlege-diab-souligne-la-facon-dont-le-canada-collabore-avec-les-provinces-et-les-territoires-afin-de-favoriser-le-maintien-en-poste-de.html"
         },
@@ -206,10 +210,6 @@
         {
           "title": "Le secrétaire parlementaire Peter Fragiskatos fera une annonce soulignant les investissements du Budget 2026",
           "url": "https://www.canada.ca/fr/immigration-refugies-citoyennete/nouvelles/2026/11/le-secretaire-parlementaire-peter-fragiskatos-fera-une-annonce-soulignant-les-investissements-du-budget-2026.html"
-        },
-        {
-          "title": "Construire un Canada plus fort grâce à un système d’immigration bien géré et prévisible",
-          "url": "https://www.canada.ca/fr/immigration-refugies-citoyennete/nouvelles/2026/11/construire-un-canada-plus-fort-grace-a-un-systeme-dimmigration-bien-gere-et-previsible.html"
         }
       ]
     }
