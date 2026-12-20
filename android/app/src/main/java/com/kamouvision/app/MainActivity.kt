@@ -30,13 +30,14 @@ class MainActivity : Activity() {
     }
 
     private val darkMode: Boolean get() = true
-    private val NAVY: Int get() = 0xFF07090D.toInt()
-    private val INK: Int get() = 0xFFF4F1E8.toInt()
-    private val MUTED: Int get() = 0xFFB9B5A9.toInt()
-    private val BG: Int get() = 0xFF07090D.toInt()
+    // Identité KAMOU VISION : bleu profond, blanc et or.
+    private val NAVY: Int get() = 0xFF0B2342.toInt()
+    private val INK: Int get() = 0xFFF7F9FC.toInt()
+    private val MUTED: Int get() = 0xFFB8C7D9.toInt()
+    private val BG: Int get() = 0xFF07182B.toInt()
     private val GOLD: Int get() = 0xFFD4AF37.toInt()
-    private val SURFACE: Int get() = 0xFF111720.toInt()
-    private val BORDER: Int get() = 0xFF3B3425.toInt()
+    private val SURFACE: Int get() = 0xFF102844.toInt()
+    private val BORDER: Int get() = 0xFF294565.toInt()
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private lateinit var status: TextView
@@ -145,6 +146,11 @@ class MainActivity : Activity() {
         dashboardValues.clear()
 
         content.addView(buildBrandTicker(), params().apply { bottomMargin = dp(12) })
+        content.addView(buildSocialStories(), params().apply { bottomMargin = dp(12) })
+        content.addView(buildSocialComposer(), params().apply { bottomMargin = dp(14) })
+        content.addView(text("FIL D’ACTUALITÉ KAMOU VISION", 15f, INK, true).apply {
+            setPadding(dp(2), dp(2), 0, dp(9))
+        })
 
         // Accueil restructuré : une hiérarchie courte, lisible et orientée vers l'action.
         val welcome = LinearLayout(this).apply {
@@ -341,6 +347,83 @@ class MainActivity : Activity() {
         root.addView(buildBottomNavigation(), params())
         setContentView(root)
         homeBannerFlipper.startFlipping()
+    }
+
+    // Bandeau Stories : présentation sociale horizontale, prête à être reliée au stockage média.
+    private fun buildSocialStories(): LinearLayout {
+        val section = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        section.addView(text("STORIES", 12f, GOLD, true).apply { setPadding(dp(2), 0, 0, dp(8)) })
+        val strip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val scroller = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(strip)
+        }
+        val entries = listOf(
+            "＋" to "Votre story", "KV" to "KAMOU", "BTP" to "Métiers", "🌍" to "Mobilité", "🎓" to "Formation", "💼" to "Emploi"
+        )
+        entries.forEachIndexed { index, entry ->
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(7), dp(5), dp(7), dp(4))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    val message = if (index == 0) "La création et la publication des Stories seront activées avec le service média." else "Les Stories publiques seront chargées depuis le service KAMOU VISION."
+                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+                }
+            }
+            val avatar = text(entry.first, 16f, if (index == 0) GOLD else INK, true).apply {
+                gravity = Gravity.CENTER
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(if (index == 0) NAVY else 0xFF173A60.toInt())
+                    setStroke(dp(2), if (index == 0) GOLD else 0xFF6F91B8.toInt())
+                }
+            }
+            tile.addView(avatar, LinearLayout.LayoutParams(dp(54), dp(54)))
+            tile.addView(text(entry.second, 10f, MUTED, true).apply {
+                gravity = Gravity.CENTER
+                maxLines = 1
+                setPadding(0, dp(5), 0, 0)
+            })
+            strip.addView(tile, LinearLayout.LayoutParams(dp(72), dp(91)))
+        }
+        section.addView(scroller, params())
+        return section
+    }
+
+    // Carte de composition sociale ; aucune publication n'est envoyée tant que le backend n'est pas prêt.
+    private fun buildSocialComposer(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(14), dp(12), dp(14), dp(12))
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(SURFACE)
+            cornerRadius = dp(17).toFloat()
+            setStroke(dp(1), BORDER)
+        }
+        addView(text("Partager une information avec la communauté", 14f, INK, true))
+        val actions = horizontalRow().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(10), 0, 0)
+        }
+        val labels = listOf("Photo / vidéo", "Créer une publication", "Groupe")
+        labels.forEachIndexed { index, label ->
+            val button = TextView(this@MainActivity).apply {
+                text = label
+                textSize = 10.5f
+                gravity = Gravity.CENTER
+                setTextColor(if (index == 1) GOLD else MUTED)
+                setPadding(dp(5), dp(8), dp(5), dp(8))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    Toast.makeText(this@MainActivity, "Le module « $label » sera relié au service communautaire lors de la prochaine étape.", Toast.LENGTH_SHORT).show()
+                }
+            }
+            actions.addView(button, LinearLayout.LayoutParams(0, dp(38), 1f))
+        }
+        addView(actions)
     }
 
     private fun buildHomeBannerCarousel(): ViewFlipper {
