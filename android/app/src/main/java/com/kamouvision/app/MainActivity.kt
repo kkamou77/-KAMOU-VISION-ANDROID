@@ -116,7 +116,7 @@ class MainActivity : Activity() {
             backgroundTintList = android.content.res.ColorStateList.valueOf(if (primary) 0xFFD4AF37.toInt() else 0xFF171B22.toInt())
             val actionIcon = when {
                 label.contains("explorer", true) || label.contains("rechercher", true) -> R.drawable.ic_nav_search
-                label.contains("actualiser", true) || label.contains("rafraîchir", true) -> R.drawable.ic_nav_sparkle
+                label.contains("actualiser", true) || label.contains("rafraîchir", true) -> R.drawable.ic_nav_tracking
                 label.contains("profil", true) -> R.drawable.ic_nav_profile
                 label.contains("notification", true) || label.contains("alerte", true) -> R.drawable.ic_nav_bell
                 label.contains("favori", true) -> R.drawable.ic_nav_favorites
@@ -145,38 +145,11 @@ class MainActivity : Activity() {
         }
         dashboardValues.clear()
 
-        content.addView(buildBrandTicker(), params().apply { bottomMargin = dp(12) })
         content.addView(buildSocialStories(), params().apply { bottomMargin = dp(12) })
         content.addView(buildSocialComposer(), params().apply { bottomMargin = dp(14) })
         content.addView(text("FIL D’ACTUALITÉ KAMOU VISION", 15f, INK, true).apply {
             setPadding(dp(2), dp(2), 0, dp(9))
         })
-
-        // Accueil restructuré : une hiérarchie courte, lisible et orientée vers l'action.
-        val welcome = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(22), dp(20), dp(20))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                orientation = android.graphics.drawable.GradientDrawable.Orientation.TL_BR
-                colors = intArrayOf(0xFF101722.toInt(), 0xFF07090D.toInt())
-                cornerRadius = dp(24).toFloat()
-                setStroke(dp(1), 0xFFD4AF37.toInt())
-            }
-        }
-        welcome.addView(text("VOTRE MOBILITÉ. VOTRE AVENIR.", 11f, 0xFFD4AF37.toInt(), true))
-        welcome.addView(text("KAMOU VISION", 29f, 0xFFF4F1E8.toInt(), true).apply {
-            setPadding(0, dp(7), 0, dp(5))
-        })
-        welcome.addView(text("Emploi, formation et démarches légales dans plusieurs pays.", 14f, 0xFFE4E0D5.toInt()).apply {
-            setPadding(0, 0, 0, dp(15))
-        })
-        welcome.addView(actionButton("Explorer les opportunités  →", {
-            searchField.requestFocus()
-            renderOpportunities()
-        }, true))
-        content.addView(welcome, params().apply { bottomMargin = dp(14) })
-
-        content.addView(buildHomeBannerCarousel())
 
         // Recherche placée tôt dans le parcours, avec recherche vocale conservée.
         content.addView(text("QUE RECHERCHEZ-VOUS ?", 12f, 0xFFD4AF37.toInt(), true).apply {
@@ -227,11 +200,6 @@ class MainActivity : Activity() {
             background = android.graphics.drawable.GradientDrawable().apply { setColor(SURFACE); cornerRadius = dp(14).toFloat(); setStroke(dp(1), BORDER) }
         }, params(dp(54), dp(54)).apply { leftMargin = dp(8) })
         content.addView(searchRow, params().apply { bottomMargin = dp(16) })
-
-        content.addView(text("ACCÈS DIRECT", 12f, 0xFFD4AF37.toInt(), true).apply {
-            setPadding(dp(2), 0, 0, dp(9))
-        })
-        content.addView(homeShortcutGrid())
 
         // Indicateurs regroupés sur une seule ligne au lieu de multiplier les panneaux.
         content.addView(text("MON ESPACE", 16f, INK, true).apply {
@@ -316,7 +284,7 @@ class MainActivity : Activity() {
         status = text("Connexion au serveur…", 12f, 0xFFF0D99A.toInt(), true).apply {
             setPadding(dp(12), dp(10), dp(12), dp(10))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF07090D.toInt())
+                setColor(BG)
                 cornerRadius = dp(11).toFloat()
                 setStroke(dp(1), 0xFF8C742D.toInt())
             }
@@ -618,16 +586,18 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(11), dp(7), dp(11), dp(7))
         background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(0xFF10141B.toInt())
+            setColor(SURFACE)
             cornerRadius = dp(14).toFloat()
-            setStroke(dp(1), GOLD)
+            setStroke(dp(1), BORDER)
         }
-        addView(ImageView(this@MainActivity).apply {
-            setImageResource(R.drawable.ic_nav_sparkle)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            contentDescription = null
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, LinearLayout.LayoutParams(dp(16), dp(16)).apply { rightMargin = dp(9) })
+        addView(text("K", 16f, GOLD, true).apply {
+            gravity = Gravity.CENTER
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(NAVY)
+                setStroke(dp(1), GOLD)
+            }
+        }, LinearLayout.LayoutParams(dp(28), dp(28)).apply { rightMargin = dp(9) })
         val ticker = TextView(this@MainActivity).apply {
             text = "KAMOU VISION  •  EMPLOI INTERNATIONAL  •  OFFRES BTP  •  AGRICULTURE  •  FORMATION  •  VISAS ET DÉMARCHES LÉGALES  •  ACTUALITÉS OFFICIELLES  •  "
             textSize = 11f
@@ -715,14 +685,8 @@ class MainActivity : Activity() {
             renderOpportunities()
             scrollToOpportunityResults()
         }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        addView(navButton(R.drawable.ic_nav_tracking, "Suivi") {
-            showTrackedOnly = true; showFavoritesOnly = false
-            selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
-            searchField.setText("")
-            renderOpportunities()
-            scrollToOpportunityResults()
-        }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        addView(navButton(R.drawable.ic_nav_profile, "Profil") { showProfileEditor() }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        addView(navButton(R.drawable.ic_nav_bell, "Notifications") { showNotificationCenter() }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        addView(navButton(R.drawable.ic_nav_menu, "Menu") { showMainMenu(this) }, LinearLayout.LayoutParams(0, dp(52), 1f))
     }
 
     private fun navButton(icon: Int, label: String, action: () -> Unit): LinearLayout =
