@@ -63,6 +63,47 @@ fi
 
 # La ligne technique de synchronisation est volontairement masquée sur l'accueil.
 # La vérification porte sur l'écran, les cibles tactiles et le service planifié.
+# Tester les cinq zones tactiles de la barre inférieure à partir de leurs
+# limites réelles exposées par l'arbre d'accessibilité Android.
+for label in "Accueil" "Vidéos" "Groupes" "Alertes" "Menu"; do
+  dump_ui
+  BOUNDS=$(python - "$WINDOW_XML" "$label" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+target = "Navigation: " + sys.argv[2]
+for node in root.iter("node"):
+    if node.attrib.get("content-desc") == target:
+        print(node.attrib.get("bounds", ""))
+        break
+PY
+)
+  if [ -z "$BOUNDS" ]; then
+    echo "Cible tactile introuvable dans la barre inférieure : $label"
+    dump_diagnostics
+    exit 1
+  fi
+  set -- $(python - "$BOUNDS" <<'PY'
+import re, sys
+m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", sys.argv[1])
+if not m:
+    raise SystemExit("Bounds UI invalides: " + sys.argv[1])
+x1,y1,x2,y2 = map(int,m.groups())
+print((x1+x2)//2, (y1+y2)//2)
+PY
+)
+  adb shell input tap "$1" "$2"
+  sleep 2
+  adb shell dumpsys activity activities > "$ACTIVITY_FILE"
+  if ! grep -q "com.kamouvision.app/.MainActivity" "$ACTIVITY_FILE"; then
+    echo "Le bouton $label a quitté ou fait planter l'application."
+    dump_diagnostics
+    exit 1
+  fi
+  adb shell input keyevent BACK
+  sleep 1
+done
+
 adb shell input keyevent KEYCODE_HOME
 sleep 2
 adb shell dumpsys jobscheduler > "$JOBS_FILE"
