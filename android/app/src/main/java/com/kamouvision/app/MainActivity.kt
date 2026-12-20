@@ -172,6 +172,8 @@ class MainActivity : Activity() {
         }
         dashboardValues.clear()
 
+        // Initialise le carrousel avant son démarrage en fin de construction de l’écran.
+        content.addView(buildHomeBannerCarousel(), params().apply { bottomMargin = dp(12) })
         content.addView(buildSocialStories(), params().apply { bottomMargin = dp(12) })
         content.addView(buildSocialComposer(), params().apply { bottomMargin = dp(14) })
         content.addView(text("FIL D’ACTUALITÉ KAMOU VISION", 15f, INK, true).apply {
