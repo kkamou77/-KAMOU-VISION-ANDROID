@@ -56,6 +56,7 @@ class MainActivity : Activity() {
     private var applicationStatuses: MutableMap<String, String> = mutableMapOf()
     private val applicationUpdatedAt = mutableMapOf<String, Long>()
     private val prefs by lazy { getSharedPreferences("kamou", Context.MODE_PRIVATE) }
+    private var followedCommunityGroupIds: Set<String> = emptySet()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -65,6 +66,7 @@ class MainActivity : Activity() {
         window.decorView.systemUiVisibility = 0
         favoriteIds = prefs.getStringSet("favorite_ids", emptySet())?.toSet() ?: emptySet()
         likedOpportunityIds = prefs.getStringSet("liked_opportunity_ids", emptySet())?.toSet() ?: emptySet()
+        followedCommunityGroupIds = prefs.getStringSet("followed_community_group_ids", emptySet())?.toSet() ?: emptySet()
         try {
             val saved = org.json.JSONObject(prefs.getString("application_statuses", "{}") ?: "{}")
             saved.keys().forEach { key -> applicationStatuses[key] = saved.optString(key) }
@@ -355,7 +357,7 @@ class MainActivity : Activity() {
             "Des communautés seront organisées par métier, pays, formation et projet professionnel pour faciliter les échanges entre membres.",
             "Découvrir les groupes"
         ) {
-            showSocialModule("Groupes communautaires", "Les groupes sont préparés dans l'interface. La création de groupes, les adhésions et les discussions nécessitent encore le service communautaire.")
+            showCommunityGroupsDialog()
         }, params().apply { bottomMargin = dp(16) })
 
         scroll.addView(content)
@@ -778,6 +780,68 @@ class MainActivity : Activity() {
             true
         }
         menu.show()
+    }
+
+    private fun showCommunityGroupsDialog() {
+        val groups = listOf(
+            Triple("btp-gros-oeuvre", "BTP — Gros œuvre", "Maçons, coffreurs, ferrailleurs et ouvriers du béton armé."),
+            Triple("emploi-europe", "Emploi en Europe", "Offres, démarches légales et préparation des candidatures."),
+            Triple("france-btp", "BTP en France", "Recrutement, entreprises et informations sur les démarches de travail."),
+            Triple("italie-travail", "Travail en Italie", "Emploi, agriculture, construction et procédures officielles."),
+            Triple("formation-metiers", "Formations et métiers", "Apprentissage, perfectionnement et reconnaissance des compétences."),
+            Triple("entraide-candidats", "Entraide des candidats", "Conseils pratiques, retours d'expérience et préparation des dossiers.")
+        )
+        val list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(2), dp(4), dp(2), dp(4))
+        }
+        groups.forEach { group ->
+            val (id, title, description) = group
+            val followed = followedCommunityGroupIds.contains(id)
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(13), dp(11), dp(13), dp(11))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(SURFACE)
+                    cornerRadius = dp(13).toFloat()
+                    setStroke(dp(1), BORDER)
+                }
+            }
+            item.addView(text(title, 15f, INK, true))
+            item.addView(text(description, 12.5f, MUTED).apply {
+                setPadding(0, dp(4), 0, dp(7))
+            })
+            val followButton = actionButton(
+                if (followed) "Suivi sur cet appareil ✓" else "Suivre ce groupe",
+                {
+                    val updated = followedCommunityGroupIds.toMutableSet()
+                    val nowFollowed = if (updated.contains(id)) {
+                        updated.remove(id)
+                        false
+                    } else {
+                        updated.add(id)
+                        true
+                    }
+                    followedCommunityGroupIds = updated.toSet()
+                    prefs.edit().putStringSet("followed_community_group_ids", followedCommunityGroupIds).apply()
+                    (it as? Button)?.text = if (nowFollowed) "Suivi sur cet appareil ✓" else "Suivre ce groupe"
+                    (it as? Button)?.setTextColor(if (nowFollowed) GOLD else INK)
+                }
+            )
+            followButton.setTextColor(if (followed) GOLD else INK)
+            item.addView(followButton)
+            list.addView(item, params().apply { bottomMargin = dp(8) })
+        }
+        val scroll = ScrollView(this).apply {
+            isFillViewport = false
+            addView(list)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Groupes KAMOU VISION")
+            .setMessage("Choisissez les communautés à suivre. Le suivi est enregistré localement ; l'adhésion publique et les discussions seront disponibles après connexion du serveur communautaire.")
+            .setView(scroll)
+            .setPositiveButton("Fermer", null)
+            .show()
     }
 
     private fun showSocialModule(title: String, detail: String) {
