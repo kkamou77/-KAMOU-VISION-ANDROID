@@ -133,7 +133,34 @@ class MainActivity : Activity() {
             setOnClickListener { action() }
         }
 
-    private fun buildUi() {
+    private private fun buildSocialDestination(title: String, subtitle: String, description: String, actionLabel: String, action: () -> Unit): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(15), dp(14), dp(15), dp(14))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(SURFACE)
+                cornerRadius = dp(16).toFloat()
+                setStroke(dp(1), BORDER)
+            }
+            contentDescription = title
+            addView(text(subtitle.uppercase(Locale.FRANCE), 10.5f, GOLD, true))
+            addView(text(title, 17f, INK, true).apply { setPadding(0, dp(5), 0, dp(5)) })
+            addView(text(description, 12.5f, MUTED))
+            addView(actionButton(actionLabel, action).apply { setPadding(dp(4), dp(8), dp(4), dp(2)) })
+        }
+
+    private fun scrollToSocialDestination(title: String) {
+        val scroll = content.parent as? ScrollView ?: return
+        for (index in 0 until content.childCount) {
+            val child = content.getChildAt(index)
+            if (child.contentDescription == title) {
+                scroll.smoothScrollTo(0, child.top)
+                return
+            }
+        }
+    }
+
+    fun buildUi() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(BG)
@@ -307,7 +334,25 @@ class MainActivity : Activity() {
             setPadding(0, dp(6), 0, dp(10))
         })
         alerts.addView(actionButton("Consulter mes notifications", ::showNotificationCenter))
-        content.addView(alerts)
+        content.addView(alerts, params().apply { bottomMargin = dp(14) })
+
+        content.addView(buildSocialDestination(
+            "ESPACE VIDÉOS",
+            "Vidéos et témoignages",
+            "Un espace pour découvrir des conseils métiers, des témoignages de travailleurs, des présentations de formations et des informations utiles. Les vidéos seront publiées ici après connexion du service média.",
+            "Comprendre l'espace vidéos"
+        ) {
+            showSocialModule("Espace vidéos", "Cet espace est préparé. La lecture, l'envoi et l'hébergement des vidéos nécessitent encore le service média.")
+        }, params().apply { bottomMargin = dp(12) })
+
+        content.addView(buildSocialDestination(
+            "GROUPES COMMUNAUTAIRES",
+            "Groupes et entraide",
+            "Des communautés seront organisées par métier, pays, formation et projet professionnel pour faciliter les échanges entre membres.",
+            "Découvrir les groupes"
+        ) {
+            showSocialModule("Groupes communautaires", "Les groupes sont préparés dans l'interface. La création de groupes, les adhésions et les discussions nécessitent encore le service communautaire.")
+        }, params().apply { bottomMargin = dp(16) })
 
         scroll.addView(content)
         root.addView(buildTopBar(), params())
@@ -688,10 +733,10 @@ class MainActivity : Activity() {
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) }
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
         addView(navButton(R.drawable.ic_nav_video, "Vidéos") {
-            showSocialModule("Vidéos KAMOU", "L'espace vidéos est prévu pour les vidéos métiers, témoignages, formations et informations utiles. La lecture et la publication seront activées lorsque le service média sera connecté.")
+            scrollToSocialDestination("ESPACE VIDÉOS")
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
         addView(navButton(R.drawable.ic_nav_groups, "Groupes") {
-            showSocialModule("Groupes KAMOU", "Les groupes permettront aux membres d'échanger par métier, pays, formation et projet professionnel. La création et les discussions nécessitent encore le service communautaire.")
+            scrollToSocialDestination("GROUPES COMMUNAUTAIRES")
         }, LinearLayout.LayoutParams(0, dp(54), 1f))
         addView(navButton(R.drawable.ic_nav_bell, "Alertes") {
             showNotificationCenter()
