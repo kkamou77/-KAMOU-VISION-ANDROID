@@ -133,7 +133,7 @@ class MainActivity : Activity() {
             setOnClickListener { action() }
         }
 
-    private private fun buildSocialDestination(title: String, subtitle: String, description: String, actionLabel: String, action: () -> Unit): LinearLayout =
+    private fun buildSocialDestination(title: String, subtitle: String, description: String, actionLabel: String, action: () -> Unit): LinearLayout =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(15), dp(14), dp(15), dp(14))
