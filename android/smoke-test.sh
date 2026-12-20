@@ -66,6 +66,17 @@ fi
 # Tester les cinq zones tactiles de la barre inférieure à partir de leurs
 # limites réelles exposées par l'arbre d'accessibilité Android.
 for label in "Accueil" "Vidéos" "Groupes" "Alertes" "Menu"; do
+  # Chaque onglet est testé depuis un écran d'accueil propre. Ne pas envoyer
+  # BACK après le clic : sur Accueil, BACK quitte normalement l'application.
+  adb shell am force-stop com.kamouvision.app
+  adb shell am start -W -n com.kamouvision.app/.MainActivity
+  sleep 3
+  adb shell dumpsys activity activities > "$ACTIVITY_FILE"
+  if ! grep -q "com.kamouvision.app/.MainActivity" "$ACTIVITY_FILE"; then
+    echo "MainActivity ne s'ouvre pas avant le test du bouton $label."
+    dump_diagnostics
+    exit 1
+  fi
   dump_ui
   BOUNDS=$(python - "$WINDOW_XML" "$label" <<'PY'
 import sys
@@ -100,8 +111,6 @@ PY
     dump_diagnostics
     exit 1
   fi
-  adb shell input keyevent BACK
-  sleep 1
 done
 
 adb shell input keyevent KEYCODE_HOME
