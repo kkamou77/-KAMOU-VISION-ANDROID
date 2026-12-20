@@ -363,6 +363,37 @@ class MainActivity : Activity() {
     }
 
     // Bandeau Stories : présentation sociale horizontale, prête à être reliée au stockage média.
+    private fun showStoryDraftComposer() {
+        val editor = EditText(this).apply {
+            hint = "Écrivez le texte de votre Story…"
+            minLines = 3
+            maxLines = 5
+            setTextColor(INK)
+            setHintTextColor(MUTED)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(SURFACE)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), BORDER)
+            }
+            setText(prefs.getString("social_story_draft", "") ?: "")
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Préparer une Story")
+            .setMessage("Rédigez votre texte. Il sera enregistré sur ce téléphone comme brouillon ; la diffusion sera disponible après connexion du service média.")
+            .setView(editor)
+            .setNegativeButton("Annuler", null)
+            .setNeutralButton("Effacer") { _, _ ->
+                prefs.edit().remove("social_story_draft").apply()
+                Toast.makeText(this, "Brouillon de Story effacé", Toast.LENGTH_SHORT).show()
+            }
+            .setPositiveButton("Enregistrer") { _, _ ->
+                prefs.edit().putString("social_story_draft", editor.text?.toString()?.trim().orEmpty()).apply()
+                Toast.makeText(this, "Brouillon de Story enregistré", Toast.LENGTH_SHORT).show()
+            }
+            .show()
+    }
+
     private fun buildSocialStories(): LinearLayout {
         val section = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         section.addView(text("STORIES", 12f, GOLD, true).apply { setPadding(dp(2), 0, 0, dp(8)) })
@@ -382,8 +413,12 @@ class MainActivity : Activity() {
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
-                    val message = if (index == 0) "La création et la publication des Stories seront activées avec le service média." else "Les Stories publiques seront chargées depuis le service KAMOU VISION."
-                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+                    if (index == 0) {
+                        showStoryDraftComposer()
+                    } else {
+                        val category = entry.second
+                        showSocialModule("Stories $category", "Les Stories $category apparaîtront ici lorsque le service média KAMOU VISION sera connecté. Préparez votre propre Story depuis « Votre story ».")
+                    }
                 }
             }
             val avatar = text(entry.first, 16f, if (index == 0) GOLD else INK, true).apply {
