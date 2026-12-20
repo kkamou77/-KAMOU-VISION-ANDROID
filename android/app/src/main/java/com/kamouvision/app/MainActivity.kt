@@ -795,6 +795,8 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(2), dp(4), dp(2), dp(4))
         }
+        list.addView(actionButton("Proposer un groupe", ::showCommunityGroupProposalComposer, primary = true),
+            params().apply { bottomMargin = dp(10) })
         groups.forEach { group ->
             val (id, title, description) = group
             val followed = followedCommunityGroupIds.contains(id)
@@ -842,6 +844,54 @@ class MainActivity : Activity() {
             .setMessage("Choisissez les communautés à suivre. Le suivi est enregistré localement ; l'adhésion publique et les discussions seront disponibles après connexion du serveur communautaire.")
             .setView(scroll)
             .setPositiveButton("Fermer", null)
+            .show()
+    }
+
+    private fun showCommunityGroupProposalComposer() {
+        val titleInput = EditText(this).apply {
+            hint = "Nom du groupe"
+            setSingleLine(true)
+            setTextColor(INK)
+            setHintTextColor(MUTED)
+        }
+        val descriptionInput = EditText(this).apply {
+            hint = "Décrivez le thème et l'objectif du groupe"
+            minLines = 3
+            maxLines = 5
+            setTextColor(INK)
+            setHintTextColor(MUTED)
+        }
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            addView(titleInput, params().apply { bottomMargin = dp(8) })
+            addView(descriptionInput, params())
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Proposer une communauté")
+            .setMessage("Votre proposition sera enregistrée comme brouillon sur ce téléphone. Elle ne sera pas publiée ni envoyée aux autres membres.")
+            .setView(form)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Enregistrer le brouillon") { _, _ ->
+                val title = titleInput.text?.toString()?.trim().orEmpty()
+                val description = descriptionInput.text?.toString()?.trim().orEmpty()
+                if (title.isBlank()) {
+                    Toast.makeText(this, "Ajoutez un nom de groupe.", Toast.LENGTH_SHORT).show()
+                } else {
+                    val proposals = try {
+                        org.json.JSONArray(prefs.getString("community_group_proposals", "[]") ?: "[]")
+                    } catch (_: Exception) {
+                        org.json.JSONArray()
+                    }
+                    proposals.put(org.json.JSONObject().apply {
+                        put("title", title)
+                        put("description", description)
+                        put("created_at", System.currentTimeMillis())
+                    })
+                    prefs.edit().putString("community_group_proposals", proposals.toString()).apply()
+                    Toast.makeText(this, "Proposition enregistrée sur ce téléphone.", Toast.LENGTH_LONG).show()
+                }
+            }
             .show()
     }
 
