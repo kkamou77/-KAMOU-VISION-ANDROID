@@ -1894,6 +1894,10 @@ class MainActivity : Activity() {
                 showOpportunityCommentDraft(row.id, row.title)
             })
             socialActions.addView(commentButton, LinearLayout.LayoutParams(0, dp(46), 1f).apply { leftMargin = dp(6) })
+            val shareButton = actionButton("Partager", {
+                shareOpportunity(row.title, row.employer, row.country, row.summary, row.url)
+            })
+            socialActions.addView(shareButton, LinearLayout.LayoutParams(0, dp(46), 1f).apply { leftMargin = dp(6) })
             item.addView(socialActions)
 
             val controls = horizontalRow()
@@ -1909,6 +1913,27 @@ class MainActivity : Activity() {
             controls.addView(trackingButton, LinearLayout.LayoutParams(0, dp(54), 1f).apply { leftMargin = dp(8) })
             item.addView(controls)
             results.addView(item)
+        }
+    }
+
+    private fun shareOpportunity(title: String, employer: String, country: String, summary: String, url: String) {
+        val message = buildString {
+            append(title)
+            if (employer.isNotBlank()) append("\\nEmployeur : $employer")
+            if (country.isNotBlank()) append("\\nPays : $country")
+            if (summary.isNotBlank()) append("\\n\\n$summary")
+            if (Api.isSafeHttpsUrl(url)) append("\\n\\nAnnonce : $url")
+            append("\\n\\nPartagé depuis KAMOU VISION")
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, title)
+            putExtra(Intent.EXTRA_TEXT, message)
+        }
+        try {
+            startActivity(Intent.createChooser(intent, "Partager cette publication"))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Aucune application de partage disponible", Toast.LENGTH_SHORT).show()
         }
     }
 
