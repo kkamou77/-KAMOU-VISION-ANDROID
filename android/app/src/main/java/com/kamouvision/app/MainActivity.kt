@@ -63,6 +63,9 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = BG
         window.navigationBarColor = NAVY
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
         window.decorView.systemUiVisibility = 0
         favoriteIds = prefs.getStringSet("favorite_ids", emptySet())?.toSet() ?: emptySet()
         likedOpportunityIds = prefs.getStringSet("liked_opportunity_ids", emptySet())?.toSet() ?: emptySet()
@@ -168,6 +171,18 @@ class MainActivity : Activity() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(BG)
+            // Android 15 peut dessiner l'application derrière la barre système.
+            // Réserve explicitement sa hauteur pour garder la navigation de l'app accessible.
+            setOnApplyWindowInsetsListener { view, insets ->
+                val bottomInset = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    insets.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom
+                } else {
+                    @Suppress("DEPRECATION")
+                    insets.systemWindowInsetBottom
+                }
+                view.setPadding(0, 0, 0, bottomInset + dp(6))
+                insets
+            }
         }
         val scroll = ScrollView(this).apply { isFillViewport = true }
         content = LinearLayout(this).apply {
@@ -375,6 +390,7 @@ class MainActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(buildBottomNavigation(), params())
         setContentView(root)
+        root.requestApplyInsets()
         homeBannerFlipper.startFlipping()
     }
 
