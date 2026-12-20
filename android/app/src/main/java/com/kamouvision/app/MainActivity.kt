@@ -47,6 +47,7 @@ class MainActivity : Activity() {
     private lateinit var searchField: EditText
     private var opportunities: List<Opportunity> = emptyList()
     private var favoriteIds: Set<String> = emptySet()
+    private var likedOpportunityIds: Set<String> = emptySet()
     private var showFavoritesOnly = false
     private var showTrackedOnly = false
     private var selectedJobTerms: List<String> = emptyList()
@@ -63,6 +64,7 @@ class MainActivity : Activity() {
         window.navigationBarColor = NAVY
         window.decorView.systemUiVisibility = 0
         favoriteIds = prefs.getStringSet("favorite_ids", emptySet())?.toSet() ?: emptySet()
+        likedOpportunityIds = prefs.getStringSet("liked_opportunity_ids", emptySet())?.toSet() ?: emptySet()
         try {
             val saved = org.json.JSONObject(prefs.getString("application_statuses", "{}") ?: "{}")
             saved.keys().forEach { key -> applicationStatuses[key] = saved.optString(key) }
@@ -1881,6 +1883,19 @@ class MainActivity : Activity() {
                 officialButton.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_nav_external, 0, 0, 0)
                 item.addView(officialButton.apply { layoutParams = params().apply { topMargin = dp(8); bottomMargin = dp(6) } })
             }
+            val socialActions = horizontalRow()
+            val liked = likedOpportunityIds.contains(row.id)
+            val likeButton = actionButton(if (liked) "J’aime ✓" else "J’aime", {
+                toggleOpportunityLike(row.id)
+            })
+            likeButton.setTextColor(if (liked) GOLD else INK)
+            socialActions.addView(likeButton, LinearLayout.LayoutParams(0, dp(46), 1f))
+            val commentButton = actionButton("Commenter", {
+                showOpportunityCommentDraft(row.id, row.title)
+            })
+            socialActions.addView(commentButton, LinearLayout.LayoutParams(0, dp(46), 1f).apply { leftMargin = dp(6) })
+            item.addView(socialActions)
+
             val controls = horizontalRow()
             val favoriteButton = actionButton(if (favoriteIds.contains(row.id)) "Enregistrée" else "Favoris", {
                 toggleFavorite(row.id)
@@ -1895,6 +1910,44 @@ class MainActivity : Activity() {
             item.addView(controls)
             results.addView(item)
         }
+    }
+
+    private fun toggleOpportunityLike(id: String) {
+        likedOpportunityIds = if (likedOpportunityIds.contains(id)) likedOpportunityIds - id else likedOpportunityIds + id
+        prefs.edit().putStringSet("liked_opportunity_ids", likedOpportunityIds).apply()
+        renderOpportunities()
+    }
+
+    private fun showOpportunityCommentDraft(id: String, title: String) {
+        val key = "social_comment_$id"
+        val editor = EditText(this).apply {
+            hint = "Écrivez un commentaire ou une question…"
+            minLines = 3
+            maxLines = 6
+            setTextColor(INK)
+            setHintTextColor(MUTED)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(SURFACE)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), BORDER)
+            }
+            setText(prefs.getString(key, "") ?: "")
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Commenter")
+            .setMessage("Publication : $title\nLe commentaire sera enregistré sur ce téléphone. Les échanges publics seront activés avec le service communautaire.")
+            .setView(editor)
+            .setNegativeButton("Fermer", null)
+            .setNeutralButton("Effacer") { _, _ ->
+                prefs.edit().remove(key).apply()
+                Toast.makeText(this, "Brouillon de commentaire effacé", Toast.LENGTH_SHORT).show()
+            }
+            .setPositiveButton("Enregistrer") { _, _ ->
+                prefs.edit().putString(key, editor.text?.toString()?.trim().orEmpty()).apply()
+                Toast.makeText(this, "Commentaire enregistré comme brouillon", Toast.LENGTH_SHORT).show()
+            }
+            .show()
     }
 
     private fun countryBadge(country: String): TextView {
