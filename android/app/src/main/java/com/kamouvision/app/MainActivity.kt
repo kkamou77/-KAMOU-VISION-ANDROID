@@ -615,48 +615,58 @@ class MainActivity : Activity() {
     private fun showMainMenu(anchor: View) {
         val menu = PopupMenu(this, anchor)
         val labels = listOf(
-            "Accueil", "Trouver un emploi", "Mes favoris", "Mes candidatures",
-            "Mon profil", "Centre d'information et de prévention", "Visas et démarches par pays",
-            "Vérifier une offre", "Aide", "Centre de notifications",
-            "Paramètres du serveur", "Préparer mon projet de départ", "Confidentialité et effacement des données",
-            "Sauvegarder / restaurer mes données"
+            "Emploi et opportunités", "Mes candidatures", "Mon profil",
+            "Mobilité et visas", "Formation et informations", "Plus…"
         )
         labels.forEachIndexed { index, label -> menu.menu.add(0, index, index, label) }
         menu.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                0 -> {
-                    showFavoritesOnly = false; showTrackedOnly = false
-                    selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
-                    searchField.setText("")
-                    content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) }
-                }
-                1 -> showGuidedSearch()
-                2 -> {
-                    showFavoritesOnly = true; showTrackedOnly = false
-                    selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
-                    searchField.setText("")
-                    renderOpportunities()
-                }
-                3 -> {
+                0 -> showGuidedSearch()
+                1 -> {
                     showTrackedOnly = true; showFavoritesOnly = false
                     selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
-                    searchField.setText("")
-                    renderOpportunities()
+                    searchField.setText(""); renderOpportunities(); scrollToOpportunityResults()
                 }
-                4 -> showProfileEditor()
-                5 -> showLearningCenter()
-                6 -> showVisaGuides()
-                7 -> showVerificationHelp()
-                8 -> showHelp()
-                9 -> showNotificationCenter()
-                10 -> configureServer()
-                11 -> showDepartureAssistant()
-                12 -> showPrivacyControls()
-                13 -> showBackupOptions()
+                2 -> showProfileEditor()
+                3 -> showVisaGuides()
+                4 -> showLearningCenter()
+                5 -> showMoreMenu(anchor)
             }
             true
         }
         menu.show()
+    }
+
+    private fun showMoreMenu(anchor: View) {
+        val menu = PopupMenu(this, anchor)
+        val labels = listOf("Mes favoris", "Vérifier une offre", "Centre de notifications",
+            "Préparer mon projet de départ", "Aide", "Confidentialité", "Sauvegarde des données")
+        labels.forEachIndexed { index, label -> menu.menu.add(0, index, index, label) }
+        menu.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                0 -> {
+                    showFavoritesOnly = true; showTrackedOnly = false
+                    selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
+                    searchField.setText(""); renderOpportunities(); scrollToOpportunityResults()
+                }
+                1 -> showVerificationHelp()
+                2 -> showNotificationCenter()
+                3 -> showDepartureAssistant()
+                4 -> showHelp()
+                5 -> showPrivacyControls()
+                6 -> showBackupOptions()
+            }
+            true
+        }
+        menu.show()
+    }
+
+    private fun showSocialModule(title: String, detail: String) {
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(detail)
+            .setPositiveButton("D'accord", null)
+            .show()
     }
 
     private fun horizontalRow() = LinearLayout(this).apply {
@@ -667,26 +677,28 @@ class MainActivity : Activity() {
     private fun weighted() = LinearLayout.LayoutParams(0, dp(62), 1f)
 
     private fun buildBottomNavigation(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-        setPadding(dp(5), dp(3), dp(5), dp(3)); setBackgroundColor(NAVY)
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER
+        setPadding(dp(5), dp(3), dp(5), dp(3))
+        setBackgroundColor(NAVY)
         addView(navButton(R.drawable.ic_nav_home, "Accueil") {
             showFavoritesOnly = false; showTrackedOnly = false
             selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
             searchField.setText("")
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) }
-        }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        addView(navButton(R.drawable.ic_nav_search, "Rechercher") {
-            searchField.requestFocus(); scrollToOpportunityResults()
-        }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        addView(navButton(R.drawable.ic_nav_favorites, "Favoris") {
-            showFavoritesOnly = true; showTrackedOnly = false
-            selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
-            searchField.setText("")
-            renderOpportunities()
-            scrollToOpportunityResults()
-        }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        addView(navButton(R.drawable.ic_nav_bell, "Notifications") { showNotificationCenter() }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        addView(navButton(R.drawable.ic_nav_menu, "Menu") { showMainMenu(this) }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        addView(navButton(R.drawable.ic_nav_video, "Vidéos") {
+            showSocialModule("Vidéos KAMOU", "L'espace vidéos est prévu pour les vidéos métiers, témoignages, formations et informations utiles. La lecture et la publication seront activées lorsque le service média sera connecté.")
+        }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        addView(navButton(R.drawable.ic_nav_groups, "Groupes") {
+            showSocialModule("Groupes KAMOU", "Les groupes permettront aux membres d'échanger par métier, pays, formation et projet professionnel. La création et les discussions nécessitent encore le service communautaire.")
+        }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        addView(navButton(R.drawable.ic_nav_bell, "Alertes") {
+            showNotificationCenter()
+        }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        addView(navButton(R.drawable.ic_nav_menu, "Menu") {
+            showMainMenu(this)
+        }, LinearLayout.LayoutParams(0, dp(54), 1f))
     }
 
     private fun navButton(icon: Int, label: String, action: () -> Unit): LinearLayout =
