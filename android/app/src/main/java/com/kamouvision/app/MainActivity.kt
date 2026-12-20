@@ -797,6 +797,8 @@ class MainActivity : Activity() {
         }
         list.addView(actionButton("Proposer un groupe", ::showCommunityGroupProposalComposer, primary = true),
             params().apply { bottomMargin = dp(10) })
+        list.addView(actionButton("Mes propositions enregistrées", ::showCommunityGroupProposals),
+            params().apply { bottomMargin = dp(10) })
         groups.forEach { group ->
             val (id, title, description) = group
             val followed = followedCommunityGroupIds.contains(id)
@@ -844,6 +846,77 @@ class MainActivity : Activity() {
             .setMessage("Choisissez les communautés à suivre. Le suivi est enregistré localement ; l'adhésion publique et les discussions seront disponibles après connexion du serveur communautaire.")
             .setView(scroll)
             .setPositiveButton("Fermer", null)
+            .show()
+    }
+
+    private fun showCommunityGroupProposals() {
+        val proposals = try {
+            org.json.JSONArray(prefs.getString("community_group_proposals", "[]") ?: "[]")
+        } catch (_: Exception) {
+            org.json.JSONArray()
+        }
+        if (proposals.length() == 0) {
+            AlertDialog.Builder(this)
+                .setTitle("Mes propositions")
+                .setMessage("Aucune proposition enregistrée sur cet appareil pour le moment.")
+                .setPositiveButton("Fermer", null)
+                .setNeutralButton("Proposer un groupe") { _, _ -> showCommunityGroupProposalComposer() }
+                .show()
+            return
+        }
+        val list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(3), dp(5), dp(3), dp(5))
+        }
+        for (index in 0 until proposals.length()) {
+            val proposal = proposals.optJSONObject(index) ?: continue
+            val title = proposal.optString("title", "Groupe sans nom")
+            val description = proposal.optString("description", "")
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(SURFACE)
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(1), BORDER)
+                }
+            }
+            item.addView(text(title, 14f, INK, true))
+            if (description.isNotBlank()) {
+                item.addView(text(description, 12f, MUTED).apply {
+                    setPadding(0, dp(4), 0, dp(6))
+                })
+            }
+            item.addView(text("Brouillon privé · non publié", 10.5f, GOLD, true))
+            item.addView(actionButton("Supprimer ce brouillon") {
+                AlertDialog.Builder(this)
+                    .setTitle("Supprimer la proposition ?")
+                    .setMessage("Cette suppression concerne uniquement le brouillon enregistré sur ce téléphone.")
+                    .setNegativeButton("Annuler", null)
+                    .setPositiveButton("Supprimer") { _, _ ->
+                        val current = try {
+                            org.json.JSONArray(prefs.getString("community_group_proposals", "[]") ?: "[]")
+                        } catch (_: Exception) {
+                            org.json.JSONArray()
+                        }
+                        val updated = org.json.JSONArray()
+                        for (position in 0 until current.length()) {
+                            if (position != index) updated.put(current.optJSONObject(position))
+                        }
+                        prefs.edit().putString("community_group_proposals", updated.toString()).apply()
+                        Toast.makeText(this, "Brouillon supprimé.", Toast.LENGTH_SHORT).show()
+                        showCommunityGroupProposals()
+                    }
+                    .show()
+            })
+            list.addView(item, params().apply { bottomMargin = dp(8) })
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Mes propositions (${proposals.length()})")
+            .setMessage("Ces propositions sont privées et enregistrées uniquement sur cet appareil.")
+            .setView(ScrollView(this).apply { addView(list) })
+            .setPositiveButton("Fermer", null)
+            .setNeutralButton("Nouvelle proposition") { _, _ -> showCommunityGroupProposalComposer() }
             .show()
     }
 
