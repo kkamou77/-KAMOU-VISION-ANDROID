@@ -301,9 +301,16 @@ class MainActivity : Activity() {
 
         val profileCard = card()
         profileCard.addView(text("MON PROJET PROFESSIONNEL", 12f, 0xFFD4AF37.toInt(), true))
-        profileCard.addView(text("Profil complété à ${profileCompletionPercent()} %", 17f, INK, true).apply {
-            setPadding(0, dp(6), 0, dp(5))
-        })
+        val completion = profileCompletionPercent()
+        profileCard.addView(text(
+            if (completion == 0) "Commencez votre projet professionnel" else "Votre profil : $completion % complété",
+            17f, INK, true
+        ).apply { setPadding(0, dp(6), 0, dp(5)) })
+        profileCard.addView(text(
+            if (completion == 0) "Indiquez votre métier, votre expérience et le pays où vous souhaitez travailler pour recevoir des offres mieux ciblées."
+            else "Complétez vos compétences et vos langues pour affiner les résultats.",
+            12f, MUTED
+        ).apply { setPadding(0, 0, 0, dp(8)) })
         profileCard.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             progress = profileCompletionPercent()
@@ -322,7 +329,10 @@ class MainActivity : Activity() {
                 setStroke(dp(1), 0xFF8C742D.toInt())
             }
         }
-        content.addView(status, params().apply { bottomMargin = dp(15) })
+        // Le détail technique de synchronisation reste disponible dans les paramètres,
+        // mais n'encombre plus l'accueil.
+        status.visibility = View.GONE
+        content.addView(status, params())
 
         val heading = horizontalRow()
         heading.addView(text("FIL INTERNATIONAL", 16f, INK, true), LinearLayout.LayoutParams(0, -2, 1f))
@@ -1717,10 +1727,10 @@ class MainActivity : Activity() {
 
     private fun restoreCachedFeed() {
         val feed = OpportunityRepository.readCached(this) ?: return
-        opportunities = feed.items
+        opportunities = uniqueOpportunities(feed.items)
         val generatedAt = feed.generatedAt
             .replace("T", " ").take(19).ifBlank { "date inconnue" }
-        status.text = "Données enregistrées sur l'appareil · ${opportunities.size} publication(s) · $generatedAt UTC · actualisation en cours"
+        status.text = "Offres enregistrées sur cet appareil"
         renderOpportunities()
     }
 
@@ -1732,14 +1742,13 @@ class MainActivity : Activity() {
                 val fetchResult = OpportunityRepository.fetchAndCacheWithFallback(this, base, DEFAULT_API_BASE)
                 val feed = fetchResult.feed
                 runOnUiThread {
-                    opportunities = feed.items
+                    opportunities = uniqueOpportunities(feed.items)
                     val generatedAt = feed.generatedAt
                         .replace("T", " ").take(19).ifBlank { "date inconnue" }
                     status.text = when {
-                        fetchResult.fallbackUsed -> "Serveur enregistré inaccessible · flux public chargé · ${feed.items.size} publication(s) · $generatedAt UTC"
-                        feed.items.isEmpty() -> "Serveur connecté · aucune publication · API du $generatedAt UTC"
-                        feed.apiStatus == "DONNEES_A_VERIFIER" -> "Serveur connecté · ${feed.items.size} publication(s) à vérifier · $generatedAt UTC"
-                        else -> "Serveur connecté · ${feed.items.size} publication(s) · $generatedAt UTC"
+                        fetchResult.fallbackUsed -> "Flux public chargé"
+                        feed.items.isEmpty() -> "Aucune offre disponible pour le moment"
+                        else -> "Offres actualisées"
                     }
                     renderOpportunities()
                 }
@@ -1824,6 +1833,20 @@ class MainActivity : Activity() {
         if (available == 0.0) return null
         return (earned / available * 100.0).toInt().coerceIn(0, 100)
     }
+    private fun uniqueOpportunities(items: List<Opportunity>): List<Opportunity> {
+        val seen = linkedSetOf<String>()
+        return items.filter { row ->
+            val urlKey = if (Api.isSafeHttpsUrl(row.url)) row.url.trim().lowercase(Locale.ROOT) else ""
+            val contentKey = listOf(
+                normalizeMatchText(row.title),
+                normalizeMatchText(row.employer),
+                normalizeMatchText(row.country)
+            ).joinToString("|")
+            val key = if (urlKey.isNotBlank()) "url:$urlKey" else "content:$contentKey"
+            key.isNotBlank() && seen.add(key)
+        }
+    }
+
     private fun renderOpportunities() {
         updateDashboardStats()
         if (!::results.isInitialized) return
