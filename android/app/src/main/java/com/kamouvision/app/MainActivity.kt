@@ -811,7 +811,8 @@ class MainActivity : Activity() {
             item.addView(text(description, 12.5f, MUTED).apply {
                 setPadding(0, dp(4), 0, dp(7))
             })
-            val followButton = actionButton(
+            lateinit var followButton: Button
+            followButton = actionButton(
                 if (followed) "Suivi sur cet appareil ✓" else "Suivre ce groupe",
                 {
                     val updated = followedCommunityGroupIds.toMutableSet()
@@ -824,8 +825,8 @@ class MainActivity : Activity() {
                     }
                     followedCommunityGroupIds = updated.toSet()
                     prefs.edit().putStringSet("followed_community_group_ids", followedCommunityGroupIds).apply()
-                    (it as? Button)?.text = if (nowFollowed) "Suivi sur cet appareil ✓" else "Suivre ce groupe"
-                    (it as? Button)?.setTextColor(if (nowFollowed) GOLD else INK)
+                    followButton.text = if (nowFollowed) "Suivi sur cet appareil ✓" else "Suivre ce groupe"
+                    followButton.setTextColor(if (nowFollowed) GOLD else INK)
                 }
             )
             followButton.setTextColor(if (followed) GOLD else INK)
