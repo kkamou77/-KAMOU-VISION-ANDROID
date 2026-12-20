@@ -1919,11 +1919,11 @@ class MainActivity : Activity() {
     private fun shareOpportunity(title: String, employer: String, country: String, summary: String, url: String) {
         val message = buildString {
             append(title)
-            if (employer.isNotBlank()) append("\\nEmployeur : $employer")
-            if (country.isNotBlank()) append("\\nPays : $country")
-            if (summary.isNotBlank()) append("\\n\\n$summary")
-            if (Api.isSafeHttpsUrl(url)) append("\\n\\nAnnonce : $url")
-            append("\\n\\nPartagé depuis KAMOU VISION")
+            if (employer.isNotBlank()) append("\nEmployeur : $employer")
+            if (country.isNotBlank()) append("\nPays : $country")
+            if (summary.isNotBlank()) append("\n\n$summary")
+            if (Api.isSafeHttpsUrl(url)) append("\n\nAnnonce : $url")
+            append("\n\nPartagé depuis KAMOU VISION")
         }
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
