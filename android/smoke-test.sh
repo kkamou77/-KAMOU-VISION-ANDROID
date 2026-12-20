@@ -100,7 +100,7 @@ PY
   fi
   set -- $(python - "$BOUNDS" <<'PY'
 import re, sys
-m = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", sys.argv[1])
+m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", sys.argv[1])
 if not m:
     raise SystemExit("Bounds UI invalides: " + sys.argv[1])
 x1,y1,x2,y2 = map(int,m.groups())
