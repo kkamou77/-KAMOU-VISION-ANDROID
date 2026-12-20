@@ -109,7 +109,7 @@ jobs:
         with:
           emulator-boot-timeout: 600
           api-level: 35
-          target: google_apis
+          target: default
           arch: x86_64
           profile: pixel_2
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
