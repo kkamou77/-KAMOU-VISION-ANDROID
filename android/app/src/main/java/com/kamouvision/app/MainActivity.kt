@@ -407,6 +407,37 @@ class MainActivity : Activity() {
     }
 
     // Carte de composition sociale ; aucune publication n'est envoyée tant que le backend n'est pas prêt.
+    private fun showSocialPostComposer() {
+        val editor = EditText(this).apply {
+            hint = "Que souhaitez-vous partager avec la communauté ?"
+            minLines = 4
+            maxLines = 7
+            setTextColor(INK)
+            setHintTextColor(MUTED)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(SURFACE)
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), BORDER)
+            }
+            setText(prefs.getString("social_post_draft", "") ?: "")
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Nouvelle publication")
+            .setMessage("Votre texte sera conservé comme brouillon sur cet appareil. La publication en ligne sera activée avec le service communautaire.")
+            .setView(editor)
+            .setNegativeButton("Annuler", null)
+            .setNeutralButton("Effacer le brouillon") { _, _ ->
+                prefs.edit().remove("social_post_draft").apply()
+                Toast.makeText(this, "Brouillon effacé", Toast.LENGTH_SHORT).show()
+            }
+            .setPositiveButton("Enregistrer le brouillon") { _, _ ->
+                prefs.edit().putString("social_post_draft", editor.text?.toString()?.trim().orEmpty()).apply()
+                Toast.makeText(this, "Brouillon enregistré sur cet appareil", Toast.LENGTH_SHORT).show()
+            }
+            .show()
+    }
+
     private fun buildSocialComposer(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -431,7 +462,11 @@ class MainActivity : Activity() {
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
-                    Toast.makeText(this@MainActivity, "Le module « $label » sera relié au service communautaire lors de la prochaine étape.", Toast.LENGTH_SHORT).show()
+                    when (index) {
+                        0 -> showSocialModule("Photo et vidéo", "L'ajout de médias sera activé après connexion du service de stockage. Vous pouvez déjà préparer le texte de votre publication.")
+                        1 -> showSocialPostComposer()
+                        2 -> scrollToSocialDestination("GROUPES COMMUNAUTAIRES")
+                    }
                 }
             }
             actions.addView(button, LinearLayout.LayoutParams(0, dp(38), 1f))
