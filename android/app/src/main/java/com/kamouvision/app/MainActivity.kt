@@ -888,7 +888,7 @@ class MainActivity : Activity() {
                 })
             }
             item.addView(text("Brouillon privé · non publié", 10.5f, GOLD, true))
-            item.addView(actionButton("Supprimer ce brouillon") {
+            item.addView(actionButton("Supprimer ce brouillon", action = {
                 AlertDialog.Builder(this)
                     .setTitle("Supprimer la proposition ?")
                     .setMessage("Cette suppression concerne uniquement le brouillon enregistré sur ce téléphone.")
@@ -908,7 +908,7 @@ class MainActivity : Activity() {
                         showCommunityGroupProposals()
                     }
                     .show()
-            })
+            }))
             list.addView(item, params().apply { bottomMargin = dp(8) })
         }
         AlertDialog.Builder(this)
