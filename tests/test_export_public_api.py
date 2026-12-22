@@ -14,13 +14,12 @@ from export_public_api import export_items, load_curated_opportunities, load_cur
 def test_iefp_curated_offers_are_included_and_not_marked_confirmed():
     offers = load_curated_opportunities(
         REPO_ROOT / "data/curated_opportunities.json",
-        today=date(2026, 12, 3),
+        today=date(2026, 12, 22),
     )
-    assert len(offers) == 7
+    assert len(offers) == 6
     assert {offer["id"] for offer in offers} == {
-        "pt-iefp-1329538", "pt-iefp-1329017", "pt-iefp-1329635",
-        "pt-iefp-1330120", "pt-iefp-1330915", "pt-iefp-1331419",
-        "pt-iefp-1330445"
+        "pt-iefp-1332142", "pt-iefp-1331419", "pt-iefp-1331748",
+        "pt-iefp-1330915", "pt-iefp-1331199", "pt-iefp-1331843"
     }
     assert all(offer["status"] == "A_VERIFIER" for offer in offers)
     assert all(offer["source_id"] == "pt_iefp_nonresident" for offer in offers)
@@ -72,13 +71,13 @@ def test_public_export_merges_curated_offers(tmp_path: Path):
     items = export_items(
         tmp_path / "collection.sqlite3",
         REPO_ROOT / "data/curated_opportunities.json",
-        today=date(2026, 12, 3),
+        today=date(2026, 12, 22),
     )
-    assert len(items) == 8
-    offer = next(item for item in items if item["id"] == "pt-iefp-1329538")
+    assert len(items) == 7
+    offer = next(item for item in items if item["id"] == "pt-iefp-1331843")
     assert offer["country"] == "Portugal"
-    assert offer["last_verified_at"] == "2026-12-05"
-    assert offer["review_due_at"] == "2026-12-07"
+    assert offer["last_verified_at"] == "2026-12-22"
+    assert offer["review_due_at"] == "2026-12-23"
     assert offer.get("collected_at") is None
     assert offer.get("first_seen_at") is None
     program = next(item for item in items if item["id"] == "it-decreto-flussi-2027")
@@ -147,7 +146,7 @@ def test_public_export_includes_government_program_announcements(tmp_path: Path)
     announcement = next(item for item in items if item["id"] == "it-decreto-flussi-2027")
     assert announcement["publication_type"] == "PROGRAMME_GOUVERNEMENTAL"
     assert announcement["source_reference_url"].startswith("https://www.interno.gov.it/")
-    assert len(items) == 8
+    assert len(items) == 7
 
 
 def test_official_announcement_rejects_untrusted_domain(tmp_path: Path):
