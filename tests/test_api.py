@@ -128,6 +128,53 @@ def test_employer_registration_login_and_moderated_publication(tmp_path, monkeyp
     assert found.json()["count"] == 1
     assert found.json()["items"][0]["company_name"] == "Entreprise Test BTP"
 
+    # The employer's worksite coordinates are optional but must be a valid pair.
+    nearby = client.get("/api/v1/senegal/jobs", params={
+        "latitude": 14.6928, "longitude": -17.4467, "radius_km": 5
+    })
+    assert nearby.status_code == 200
+    assert nearby.json()["count"] == 0  # This first announcement had no coordinates.
+
+    invalid_pair = client.post("/api/v1/employers/jobs", headers=headers, json={
+        "title": "Ferrailleur chantier",
+        "region_code": "DK",
+        "city": "Dakar",
+        "description": "Recherche ferrailleur expérimenté pour chantier.",
+        "latitude": 14.6928,
+    })
+    assert invalid_pair.status_code == 422
+
+    outside_senegal = client.post("/api/v1/employers/jobs", headers=headers, json={
+        "title": "Coffreur chantier",
+        "region_code": "DK",
+        "city": "Dakar",
+        "description": "Recherche coffreur expérimenté pour chantier.",
+        "latitude": 48.8566,
+        "longitude": 2.3522,
+    })
+    assert outside_senegal.status_code == 422
+
+    geo_job = client.post("/api/v1/employers/jobs", headers=headers, json={
+        "title": "Ferrailleur proche",
+        "region_code": "DK",
+        "city": "Dakar",
+        "description": "Recherche ferrailleur expérimenté pour chantier.",
+        "latitude": 14.6928,
+        "longitude": -17.4467,
+    })
+    assert geo_job.status_code == 201
+    geo_job_id = geo_job.json()["job_id"]
+    assert client.post(
+        f"/api/v1/admin/jobs/{geo_job_id}/publish",
+        headers={"X-Admin-Token": "admin-secret-that-is-at-least-32-bytes-long"},
+    ).status_code == 200
+    nearby = client.get("/api/v1/senegal/jobs", params={
+        "latitude": 14.6928, "longitude": -17.4467, "radius_km": 5
+    })
+    assert nearby.status_code == 200
+    assert nearby.json()["count"] == 1
+    assert nearby.json()["items"][0]["distance_km"] == 0.0
+
 
 def test_employer_job_creation_requires_valid_bearer_token(tmp_path, monkeypatch):
     monkeypatch.setenv("KAMOU_EMPLOYER_DATABASE", str(tmp_path / "employers.sqlite3"))
