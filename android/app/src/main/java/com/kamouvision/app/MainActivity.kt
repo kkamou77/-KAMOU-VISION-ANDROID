@@ -462,9 +462,53 @@ class MainActivity : Activity() {
                 val selectedRegion = regions.selectedItem?.toString().orEmpty()
                 val selectedCity = city.text.toString().trim()
                 val selectedProfession = profession.text.toString().trim()
-                val message = "Recherche préparée : " + selectedRegion + " – " + selectedCity + " – " + selectedProfession +
-                    ". Les annonces seront affichées après connexion du service employeurs."
-                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                val base = prefs.getString("employer_api_base", "").orEmpty()
+                val regionCode = SenegalCoverage.regionCode(selectedRegion)
+                if (base.isBlank() || regionCode == null) {
+                    Toast.makeText(this, "Le service d'annonces du Sénégal n'est pas encore connecté. La recherche manuelle reste disponible dès que le serveur sera hébergé.", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                val queryParts = mutableListOf("region_code=" + java.net.URLEncoder.encode(regionCode, "UTF-8"))
+                if (selectedCity.isNotBlank()) queryParts.add("city=" + java.net.URLEncoder.encode(selectedCity, "UTF-8"))
+                if (selectedProfession.isNotBlank()) queryParts.add("q=" + java.net.URLEncoder.encode(selectedProfession, "UTF-8"))
+                Thread {
+                    try {
+                        val response = Api.get(base, "/api/v1/senegal/jobs?" + queryParts.joinToString("&"))
+                        val items = response.optJSONArray("items") ?: org.json.JSONArray()
+                        runOnUiThread {
+                            if (items.length() == 0) {
+                                AlertDialog.Builder(this)
+                                    .setTitle("Résultats au Sénégal")
+                                    .setMessage("Aucune annonce publiée ne correspond à ces critères pour le moment.")
+                                    .setPositiveButton("Fermer", null)
+                                    .show()
+                            } else {
+                                val labels = Array(items.length()) { index ->
+                                    val item = items.optJSONObject(index) ?: org.json.JSONObject()
+                                    item.optString("title", "Poste") + " — " +
+                                        item.optString("company_name", "Employeur") + "\\n" +
+                                        item.optString("city", "") + " (" + item.optString("region_code", "") + ")"
+                                }
+                                AlertDialog.Builder(this)
+                                    .setTitle("Annonces publiées : " + items.length())
+                                    .setItems(labels) { _, which ->
+                                        val item = items.optJSONObject(which) ?: return@setItems
+                                        AlertDialog.Builder(this)
+                                            .setTitle(item.optString("title"))
+                                            .setMessage(item.optString("description"))
+                                            .setPositiveButton("Fermer", null)
+                                            .show()
+                                    }
+                                    .setPositiveButton("Fermer", null)
+                                    .show()
+                            }
+                        }
+                    } catch (error: Exception) {
+                        runOnUiThread {
+                            Toast.makeText(this, error.message ?: "Recherche impossible pour le moment.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }.start()
             }.setNegativeButton("Fermer", null).show()
     }
 
