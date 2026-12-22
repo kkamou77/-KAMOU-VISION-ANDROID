@@ -57,6 +57,8 @@ class MainActivity : Activity() {
     private val applicationUpdatedAt = mutableMapOf<String, Long>()
     private val prefs by lazy { getSharedPreferences("kamou", Context.MODE_PRIVATE) }
     private var followedCommunityGroupIds: Set<String> = emptySet()
+    // Jeton employeur conservé uniquement en mémoire, jamais en clair dans SharedPreferences.
+    private var employerAccessToken: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -509,7 +511,8 @@ class MainActivity : Activity() {
             .setPositiveButton("Enregistrer") { _, _ ->
                 try {
                     val base = Api.normalizeBase(field.text.toString())
-                    prefs.edit().putString("employer_api_base", base).remove("employer_access_token").apply()
+                    prefs.edit().putString("employer_api_base", base).apply()
+                    employerAccessToken = ""
                     Toast.makeText(this, "Adresse du service employeurs enregistrée.", Toast.LENGTH_LONG).show()
                     showEmployerWorkspace()
                 } catch (error: Exception) {
@@ -588,8 +591,8 @@ class MainActivity : Activity() {
                         })
                         val token = login.getString("access_token")
                         runOnUiThread {
+                            employerAccessToken = token
                             prefs.edit()
-                                .putString("employer_access_token", token)
                                 .putString("employer_email", emailValue)
                                 .putString("employer_company", companyValue)
                                 .apply()
@@ -611,7 +614,7 @@ class MainActivity : Activity() {
 
     private fun showEmployerJobComposer() {
         val base = prefs.getString("employer_api_base", "").orEmpty()
-        val token = prefs.getString("employer_access_token", "").orEmpty()
+        val token = employerAccessToken
         if (base.isBlank() || token.isBlank()) {
             Toast.makeText(this, "Connexion employeur requise.", Toast.LENGTH_LONG).show()
             return
