@@ -14,7 +14,7 @@ dependencies = []
 
 [project.optional-dependencies]
 server = ["fastapi>=0.115,<1.0", "uvicorn[standard]>=0.30,<1.0"]
-test = ["pytest>=8.0", "httpx2"]
+test = ["pytest>=8.0", "httpx>=0.27,<1.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -39,3 +39,4 @@ kamou-feed-review = "kamou_vision.collection.review_queue_cli:main"
 kamou-qualify-review = "kamou_vision.qualification.cli:main"
 kamou-employer-research = "kamou_vision.employer_research.cli:main"
 kamou-company-cards = "kamou_vision.employer_research.cards_cli:main"
+kamou-validate-localities = "kamou_vision.locality_validation:main"

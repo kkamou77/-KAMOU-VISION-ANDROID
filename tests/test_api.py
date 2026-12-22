@@ -12,6 +12,18 @@ def test_health_reports_missing_database(tmp_path, monkeypatch):
     assert response.json()["database_available"] is False
 
 
+def test_senegal_regions_returns_fourteen_stable_codes():
+    response = TestClient(api.app).get("/api/v1/senegal/regions")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["country_code"] == "SN"
+    assert payload["count"] == 14
+    assert len(payload["regions"]) == 14
+    assert len({item["code"] for item in payload["regions"]}) == 14
+    assert {item["name"] for item in payload["regions"]} == set(api.SENEGAL_REGIONS[i][1] for i in range(14))
+    assert payload["localities_status"] == "NOT_YET_AVAILABLE"
+
+
 def test_opportunities_exposes_unverified_feed_items_without_inventing_employer_or_country(tmp_path, monkeypatch):
     path = tmp_path / "collection.sqlite3"
     with sqlite3.connect(path) as db:
@@ -53,3 +65,215 @@ def test_opportunities_support_status_and_literal_text_filters(tmp_path, monkeyp
     assert response.status_code == 200
     assert [item["id"] for item in response.json()["items"]] == ["s:1"]
     assert client.get("/api/v1/opportunities", params={"q": "absent"}).json()["items"] == []
+
+def test_senegal_job_search_treats_sql_wildcards_as_literal_text(tmp_path, monkeypatch):
+    monkeypatch.setenv("KAMOU_EMPLOYER_DATABASE", str(tmp_path / "employers.sqlite3"))
+    monkeypatch.setenv("KAMOU_EMPLOYER_TOKEN_SECRET", "test-secret-that-is-at-least-32-bytes-long")
+    monkeypatch.setenv("KAMOU_ADMIN_TOKEN", "admin-secret-that-is-at-least-32-bytes-long")
+    client = TestClient(api.app)
+
+    registered = client.post("/api/v1/employers/register", json={
+        "email": "literal@example.sn",
+        "company_name": "Entreprise Littérale",
+        "password": "mot-de-passe-solide-2026",
+    })
+    assert registered.status_code == 201
+    token = client.post("/api/v1/employers/login", json={
+        "email": "literal@example.sn",
+        "password": "mot-de-passe-solide-2026",
+    }).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    for title in ("Chantier 100% réel", "Chantier 100X réel", "Chantier A_B réel", "Chantier A-B réel"):
+        created = client.post("/api/v1/employers/jobs", headers=headers, json={
+            "title": title,
+            "region_code": "DK",
+            "city": "Dakar",
+            "description": "Annonce de chantier destinée au test de recherche littérale.",
+        })
+        assert created.status_code == 201
+        job_id = created.json()["job_id"]
+        published = client.post(
+            f"/api/v1/admin/jobs/{job_id}/publish",
+            headers={"X-Admin-Token": "admin-secret-that-is-at-least-32-bytes-long"},
+        )
+        assert published.status_code == 200
+
+    percent = client.get("/api/v1/senegal/jobs", params={"q": "100%"})
+    assert [item["title"] for item in percent.json()["items"]] == ["Chantier 100% réel"]
+
+    underscore = client.get("/api/v1/senegal/jobs", params={"q": "A_B"})
+    assert [item["title"] for item in underscore.json()["items"]] == ["Chantier A_B réel"]
+
+
+def test_employer_registration_login_and_moderated_publication(tmp_path, monkeypatch):
+    monkeypatch.setenv("KAMOU_EMPLOYER_DATABASE", str(tmp_path / "employers.sqlite3"))
+    monkeypatch.setenv("KAMOU_EMPLOYER_TOKEN_SECRET", "test-secret-that-is-at-least-32-bytes-long")
+    monkeypatch.setenv("KAMOU_ADMIN_TOKEN", "admin-secret-that-is-at-least-32-bytes-long")
+    client = TestClient(api.app)
+
+    registered = client.post("/api/v1/employers/register", json={
+        "email": "contact@example.sn",
+        "company_name": "Entreprise Test BTP",
+        "password": "mot-de-passe-solide-2026",
+    })
+    assert registered.status_code == 201
+    assert registered.json()["status"] == "CREATED"
+
+    duplicate = client.post("/api/v1/employers/register", json={
+        "email": "CONTACT@example.sn",
+        "company_name": "Entreprise Test BTP",
+        "password": "mot-de-passe-solide-2026",
+    })
+    assert duplicate.status_code == 409
+
+    login = client.post("/api/v1/employers/login", json={
+        "email": "contact@example.sn",
+        "password": "mot-de-passe-solide-2026",
+    })
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    invalid_region = client.post("/api/v1/employers/jobs", headers=headers, json={
+        "title": "Maçon coffreur",
+        "region_code": "XX",
+        "city": "Dakar",
+        "description": "Recherche maçon coffreur expérimenté pour chantier.",
+    })
+    assert invalid_region.status_code == 422
+
+    created = client.post("/api/v1/employers/jobs", headers=headers, json={
+        "title": "Maçon coffreur",
+        "region_code": "DK",
+        "city": "Dakar",
+        "description": "Recherche maçon coffreur expérimenté pour chantier.",
+    })
+    assert created.status_code == 201
+    job_id = created.json()["job_id"]
+    assert created.json()["status"] == "PENDING_REVIEW"
+    assert created.json()["public"] is False
+    assert client.get("/api/v1/senegal/jobs").json()["count"] == 0
+
+    denied = client.post(f"/api/v1/admin/jobs/{job_id}/publish")
+    assert denied.status_code == 403
+
+    published = client.post(
+        f"/api/v1/admin/jobs/{job_id}/publish",
+        headers={"X-Admin-Token": "admin-secret-that-is-at-least-32-bytes-long"},
+    )
+    assert published.status_code == 200
+    found = client.get("/api/v1/senegal/jobs", params={"region_code": "DK", "city": "Dakar"})
+    assert found.status_code == 200
+    assert found.json()["count"] == 1
+    assert found.json()["items"][0]["company_name"] == "Entreprise Test BTP"
+
+    # The employer's worksite coordinates are optional but must be a valid pair.
+    nearby = client.get("/api/v1/senegal/jobs", params={
+        "latitude": 14.6928, "longitude": -17.4467, "radius_km": 5
+    })
+    assert nearby.status_code == 200
+    assert nearby.json()["count"] == 0  # This first announcement had no coordinates.
+
+    invalid_pair = client.post("/api/v1/employers/jobs", headers=headers, json={
+        "title": "Ferrailleur chantier",
+        "region_code": "DK",
+        "city": "Dakar",
+        "description": "Recherche ferrailleur expérimenté pour chantier.",
+        "latitude": 14.6928,
+    })
+    assert invalid_pair.status_code == 422
+
+    outside_senegal = client.post("/api/v1/employers/jobs", headers=headers, json={
+        "title": "Coffreur chantier",
+        "region_code": "DK",
+        "city": "Dakar",
+        "description": "Recherche coffreur expérimenté pour chantier.",
+        "latitude": 48.8566,
+        "longitude": 2.3522,
+    })
+    assert outside_senegal.status_code == 422
+
+    geo_job = client.post("/api/v1/employers/jobs", headers=headers, json={
+        "title": "Ferrailleur proche",
+        "region_code": "DK",
+        "city": "Dakar",
+        "description": "Recherche ferrailleur expérimenté pour chantier.",
+        "latitude": 14.6928,
+        "longitude": -17.4467,
+    })
+    assert geo_job.status_code == 201
+    geo_job_id = geo_job.json()["job_id"]
+    assert client.post(
+        f"/api/v1/admin/jobs/{geo_job_id}/publish",
+        headers={"X-Admin-Token": "admin-secret-that-is-at-least-32-bytes-long"},
+    ).status_code == 200
+    nearby = client.get("/api/v1/senegal/jobs", params={
+        "latitude": 14.6928, "longitude": -17.4467, "radius_km": 5
+    })
+    assert nearby.status_code == 200
+    assert nearby.json()["count"] == 1
+    assert nearby.json()["items"][0]["distance_km"] == 0.0
+
+    # Nearby results are ranked by actual distance, not announcement date.
+    for title, latitude in [("Chantier éloigné", 14.7128), ("Chantier intermédiaire", 14.7028)]:
+        created = client.post("/api/v1/employers/jobs", headers=headers, json={
+            "title": title,
+            "region_code": "DK",
+            "city": "Dakar",
+            "description": "Recherche ouvrier expérimenté pour chantier.",
+            "latitude": latitude,
+            "longitude": -17.4467,
+        })
+        assert created.status_code == 201
+        assert client.post(
+            f"/api/v1/admin/jobs/{created.json()['job_id']}/publish",
+            headers={"X-Admin-Token": "admin-secret-that-is-at-least-32-bytes-long"},
+        ).status_code == 200
+
+    nearby = client.get("/api/v1/senegal/jobs", params={
+        "latitude": 14.6928, "longitude": -17.4467, "radius_km": 5
+    })
+    assert nearby.status_code == 200
+    assert nearby.json()["count"] == 3
+    assert [item["title"] for item in nearby.json()["items"]] == [
+        "Ferrailleur proche", "Chantier intermédiaire", "Chantier éloigné"
+    ]
+    assert [item["distance_km"] for item in nearby.json()["items"]] == sorted(
+        item["distance_km"] for item in nearby.json()["items"]
+    )
+
+
+def test_employer_job_creation_requires_valid_bearer_token(tmp_path, monkeypatch):
+    monkeypatch.setenv("KAMOU_EMPLOYER_DATABASE", str(tmp_path / "employers.sqlite3"))
+    monkeypatch.setenv("KAMOU_EMPLOYER_TOKEN_SECRET", "test-secret-that-is-at-least-32-bytes-long")
+    client = TestClient(api.app)
+    payload = {
+        "title": "Ouvrier polyvalent",
+        "region_code": "TH",
+        "city": "Thiès",
+        "description": "Recherche ouvrier polyvalent pour travaux de bâtiment.",
+    }
+    assert client.post("/api/v1/employers/jobs", json=payload).status_code == 401
+    assert client.post(
+        "/api/v1/employers/jobs",
+        headers={"Authorization": "Bearer token-factice"},
+        json=payload,
+    ).status_code == 401
+
+
+def test_employer_authentication_fails_closed_without_server_secret(tmp_path, monkeypatch):
+    monkeypatch.setenv("KAMOU_EMPLOYER_DATABASE", str(tmp_path / "employers.sqlite3"))
+    monkeypatch.delenv("KAMOU_EMPLOYER_TOKEN_SECRET", raising=False)
+    client = TestClient(api.app)
+    registered = client.post("/api/v1/employers/register", json={
+        "email": "contact@example.sn",
+        "company_name": "Entreprise Test BTP",
+        "password": "mot-de-passe-solide-2026",
+    })
+    assert registered.status_code == 201
+    login = client.post("/api/v1/employers/login", json={
+        "email": "contact@example.sn",
+        "password": "mot-de-passe-solide-2026",
+    })
+    assert login.status_code == 503

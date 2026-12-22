@@ -1,4 +1,4 @@
-"""API read-only pour le client Android KAMOU VISION.
+"""API de consultation KAMOU VISION.
 
 Les éléments RSS restent non qualifiés : cette API ne confirme ni l'employeur,
 ni l'éligibilité hors UE, ni le recrutement depuis le Sénégal, ni le visa.
@@ -6,11 +6,37 @@ ni l'éligibilité hors UE, ni le recrutement depuis le Sénégal, ni le visa.
 from __future__ import annotations
 
 import os
+import re
 import sqlite3
+import base64
+import hashlib
+import hmac
+import json
+import math
+import secrets
+import time
 from pathlib import Path
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Depends, Header
+from pydantic import BaseModel, Field
 
-app = FastAPI(title="KAMOU VISION API", version="0.2.0")
+app = FastAPI(title="KAMOU VISION API", version="0.3.0")
+
+SENEGAL_REGIONS = (
+    ("DK", "Dakar"),
+    ("DB", "Diourbel"),
+    ("FK", "Fatick"),
+    ("KA", "Kaffrine"),
+    ("KL", "Kaolack"),
+    ("KE", "Kédougou"),
+    ("KD", "Kolda"),
+    ("LG", "Louga"),
+    ("MT", "Matam"),
+    ("SL", "Saint-Louis"),
+    ("SE", "Sédhiou"),
+    ("TC", "Tambacounda"),
+    ("TH", "Thiès"),
+    ("ZG", "Ziguinchor"),
+)
 
 
 def database_path() -> Path:
@@ -32,6 +58,17 @@ def health():
     return {"status": "ok", "database_available": path.exists(), "service": "kamou-vision-api"}
 
 
+@app.get("/api/v1/senegal/regions")
+def senegal_regions():
+    """Référentiel stable des 14 régions administratives du Sénégal."""
+    return {
+        "country_code": "SN",
+        "regions": [{"code": code, "name": name} for code, name in SENEGAL_REGIONS],
+        "count": len(SENEGAL_REGIONS),
+        "localities_status": "NOT_YET_AVAILABLE",
+    }
+
+
 @app.get("/api/v1/opportunities")
 def opportunities(
     limit: int = Query(default=50, ge=1, le=200),
@@ -45,8 +82,6 @@ def opportunities(
         clauses.append("verification_status = ?")
         params.append(status.strip().upper())
     if q:
-        # Recherche littérale dans le titre et le résumé; les jokers SQL fournis
-        # par l'utilisateur sont échappés pour éviter une recherche trop large.
         needle = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         clauses.append("(title LIKE ? ESCAPE '\\' OR summary LIKE ? ESCAPE '\\')")
         params.extend((f"%{needle}%", f"%{needle}%"))
@@ -74,4 +109,265 @@ def opportunities(
             "first_seen_at": row["first_seen_at"],
             "last_seen_at": row["last_seen_at"],
             "source_id": row["source_id"],
-        } for row in rows]}
+        } for row in rows
+    ]}
+
+
+# Annonces d'employeurs : stockage séparé du registre de collecte en lecture seule.
+# Les annonces restent en attente de modération avant toute visibilité publique.
+def employer_database_path() -> Path:
+    return Path(os.environ.get("KAMOU_EMPLOYER_DATABASE", "data/employers.sqlite3"))
+
+
+def employer_connect():
+    path = employer_database_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(path, timeout=10)
+    db.row_factory = sqlite3.Row
+    db.execute("PRAGMA foreign_keys = ON")
+    db.execute("PRAGMA journal_mode = WAL")
+    db.executescript("""
+        CREATE TABLE IF NOT EXISTS employers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            email TEXT NOT NULL UNIQUE,
+            company_name TEXT NOT NULL,
+            password_hash TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS employer_jobs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            employer_id INTEGER NOT NULL REFERENCES employers(id),
+            title TEXT NOT NULL,
+            region_code TEXT NOT NULL,
+            city TEXT NOT NULL,
+            description TEXT NOT NULL,
+            created_at INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'PENDING_REVIEW'
+                CHECK(status IN ('PENDING_REVIEW','PUBLISHED','REJECTED')),
+            reviewed_at INTEGER,
+            latitude REAL,
+            longitude REAL
+        );
+    """)
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(employer_jobs)").fetchall()}
+    if "latitude" not in columns:
+        db.execute("ALTER TABLE employer_jobs ADD COLUMN latitude REAL")
+    if "longitude" not in columns:
+        db.execute("ALTER TABLE employer_jobs ADD COLUMN longitude REAL")
+    db.execute("""
+        CREATE INDEX IF NOT EXISTS idx_employer_jobs_public
+        ON employer_jobs(status, region_code, city, created_at)
+    """)
+    return db
+
+
+class EmployerRegistration(BaseModel):
+    email: str = Field(min_length=6, max_length=254)
+    company_name: str = Field(min_length=2, max_length=120)
+    password: str = Field(min_length=12, max_length=128)
+
+
+class EmployerLogin(BaseModel):
+    email: str = Field(min_length=6, max_length=254)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class EmployerJobDraft(BaseModel):
+    title: str = Field(min_length=3, max_length=120)
+    region_code: str = Field(pattern=r"^[A-Z]{2}$")
+    city: str = Field(min_length=2, max_length=100)
+    description: str = Field(min_length=20, max_length=5000)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+
+
+def _email(value: str) -> str:
+    value = value.strip().lower()
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value):
+        raise HTTPException(status_code=422, detail="Adresse e-mail invalide")
+    return value
+
+
+def _password_hash(password: str, salt: bytes | None = None) -> str:
+    salt = salt or secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 310_000)
+    return base64.urlsafe_b64encode(salt).decode() + "$" + base64.urlsafe_b64encode(digest).decode()
+
+
+def _password_matches(password: str, stored: str) -> bool:
+    try:
+        salt_text, digest_text = stored.split("$", 1)
+        salt = base64.urlsafe_b64decode(salt_text.encode())
+        expected = base64.urlsafe_b64decode(digest_text.encode())
+        actual = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 310_000)
+        return hmac.compare_digest(actual, expected)
+    except (ValueError, TypeError):
+        return False
+
+
+def _token_secret() -> bytes:
+    secret = os.environ.get("KAMOU_EMPLOYER_TOKEN_SECRET", "")
+    if len(secret) < 32:
+        raise HTTPException(status_code=503, detail="Authentification non configurée sur le serveur")
+    return secret.encode()
+
+
+def _issue_token(employer_id: int) -> str:
+    payload = base64.urlsafe_b64encode(json.dumps(
+        {"sub": employer_id, "exp": int(time.time()) + 12 * 3600},
+        separators=(",", ":"),
+    ).encode()).rstrip(b"=")
+    signature = hmac.new(_token_secret(), payload, hashlib.sha256).digest()
+    return payload.decode() + "." + base64.urlsafe_b64encode(signature).rstrip(b"=").decode()
+
+
+def _current_employer(authorization: str | None = Header(default=None)) -> int:
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Authentification requise")
+    try:
+        payload_text, signature_text = authorization[7:].split(".", 1)
+        payload = payload_text.encode()
+        signature = base64.urlsafe_b64decode(signature_text + "=" * (-len(signature_text) % 4))
+        expected = hmac.new(_token_secret(), payload, hashlib.sha256).digest()
+        if not hmac.compare_digest(signature, expected):
+            raise ValueError("signature")
+        decoded = json.loads(base64.urlsafe_b64decode(payload_text + "=" * (-len(payload_text) % 4)))
+        if int(decoded["exp"]) <= int(time.time()):
+            raise ValueError("expired")
+        return int(decoded["sub"])
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=401, detail="Jeton invalide ou expiré") from exc
+
+
+@app.post("/api/v1/employers/register", status_code=201)
+def register_employer(data: EmployerRegistration):
+    email = _email(data.email)
+    company = data.company_name.strip()
+    if len(company) < 2:
+        raise HTTPException(status_code=422, detail="Nom d'entreprise invalide")
+    password_hash = _password_hash(data.password)
+    try:
+        with employer_connect() as db:
+            cursor = db.execute(
+                "INSERT INTO employers(email,company_name,password_hash,created_at) VALUES(?,?,?,?)",
+                (email, company, password_hash, int(time.time())),
+            )
+            employer_id = cursor.lastrowid
+    except sqlite3.IntegrityError as exc:
+        raise HTTPException(status_code=409, detail="Cette adresse e-mail est déjà utilisée") from exc
+    return {"employer_id": employer_id, "status": "CREATED", "message": "Compte créé. Vérification de l'entreprise requise avant publication."}
+
+
+@app.post("/api/v1/employers/login")
+def login_employer(data: EmployerLogin):
+    email = _email(data.email)
+    with employer_connect() as db:
+        row = db.execute("SELECT id,password_hash FROM employers WHERE email=?", (email,)).fetchone()
+    if row is None or not _password_matches(data.password, row["password_hash"]):
+        raise HTTPException(status_code=401, detail="Identifiants incorrects")
+    return {"access_token": _issue_token(int(row["id"])), "token_type": "bearer", "expires_in": 43200}
+
+
+@app.post("/api/v1/employers/jobs", status_code=201)
+def create_employer_job(data: EmployerJobDraft, employer_id: int = Depends(_current_employer)):
+    if data.region_code not in {code for code, _ in SENEGAL_REGIONS}:
+        raise HTTPException(status_code=422, detail="Code de région inconnu")
+    if (data.latitude is None) != (data.longitude is None):
+        raise HTTPException(status_code=422, detail="Latitude et longitude doivent être fournies ensemble")
+    if data.latitude is not None and not (12.0 <= data.latitude <= 17.5 and -18.0 <= data.longitude <= -11.0):
+        raise HTTPException(status_code=422, detail="Les coordonnées doivent correspondre à un lieu situé au Sénégal")
+    with employer_connect() as db:
+        cursor = db.execute(
+            """INSERT INTO employer_jobs
+               (employer_id,title,region_code,city,description,created_at,status,latitude,longitude)
+               VALUES(?,?,?,?,?,?,'PENDING_REVIEW',?,?)""",
+            (employer_id, data.title.strip(), data.region_code, data.city.strip(),
+             data.description.strip(), int(time.time()), data.latitude, data.longitude),
+        )
+        job_id = cursor.lastrowid
+    return {"job_id": job_id, "status": "PENDING_REVIEW", "public": False}
+
+
+@app.get("/api/v1/senegal/jobs")
+def search_employer_jobs(
+    region_code: str | None = Query(default=None, pattern=r"^[A-Z]{2}$"),
+    city: str | None = Query(default=None, min_length=2, max_length=100),
+    q: str | None = Query(default=None, min_length=2, max_length=120),
+    latitude: float | None = Query(default=None, ge=-90, le=90),
+    longitude: float | None = Query(default=None, ge=-180, le=180),
+    radius_km: float = Query(default=25, ge=1, le=100),
+    limit: int = Query(default=50, ge=1, le=100),
+):
+    if (latitude is None) != (longitude is None):
+        raise HTTPException(status_code=422, detail="Latitude et longitude doivent être fournies ensemble")
+    if latitude is not None and not (12.0 <= latitude <= 17.5 and -18.0 <= longitude <= -11.0):
+        raise HTTPException(status_code=422, detail="La position doit se trouver au Sénégal")
+    clauses = ["j.status='PUBLISHED'"]
+    params: list[object] = []
+    if region_code:
+        if region_code not in {code for code, _ in SENEGAL_REGIONS}:
+            raise HTTPException(status_code=422, detail="Code de région inconnu")
+        clauses.append("j.region_code=?")
+        params.append(region_code)
+    if city:
+        clauses.append("lower(j.city)=lower(?)")
+        params.append(city.strip())
+    if q:
+        # Les caractères %, _ et \ sont du texte saisi par l'utilisateur,
+        # pas des jokers SQL. On conserve une recherche littérale prévisible.
+        needle = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        clauses.append("(j.title LIKE ? ESCAPE '\\' OR j.description LIKE ? ESCAPE '\\')")
+        params.extend((f"%{needle}%", f"%{needle}%"))
+    if latitude is not None and longitude is not None:
+        lat_delta = radius_km / 110.574
+        lon_delta = radius_km / max(1.0, 111.320 * math.cos(math.radians(latitude)))
+        clauses.extend(("j.latitude IS NOT NULL", "j.longitude IS NOT NULL",
+                        "j.latitude BETWEEN ? AND ?", "j.longitude BETWEEN ? AND ?"))
+        params.extend((latitude - lat_delta, latitude + lat_delta,
+                       longitude - lon_delta, longitude + lon_delta))
+    nearby_search = latitude is not None and longitude is not None
+    # In nearby mode, fetch a wider candidate set before exact radius filtering.
+    # Applying the public result limit first could hide closer matches behind
+    # newer jobs that are inside the bounding box but outside the true radius.
+    candidate_limit = 1000 if nearby_search else limit
+    with employer_connect() as db:
+        rows = db.execute(
+            """SELECT j.id,j.title,j.region_code,j.city,j.description,j.created_at,
+                      j.latitude,j.longitude,e.company_name
+               FROM employer_jobs j JOIN employers e ON e.id=j.employer_id
+               WHERE """ + " AND ".join(clauses) + " ORDER BY j.created_at DESC LIMIT ?",
+            (*params, candidate_limit),
+        ).fetchall()
+    items = [dict(row) for row in rows]
+    if nearby_search:
+        def distance_km(item):
+            lat1, lon1 = math.radians(latitude), math.radians(longitude)
+            lat2, lon2 = math.radians(item["latitude"]), math.radians(item["longitude"])
+            dlat, dlon = lat2 - lat1, lon2 - lon1
+            a = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+            return 6371.0088 * 2 * math.asin(math.sqrt(a))
+        for item in items:
+            item["distance_km"] = distance_km(item)
+        items = [item for item in items if item["distance_km"] <= radius_km]
+        items.sort(key=lambda item: (item["distance_km"], -item["created_at"]))
+        for item in items:
+            item["distance_km"] = round(item["distance_km"], 1)
+    items = items[:limit]
+    return {"items": items, "count": len(items)}
+
+
+@app.post("/api/v1/admin/jobs/{job_id}/publish")
+def publish_employer_job(job_id: int, x_admin_token: str | None = Header(default=None)):
+    admin_token = os.environ.get("KAMOU_ADMIN_TOKEN", "")
+    if len(admin_token) < 32 or not x_admin_token or not hmac.compare_digest(admin_token, x_admin_token):
+        raise HTTPException(status_code=403, detail="Action réservée à la modération")
+    with employer_connect() as db:
+        cursor = db.execute(
+            "UPDATE employer_jobs SET status='PUBLISHED', reviewed_at=? WHERE id=? AND status='PENDING_REVIEW'",
+            (int(time.time()), job_id),
+        )
+        if cursor.rowcount != 1:
+            raise HTTPException(status_code=404, detail="Annonce introuvable ou déjà traitée")
+    return {"job_id": job_id, "status": "PUBLISHED"}

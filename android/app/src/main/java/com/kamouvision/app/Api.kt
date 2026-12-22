@@ -44,6 +44,58 @@ object Api {
         }
     }
 
+    /** POST JSON over HTTPS. Optional Bearer token is attached only to this request. */
+    fun postJson(base: String, path: String, payload: JSONObject, bearerToken: String? = null): JSONObject {
+        require(path.startsWith("/") && !path.startsWith("//")) { "Chemin API invalide" }
+        val clean = normalizeBase(base)
+        val conn = (URL(clean + path).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 12000
+            readTimeout = 12000
+            instanceFollowRedirects = false
+            doOutput = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            if (!bearerToken.isNullOrBlank()) {
+                require(bearerToken.length <= 4096 && !bearerToken.any { it.isWhitespace() }) {
+                    "Jeton d'authentification invalide"
+                }
+                setRequestProperty("Authorization", "Bearer $bearerToken")
+            }
+        }
+        try {
+            conn.outputStream.use { output ->
+                val bytes = payload.toString().toByteArray(Charsets.UTF_8)
+                require(bytes.size <= 64 * 1024) { "Données API trop volumineuses" }
+                output.write(bytes)
+            }
+            val code = conn.responseCode
+            require(code !in 300..399) { "Redirection API refusée (HTTP $code)" }
+            require(conn.url.protocol.equals("https", ignoreCase = true)) { "Connexion non sécurisée refusée" }
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val body = stream?.use { input ->
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(4096)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= 1024 * 1024) { "Réponse API trop volumineuse" }
+                    output.write(buffer, 0, count)
+                }
+                output.toString(Charsets.UTF_8.name())
+            }.orEmpty()
+            if (code !in 200..299) {
+                val detail = try { JSONObject(body).optString("detail") } catch (_: Exception) { "" }
+                throw IllegalStateException(detail.ifBlank { "Serveur HTTP $code" })
+            }
+            return JSONObject(body)
+        } finally {
+            conn.disconnect()
+        }
+    }
+
     fun get(base: String, path: String): JSONObject {
         val clean = normalizeBase(base)
         val conn = (URL(clean + path).openConnection() as HttpURLConnection).apply {

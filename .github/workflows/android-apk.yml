@@ -3,9 +3,12 @@ name: Build KAMOU VISION Android APK
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main]
+    branches: [main, ui/brand-book-identity-064]
     paths:
       - 'android/**'
+      - 'src/**'
+      - 'tests/**'
+      - 'pyproject.toml'
       - '.github/workflows/android-apk.yml'
   push:
     branches: [main]
@@ -23,6 +26,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install server and test dependencies
+        run: python -m pip install -e ".[server,test]"
+
+      - name: Run backend tests
+        run: python -m pytest
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
