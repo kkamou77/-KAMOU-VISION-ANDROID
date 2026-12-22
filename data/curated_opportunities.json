@@ -1,91 +1,79 @@
 {
   "schema_version": 1,
   "source_id": "pt_iefp_nonresident",
-  "note": "Contrôle le 2026-12-05 sur le filtre officiel IEFP « Vagas para não residentes / Países Terceiros » (26 offres affichées au moment du contrôle), avec recoupement des fiches de détail retrouvées. Les fiches restent A_VERIFIER : l'affichage IEFP permet la candidature de citoyens de pays tiers non résidents, mais ne confirme pas l'engagement individuel d'un employeur ni la délivrance d'un visa. Revalidation fixée au 2026-12-07. Les employeurs non nommés ne sont pas inventés.",
+  "note": "Relevé manuel du portail officiel IEFP le 2026-12-22. Le filtre « Vagas para não residentes / Países Terceiros » affichait 6 offres à cette date. Chaque fiche ci-dessous a été ouverte et contrôlée. Revalidation nécessaire au 2026-12-23 : les offres peuvent être retirées ou modifiées sans préavis. L'IEFP confirme que les candidats de pays tiers non résidents peuvent consulter et candidater; cela ne garantit ni sélection ni visa.",
   "items": [
     {
-      "id": "pt-iefp-1329538",
-      "title": "Pedreiro (M/F) – maçon polyvalent",
-      "employer": "OFM Construções",
-      "country": "Portugal",
-      "location": "Seixezelo, Vila Nova de Gaia",
-      "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1329538&nav=true&posAbs=9",
-      "summary": "5 postes · Contrat sans terme, temps complet · 1 475 EUR brut/mois + 8,50 EUR/jour de repas · expérience minimale 18 mois · portugais oral bon · permis de conduire non exigé · travaux de maçonnerie, carrelage, pladur, enduits et finitions · transport quotidien en véhicule de l'entreprise. Offre affichée dans la rubrique IEFP pour candidats hors UE non résidents.",
-      "source_id": "pt_iefp_nonresident",
-      "last_verified_at": "2026-12-05",
-      "review_due_at": "2026-12-07"
-    },
-    {
-      "id": "pt-iefp-1329017",
-      "title": "Pedreiro / aide-maçon",
+      "id": "pt-iefp-1332142",
+      "title": "Contrôleur de transports terrestres de marchandises (M/F)",
       "employer": "",
       "country": "Portugal",
-      "location": "São João da Pesqueira e Várzea de Trevões",
-      "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1329017&nav=true&posAbs=8",
-      "summary": "3 postes · Contrat sans terme, temps complet · 920 EUR brut/mois + 5,35 EUR/jour de repas · expérience préalable non exigée · formation assurée par l'entreprise · permis de conduire non exigé. L'employeur n'est pas nommé sur la fiche publique. Offre affichée dans la rubrique IEFP pour candidats hors UE non résidents.",
+      "location": "Santa Marinha, Vila Nova de Gaia",
+      "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1332142&nav=true&posAbs=1",
+      "summary": "1 poste · Contrat à durée incertaine, temps complet · 1 400 EUR brut/mois + 6 EUR/jour de repas et aide au logement annoncée de 500 EUR · français très bon et anglais bon exigés · permis de conduire requis. Fonctions de planification des véhicules et chauffeurs, suivi de flotte et livraisons. Profil transport/logistique, pas maçonnerie.",
       "source_id": "pt_iefp_nonresident",
-      "last_verified_at": "2026-12-05",
-      "review_due_at": "2026-12-07"
+      "last_verified_at": "2026-12-22",
+      "review_due_at": "2026-12-23"
     },
     {
-      "id": "pt-iefp-1329635",
-      "title": "Pedreiro (M/F) – maçon",
+      "id": "pt-iefp-1331419",
+      "title": "Contrôleur de transports terrestres de passagers (M/F)",
       "employer": "",
       "country": "Portugal",
-      "location": "Entroncamento",
-      "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1329635&nav=true&posAbs=10",
-      "summary": "13 postes · Contrat sans terme, temps complet · 970 EUR brut/mois + 6 EUR/jour de repas · expérience minimale 12 mois · 12e année d'études requise · portugais oral très bon, écrit et lecture bons · certificat professionnel requis · permis de conduire non exigé · début prévu le 20/02/2027. L'employeur n'est pas nommé sur la fiche publique. Offre affichée dans la rubrique IEFP pour candidats hors UE non résidents.",
+      "location": "Leça da Palmeira, Matosinhos",
+      "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1331419&nav=true&posAbs=2",
+      "summary": "1 poste · CDI, temps complet · 1 100 EUR brut/mois · début prévu le 01/03/2027 · arabe parlé et écrit de bon niveau exigé pour coordonner chauffeurs et partenaires · permis de conduire non exigé. Profil logistique/transport.",
       "source_id": "pt_iefp_nonresident",
-      "last_verified_at": "2026-12-05",
-      "review_due_at": "2026-12-07"
+      "last_verified_at": "2026-12-22",
+      "review_due_at": "2026-12-23"
     },
     {
-      "id": "pt-iefp-1330120",
-      "title": "Autres travailleurs de l'assemblage (M/F)",
+      "id": "pt-iefp-1331748",
+      "title": "Constructeur de maisons rudimentaires (M/F)",
       "employer": "",
       "country": "Portugal",
-      "location": "U.F. de Fonte Boa e Rio Tinto",
-      "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1330120&nav=true&posAbs=1",
-      "summary": "1 poste · Contrat sans terme, temps complet · 920 EUR brut/mois + 5,20 EUR/jour de repas · début prévu le 01/01/2027 · fabrication et assemblage de bois avec métal/verre, utilisation d'outils et machines de menuiserie · permis de conduire non exigé. Employeur non nommé sur la fiche publique. Offre affichée dans la rubrique IEFP pour candidats hors UE non résidents.",
+      "location": "Queluz, Sintra",
+      "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1331748&nav=true&posAbs=3",
+      "summary": "3 postes · CDI, temps complet · 1 650 EUR brut/mois + 6 EUR/jour de repas · expérience de construction exigée (minimum 12 mois) · formation et certification professionnelle en construction requises · mandarin de bon niveau exigé · permis de conduire non exigé. Offre du secteur construction, mais condition linguistique très spécifique.",
       "source_id": "pt_iefp_nonresident",
-      "last_verified_at": "2026-12-05",
-      "review_due_at": "2026-12-07"
+      "last_verified_at": "2026-12-22",
+      "review_due_at": "2026-12-23"
     },
     {
       "id": "pt-iefp-1330915",
       "title": "Ingénieur industriel et de production (M/F)",
       "employer": "",
       "country": "Portugal",
-      "location": "Requeixo, Nossa Senhora de Fátima e Nariz",
-      "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1330915&nav=true&posAbs=2",
-      "summary": "1 poste · Contrat sans terme, temps complet · 1 350 EUR brut/mois, repas inclus · licence universitaire exigée · expérience minimale 6 mois · anglais oral bon, lecture très bonne · début prévu le 01/12/2027. Employeur non nommé sur la fiche publique. Offre affichée dans la rubrique IEFP pour candidats hors UE non résidents.",
+      "location": "Requeixo, Nossa Senhora de Fátima e Nariz, Aveiro",
+      "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1330915&nav=true&posAbs=4",
+      "summary": "1 poste · CDI, temps complet · 1 350 EUR brut/mois, repas inclus · licence universitaire en ingénierie exigée · 6 mois d'expérience minimum · anglais bon à l'oral et très bon en lecture · début prévu le 01/12/2027. Profil ingénieur, pas poste d'exécution BTP.",
       "source_id": "pt_iefp_nonresident",
-      "last_verified_at": "2026-12-05",
-      "review_due_at": "2026-12-07"
+      "last_verified_at": "2026-12-22",
+      "review_due_at": "2026-12-23"
     },
     {
-      "id": "pt-iefp-1331419",
-      "title": "Coordinateur logistique et flotte de transport (M/F)",
+      "id": "pt-iefp-1331199",
+      "title": "Travailleur de nettoyage en maison particulière (M/F)",
       "employer": "",
       "country": "Portugal",
-      "location": "Leça da Palmeira, Matosinhos",
-      "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1331419&nav=true&posAbs=3",
-      "summary": "1 poste · Contrat sans terme, temps complet · 1 100 EUR brut/mois · début prévu le 01/03/2027 · planification des services et horaires des chauffeurs/livreurs, suivi de flotte et coordination logistique · aucune expérience préalable exigée · arabe oral et écrit de bon niveau exigé · permis de conduire non exigé. Employeur non nommé sur la fiche publique. Offre affichée dans la rubrique IEFP pour candidats hors UE non résidents.",
+      "location": "Parque das Nações, Lisbonne",
+      "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1331199&nav=true&posAbs=5",
+      "summary": "1 poste · CDI, temps complet · 920 EUR brut/mois · poste logé avec repas inclus · 12 mois d'expérience minimum dans l'entretien domestique et l'accompagnement d'enfants · permis de conduire non exigé. Travail résident au domicile d'une famille.",
       "source_id": "pt_iefp_nonresident",
-      "last_verified_at": "2026-12-05",
-      "review_due_at": "2026-12-07"
+      "last_verified_at": "2026-12-22",
+      "review_due_at": "2026-12-23"
     },
     {
-      "id": "pt-iefp-1330445",
-      "title": "Menuisier (M/F) – menuiserie générale",
+      "id": "pt-iefp-1331843",
+      "title": "Travailleur non qualifié de la construction de bâtiments (M/F)",
       "employer": "",
       "country": "Portugal",
-      "location": "Fazendas de Almeirim",
-      "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1330445&nav=true&posAbs=6",
-      "summary": "1 poste · Contrat sans terme, temps complet · 920 EUR brut/mois · niveau scolaire minimum 4e année · expérience minimale 12 mois · travaux de menuiserie, découpe, assemblage et finition du bois · permis de conduire non exigé · début prévu le 20/12/2026. Employeur non nommé sur la fiche publique. Offre affichée dans la rubrique IEFP pour candidats hors UE non résidents.",
+      "location": "Braga, São Vítor",
+      "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1331843&nav=true&posAbs=6",
+      "summary": "1 poste · Contrat à durée déterminée de 12 mois, temps complet · 920 EUR brut/mois + 8,50 EUR/jour de repas · activité indiquée : revêtement des sols et murs · permis de conduire requis. Offre de construction actuellement affichée dans le filtre officiel des candidats non résidents.",
       "source_id": "pt_iefp_nonresident",
-      "last_verified_at": "2026-12-05",
-      "review_due_at": "2026-12-07"
+      "last_verified_at": "2026-12-22",
+      "review_due_at": "2026-12-23"
     }
   ]
 }
