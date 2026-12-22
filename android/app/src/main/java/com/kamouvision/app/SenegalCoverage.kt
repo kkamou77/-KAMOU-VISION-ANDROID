@@ -79,7 +79,10 @@ object SenegalLocation {
             providers.mapNotNull { provider ->
                 try { manager.getLastKnownLocation(provider) }
                 catch (_: SecurityException) { null }
-            }.maxByOrNull { it.time }
+            }.maxByOrNull { it.time }?.takeIf { location ->
+                val age = System.currentTimeMillis() - location.time
+                age in 0..(6 * 60 * 60 * 1000L)
+            }
         } catch (_: SecurityException) {
             null
         } catch (_: Exception) {
