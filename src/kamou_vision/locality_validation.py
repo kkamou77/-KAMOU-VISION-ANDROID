@@ -47,7 +47,7 @@ def validate(path: Path) -> dict:
             sample = handle.read(8192)
             handle.seek(0)
             try:
-                dialect = csv.Sniffer().sniff(sample, delimiters=",;\\t")
+                dialect = csv.Sniffer().sniff(sample, delimiters=",;\t")
             except csv.Error:
                 dialect = csv.excel
             reader = csv.DictReader(handle, dialect=dialect)
@@ -80,7 +80,7 @@ def validate(path: Path) -> dict:
                     issue(errors, row_number, "locality_name", "EMPTY_NAME", "Nom original obligatoire.")
                 if not source_name:
                     issue(errors, row_number, "source_name", "EMPTY_SOURCE", "Provenance obligatoire.")
-                if not re.fullmatch(r"\\d{4}", source_year):
+                if not re.fullmatch(r"\d{4}", source_year):
                     issue(errors, row_number, "source_year", "INVALID_YEAR", "Année source attendue sur 4 chiffres.")
                 if kind not in ENTITY_TYPES:
                     issue(errors, row_number, "entity_type", "INVALID_ENTITY_TYPE",
@@ -144,7 +144,7 @@ def main(argv: list[str] | None = None) -> int:
     report = validate(args.csv_file)
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
     if args.json_out:
-        args.json_out.write_text(rendered + "\\n", encoding="utf-8")
+        args.json_out.write_text(rendered + "\n", encoding="utf-8")
     print(rendered)
     return 0 if report["valid_for_schema"] else 1
 
