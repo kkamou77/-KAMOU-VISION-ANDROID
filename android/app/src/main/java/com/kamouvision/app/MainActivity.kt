@@ -31,13 +31,13 @@ class MainActivity : Activity() {
 
     private val darkMode: Boolean get() = true
     // Identité KAMOU VISION : bleu profond, blanc et or.
-    private val NAVY: Int get() = 0xFF0B2342.toInt()
-    private val INK: Int get() = 0xFFF7F9FC.toInt()
-    private val MUTED: Int get() = 0xFFB8C7D9.toInt()
-    private val BG: Int get() = 0xFF07182B.toInt()
-    private val GOLD: Int get() = 0xFFD4AF37.toInt()
-    private val SURFACE: Int get() = 0xFF102844.toInt()
-    private val BORDER: Int get() = 0xFF294565.toInt()
+    private val NAVY: Int get() = 0xFF123F78.toInt()
+    private val INK: Int get() = 0xFFFFFFFF.toInt()
+    private val MUTED: Int get() = 0xFFC5D0DF.toInt()
+    private val BG: Int get() = 0xFF071B3D.toInt()
+    private val GOLD: Int get() = 0xFFD6B45A.toInt()
+    private val SURFACE: Int get() = 0xFF102D55.toInt()
+    private val BORDER: Int get() = 0xFF37669B.toInt()
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private lateinit var status: TextView
@@ -120,7 +120,7 @@ class MainActivity : Activity() {
             minimumHeight = dp(46)
             setPadding(dp(10), dp(7), dp(10), dp(7))
             setTextColor(if (primary) NAVY else INK)
-            backgroundTintList = android.content.res.ColorStateList.valueOf(if (primary) 0xFFD4AF37.toInt() else 0xFF171B22.toInt())
+            backgroundTintList = android.content.res.ColorStateList.valueOf(if (primary) GOLD else NAVY)
             val actionIcon = when {
                 label.contains("explorer", true) || label.contains("rechercher", true) -> R.drawable.ic_nav_search
                 label.contains("actualiser", true) || label.contains("rafraîchir", true) -> R.drawable.ic_nav_tracking
@@ -167,6 +167,25 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun buildBrandHeader(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(2), dp(2), dp(2), dp(2))
+        val logo = ImageView(this@MainActivity).apply {
+            setImageResource(R.drawable.ic_kamou_foreground)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Logo KAMOU VISION"
+        }
+        addView(logo, LinearLayout.LayoutParams(dp(48), dp(48)))
+        val brand = LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), 0, 0, 0)
+            addView(text("KAMOU VISION", 19f, INK, true))
+            addView(text("Voir loin. Trouver juste.", 11f, GOLD, false))
+        }
+        addView(brand, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+    }
+
     fun buildUi() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -190,6 +209,9 @@ class MainActivity : Activity() {
             setPadding(dp(16), dp(14), dp(16), dp(22))
         }
         dashboardValues.clear()
+
+        // En-tête de marque inspiré de l’identité institutionnelle KAMOU VISION.
+        content.addView(buildBrandHeader(), params().apply { bottomMargin = dp(12) })
 
         // Initialise le carrousel avant son démarrage en fin de construction de l’écran.
         content.addView(buildHomeBannerCarousel(), params().apply { bottomMargin = dp(12) })
