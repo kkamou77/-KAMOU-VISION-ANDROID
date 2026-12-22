@@ -315,8 +315,11 @@ def search_employer_jobs(
         clauses.append("lower(j.city)=lower(?)")
         params.append(city.strip())
     if q:
-        clauses.append("(j.title LIKE ? OR j.description LIKE ?)")
-        params.extend((f"%{q.strip()}%", f"%{q.strip()}%"))
+        # Les caractères %, _ et \\ sont du texte saisi par l'utilisateur,
+        # pas des jokers SQL. On conserve une recherche littérale prévisible.
+        needle = q.strip().replace("\\\\", "\\\\\\\\").replace("%", "\\\\%").replace("_", "\\\\_")
+        clauses.append("(j.title LIKE ? ESCAPE '\\\\' OR j.description LIKE ? ESCAPE '\\\\')")
+        params.extend((f"%{needle}%", f"%{needle}%"))
     if latitude is not None and longitude is not None:
         lat_delta = radius_km / 110.574
         lon_delta = radius_km / max(1.0, 111.320 * math.cos(math.radians(latitude)))
