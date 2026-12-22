@@ -471,12 +471,19 @@ class MainActivity : Activity() {
                     System.currentTimeMillis() - cachedAt < 30L * 24 * 60 * 60 * 1000) {
                     org.json.JSONObject(cachedJson)
                 } else {
-                    Api.get("https://apps.orvlabs.com", "/v1/geographie?q=$encoded&per_page=100").also { fresh ->
-                        prefs.edit().putString(cacheKey, fresh.toString())
-                            .putLong(cacheTimeKey, System.currentTimeMillis()).apply()
+                    val employerApi = prefs.getString("employer_api_base", "").orEmpty()
+                    val fresh = if (employerApi.isNotBlank()) {
+                        Api.get(employerApi, "/api/v1/senegal/localities?q=$encoded&level=commune,ville&limit=100")
+                    } else {
+                        Api.get("https://apps.orvlabs.com", "/v1/geographie?q=$encoded&per_page=100")
                     }
+                    prefs.edit().putString(cacheKey, fresh.toString())
+                        .putLong(cacheTimeKey, System.currentTimeMillis()).apply()
+                    fresh
                 }
-                val data = response.optJSONArray("data") ?: org.json.JSONArray()
+                val data = response.optJSONArray("items")
+                    ?: response.optJSONArray("data")
+                    ?: org.json.JSONArray()
                 val matches = (0 until data.length()).mapNotNull { index ->
                     data.optJSONObject(index)?.let { item ->
                         val level = item.optString("level")
