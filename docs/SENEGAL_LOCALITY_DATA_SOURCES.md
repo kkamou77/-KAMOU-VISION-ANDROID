@@ -22,6 +22,8 @@ Dernière vérification documentaire : 22 décembre 2026.
 - Le répertoire public des collectivités affiche 601 entrées, cohérentes avec les 553 communes + 43 départements collectivités + 5 villes présentés dans sa rubrique, tandis que le même portail distingue 46 départements administratifs. Ne pas mélanger ces catégories.
 - Le catalogue mentionne un « Répertoire administratif ONDDL (2024) » au format JSON (184 Ko) et un fichier de correspondances administratives (2024) au format JSON (440 Ko).
 - Le portail de gouvernance de proximité présente séparément 14 249 villages répertoriés par DAGAT / PNDL et 25 224 localités recensées par l'ANSD en 2023. Ce ne sont pas des jeux de données interchangeables.
+- La page « Gouvernance de proximité » propose un téléchargement du répertoire des villages (Word) via l'action `https://onddl.sn/wp-admin/admin-post.php?action=cartoia_data_download&id=builtin_villages`. Le lien est repéré sur la page officielle, mais le fichier binaire n'a pas encore été récupéré et contrôlé dans le dépôt.
+- La page « Décentralisation » annonce le fichier JSON du répertoire administratif ONDDL 2024 (184 Ko), mais le lien de téléchargement direct du JSON n'est pas encore extrait. Le portail propose également un JSON de correspondances administratives (440 Ko).
 
 ### 3. Limites de la cartographie
 
