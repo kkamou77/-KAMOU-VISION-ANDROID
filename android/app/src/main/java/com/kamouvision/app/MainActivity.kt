@@ -681,11 +681,37 @@ class MainActivity : Activity() {
                                     .setTitle("Annonces publiées : " + items.length())
                                     .setItems(labels) { _, which ->
                                         val item = items.optJSONObject(which) ?: return@setItems
-                                        AlertDialog.Builder(this)
+                                        val detailText = buildString {
+                                            append(item.optString("company_name", "Employeur"))
+                                            append("\\n")
+                                            append(item.optString("city", ""))
+                                            append(" · région ")
+                                            append(item.optString("region_code", ""))
+                                            if (item.has("distance_km")) {
+                                                append("\\nDistance : ")
+                                                append(item.optDouble("distance_km").toString())
+                                                append(" km à vol d'oiseau")
+                                            }
+                                            append("\\n\\n")
+                                            append(item.optString("description"))
+                                        }
+                                        val detailDialog = AlertDialog.Builder(this)
                                             .setTitle(item.optString("title"))
-                                            .setMessage(item.optString("description"))
+                                            .setMessage(detailText)
                                             .setPositiveButton("Fermer", null)
-                                            .show()
+                                        val latitude = item.optDouble("latitude", Double.NaN)
+                                        val longitude = item.optDouble("longitude", Double.NaN)
+                                        if (latitude.isFinite() && longitude.isFinite()) {
+                                            detailDialog.setNeutralButton("Voir le chantier sur la carte") { _, _ ->
+                                                val mapUri = Uri.parse("geo:$latitude,$longitude?q=$latitude,$longitude")
+                                                try {
+                                                    startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, mapUri), "Ouvrir la carte"))
+                                                } catch (_: Exception) {
+                                                    Toast.makeText(this, "Aucune application de cartographie disponible.", Toast.LENGTH_LONG).show()
+                                                }
+                                            }
+                                        }
+                                        detailDialog.show()
                                     }
                                     .setPositiveButton("Fermer", null)
                                     .show()
