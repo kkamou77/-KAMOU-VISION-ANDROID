@@ -57,6 +57,8 @@ class MainActivity : Activity() {
     private val applicationUpdatedAt = mutableMapOf<String, Long>()
     private val prefs by lazy { getSharedPreferences("kamou", Context.MODE_PRIVATE) }
     private var followedCommunityGroupIds: Set<String> = emptySet()
+    // Jeton employeur conservé uniquement en mémoire, jamais en clair dans SharedPreferences.
+    private var employerAccessToken: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -416,6 +418,431 @@ class MainActivity : Activity() {
         homeBannerFlipper.startFlipping()
     }
 
+    private fun showDiscoverTogether() {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(14), dp(18), dp(10))
+            setBackgroundColor(BG)
+        }
+        panel.addView(text("DÉCOUVRIR ENSEMBLE", 19f, INK, true))
+        panel.addView(text("Trouver un employeur ou un emploi dans toutes les régions du Sénégal.", 13f, MUTED))
+        panel.addView(actionButton("Je cherche un emploi", { showSenegalJobSearch() }, true))
+        panel.addView(actionButton("Je suis employeur – préparer une annonce", { showEmployerWorkspace() }))
+        panel.addView(text("GPS facultatif : vous pouvez aussi choisir une région et saisir une ville.", 11f, GOLD))
+        AlertDialog.Builder(this).setView(panel).setNegativeButton("Fermer", null).show()
+    }
+
+    private fun showSenegalJobSearch() {
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(10), dp(18), dp(4))
+        }
+        var nearbyLatitude: Double? = null
+        var nearbyLongitude: Double? = null
+        val regions = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@MainActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                listOf("Toutes les régions") + SenegalCoverage.regions
+            )
+        }
+        val city = EditText(this).apply { hint = "Ville ou commune"; setSingleLine(true) }
+        val profession = EditText(this).apply { hint = "Métier recherché"; setSingleLine(true) }
+        layout.addView(text("Région", 12f, GOLD, true))
+        layout.addView(regions, params())
+        layout.addView(city, params())
+        layout.addView(profession, params())
+        layout.addView(actionButton("Utiliser ma position GPS", {
+            if (!SenegalLocation.hasPermission(this)) {
+                if (Build.VERSION.SDK_INT >= 23) requestPermissions(
+                    arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), 714
+                )
+                Toast.makeText(this, "Autorisez la localisation, ou continuez avec la recherche par ville.", Toast.LENGTH_LONG).show()
+            } else {
+                val location = SenegalLocation.lastKnown(this)
+                if (location != null) {
+                    nearbyLatitude = location.latitude
+                    nearbyLongitude = location.longitude
+                    Toast.makeText(this, "Dernière position récente disponible. Recherche des chantiers géolocalisés dans un rayon de 25 km (distance à vol d'oiseau).", Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(this, "Position indisponible : choisissez une ville manuellement.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }))
+        AlertDialog.Builder(this).setTitle("Emplois dans tout le Sénégal").setView(layout)
+            .setPositiveButton("Rechercher") { _, _ ->
+                val selectedRegion = regions.selectedItem?.toString().orEmpty()
+                val selectedCity = city.text.toString().trim()
+                val selectedProfession = profession.text.toString().trim()
+                val base = prefs.getString("employer_api_base", "").orEmpty()
+                val regionCode = if (selectedRegion == "Toutes les régions") null else SenegalCoverage.regionCode(selectedRegion)
+                if (base.isBlank() || (selectedRegion != "Toutes les régions" && regionCode == null)) {
+                    Toast.makeText(this, "Le service d'annonces du Sénégal n'est pas encore connecté. La recherche manuelle reste disponible dès que le serveur sera hébergé.", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                val queryParts = mutableListOf<String>()
+                if (regionCode != null) queryParts.add("region_code=" + java.net.URLEncoder.encode(regionCode, "UTF-8"))
+                if (selectedCity.isNotBlank()) queryParts.add("city=" + java.net.URLEncoder.encode(selectedCity, "UTF-8"))
+                if (selectedProfession.isNotBlank()) queryParts.add("q=" + java.net.URLEncoder.encode(selectedProfession, "UTF-8"))
+                if (nearbyLatitude != null && nearbyLongitude != null) {
+                    queryParts.add("latitude=" + nearbyLatitude)
+                    queryParts.add("longitude=" + nearbyLongitude)
+                    queryParts.add("radius_km=25")
+                }
+                Thread {
+                    try {
+                        val response = Api.get(base, "/api/v1/senegal/jobs" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&"))
+                        val items = response.optJSONArray("items") ?: org.json.JSONArray()
+                        runOnUiThread {
+                            if (items.length() == 0) {
+                                AlertDialog.Builder(this)
+                                    .setTitle("Résultats au Sénégal")
+                                    .setMessage("Aucune annonce publiée ne correspond à ces critères pour le moment.")
+                                    .setPositiveButton("Fermer", null)
+                                    .show()
+                            } else {
+                                val labels = Array(items.length()) { index ->
+                                    val item = items.optJSONObject(index) ?: org.json.JSONObject()
+                                    item.optString("title", "Poste") + " — " +
+                                        item.optString("company_name", "Employeur") + "\\n" +
+                                        item.optString("city", "") + " (" + item.optString("region_code", "") + ")" +
+                                        if (item.has("distance_km")) " · " + item.optDouble("distance_km").toString() + " km" else ""
+                                }
+                                AlertDialog.Builder(this)
+                                    .setTitle("Annonces publiées : " + items.length())
+                                    .setItems(labels) { _, which ->
+                                        val item = items.optJSONObject(which) ?: return@setItems
+                                        AlertDialog.Builder(this)
+                                            .setTitle(item.optString("title"))
+                                            .setMessage(item.optString("description"))
+                                            .setPositiveButton("Fermer", null)
+                                            .show()
+                                    }
+                                    .setPositiveButton("Fermer", null)
+                                    .show()
+                            }
+                        }
+                    } catch (error: Exception) {
+                        runOnUiThread {
+                            Toast.makeText(this, error.message ?: "Recherche impossible pour le moment.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }.start()
+            }.setNegativeButton("Fermer", null).show()
+    }
+
+
+    private fun showEmployerWorkspace() {
+        val options = arrayOf(
+            "Créer un compte employeur",
+            "Se connecter",
+            "Publier une annonce",
+            "Mes brouillons locaux",
+            "Configurer le serveur employeur"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Espace employeur")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> showEmployerAccountForm(register = true)
+                    1 -> showEmployerAccountForm(register = false)
+                    2 -> {
+                        if (employerAccessToken.isBlank()) {
+                            Toast.makeText(this, "Connectez-vous d'abord à votre compte employeur.", Toast.LENGTH_LONG).show()
+                            showEmployerAccountForm(register = false)
+                        } else showEmployerJobComposer()
+                    }
+                    3 -> showEmployerDraftWorkspace()
+                    4 -> configureEmployerServer()
+                }
+            }
+            .setNegativeButton("Fermer", null)
+            .show()
+    }
+
+    private fun configureEmployerServer() {
+        val field = EditText(this).apply {
+            hint = "https://api.votre-domaine.sn"
+            setSingleLine(true)
+            setText(prefs.getString("employer_api_base", ""))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Connexion au service employeurs")
+            .setMessage("Saisissez l'adresse HTTPS du serveur KAMOU VISION. Ce service n'est pas encore hébergé publiquement.")
+            .setView(field)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Enregistrer") { _, _ ->
+                try {
+                    val base = Api.normalizeBase(field.text.toString())
+                    prefs.edit().putString("employer_api_base", base).apply()
+                    employerAccessToken = ""
+                    Toast.makeText(this, "Adresse du service employeurs enregistrée.", Toast.LENGTH_LONG).show()
+                    showEmployerWorkspace()
+                } catch (error: Exception) {
+                    Toast.makeText(this, error.message ?: "Adresse HTTPS invalide.", Toast.LENGTH_LONG).show()
+                }
+            }
+            .show()
+    }
+
+    private fun showEmployerAccountForm(register: Boolean) {
+        val base = prefs.getString("employer_api_base", "").orEmpty()
+        if (base.isBlank()) {
+            AlertDialog.Builder(this)
+                .setTitle("Serveur employeur non configuré")
+                .setMessage("L'espace employeur est préparé, mais le serveur n'est pas encore hébergé. Configurez son adresse HTTPS lorsque celle-ci sera disponible. Vous pouvez continuer à enregistrer des brouillons sur ce téléphone.")
+                .setPositiveButton("Configurer") { _, _ -> configureEmployerServer() }
+                .setNegativeButton("Brouillons locaux") { _, _ -> showEmployerDraftWorkspace() }
+                .setNeutralButton("Fermer", null)
+                .show()
+            return
+        }
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(4))
+        }
+        val company = EditText(this).apply {
+            hint = "Nom de l'entreprise"
+            setSingleLine(true)
+            visibility = if (register) View.VISIBLE else View.GONE
+        }
+        val email = EditText(this).apply {
+            hint = "Adresse e-mail"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            setSingleLine(true)
+        }
+        val password = EditText(this).apply {
+            hint = "Mot de passe (12 caractères minimum)"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
+        }
+        if (register) layout.addView(company, params())
+        layout.addView(email, params())
+        layout.addView(password, params())
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(if (register) "Créer un compte employeur" else "Connexion employeur")
+            .setView(layout)
+            .setPositiveButton(if (register) "Créer le compte" else "Se connecter", null)
+            .setNegativeButton("Annuler", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val emailValue = email.text.toString().trim()
+                val passwordValue = password.text.toString()
+                val companyValue = company.text.toString().trim()
+                if (emailValue.isBlank() || passwordValue.isBlank() || (register && companyValue.isBlank())) {
+                    Toast.makeText(this, "Complétez les champs obligatoires.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                if (register && passwordValue.length < 12) {
+                    Toast.makeText(this, "Le mot de passe doit contenir au moins 12 caractères.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                Thread {
+                    try {
+                        if (register) {
+                            Api.postJson(base, "/api/v1/employers/register", org.json.JSONObject().apply {
+                                put("email", emailValue)
+                                put("company_name", companyValue)
+                                put("password", passwordValue)
+                            })
+                        }
+                        val login = Api.postJson(base, "/api/v1/employers/login", org.json.JSONObject().apply {
+                            put("email", emailValue)
+                            put("password", passwordValue)
+                        })
+                        val token = login.getString("access_token")
+                        runOnUiThread {
+                            employerAccessToken = token
+                            prefs.edit()
+                                .putString("employer_email", emailValue)
+                                .putString("employer_company", companyValue)
+                                .apply()
+                            Toast.makeText(this, if (register) "Compte créé et connexion établie." else "Connexion réussie.", Toast.LENGTH_LONG).show()
+                            dialog.dismiss()
+                            showEmployerJobComposer()
+                        }
+                    } catch (error: Exception) {
+                        runOnUiThread {
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                            Toast.makeText(this, error.message ?: "Connexion au serveur impossible.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }.start()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showEmployerJobComposer() {
+        val base = prefs.getString("employer_api_base", "").orEmpty()
+        val token = employerAccessToken
+        if (base.isBlank() || token.isBlank()) {
+            Toast.makeText(this, "Connexion employeur requise.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(4))
+        }
+        val job = EditText(this).apply { hint = "Poste à pourvoir"; setSingleLine(true) }
+        val region = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, SenegalCoverage.regions)
+        }
+        val city = EditText(this).apply { hint = "Ville ou commune"; setSingleLine(true) }
+        val details = EditText(this).apply {
+            hint = "Description du poste, nombre de postes, salaire et conditions"
+            minLines = 3
+            gravity = Gravity.TOP
+        }
+        var worksiteLatitude: Double? = null
+        var worksiteLongitude: Double? = null
+        layout.addView(text("Entreprise : " + prefs.getString("employer_company", "Compte employeur"), 12f, GOLD, true))
+        layout.addView(job, params())
+        layout.addView(text("Région du lieu de travail", 12f, GOLD, true))
+        layout.addView(region, params())
+        layout.addView(city, params())
+        layout.addView(details, params())
+        layout.addView(actionButton("Ajouter la position GPS actuelle (si vous êtes sur le chantier)", {
+            if (!SenegalLocation.hasPermission(this)) {
+                if (Build.VERSION.SDK_INT >= 23) requestPermissions(
+                    arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), 715
+                )
+                Toast.makeText(this, "Autorisez la localisation puis appuyez de nouveau sur ce bouton depuis le formulaire.", Toast.LENGTH_LONG).show()
+            } else {
+                val location = SenegalLocation.lastKnown(this)
+                if (location != null) {
+                    worksiteLatitude = location.latitude
+                    worksiteLongitude = location.longitude
+                    Toast.makeText(this, "Position GPS actuelle ajoutée comme lieu du chantier.", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "Position indisponible. Vous pouvez publier sans coordonnées GPS.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }))
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Nouvelle annonce")
+            .setMessage("Toute annonce est contrôlée avant sa publication.")
+            .setView(layout)
+            .setPositiveButton("Envoyer pour vérification", null)
+            .setNegativeButton("Annuler", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val title = job.text.toString().trim()
+                val cityName = city.text.toString().trim()
+                val description = details.text.toString().trim()
+                if (title.length < 3 || cityName.length < 2 || description.length < 20) {
+                    Toast.makeText(this, "Indiquez le poste, la ville et une description d'au moins 20 caractères.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                val regionCode = SenegalCoverage.regionCode(region.selectedItem?.toString().orEmpty())
+                if (regionCode == null) {
+                    Toast.makeText(this, "Région non reconnue.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                Thread {
+                    try {
+                        val result = Api.postJson(base, "/api/v1/employers/jobs", org.json.JSONObject().apply {
+                            put("title", title)
+                            put("region_code", regionCode)
+                            put("city", cityName)
+                            put("description", description)
+                            if (worksiteLatitude != null && worksiteLongitude != null) {
+                                put("latitude", worksiteLatitude!!)
+                                put("longitude", worksiteLongitude!!)
+                            }
+                        }, token)
+                        runOnUiThread {
+                            Toast.makeText(this, "Annonce reçue. Statut : " + result.optString("status", "PENDING_REVIEW") + ". Elle n'est pas encore publique.", Toast.LENGTH_LONG).show()
+                            dialog.dismiss()
+                        }
+                    } catch (error: Exception) {
+                        runOnUiThread {
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                            Toast.makeText(this, error.message ?: "Envoi impossible.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }.start()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showEmployerDraftWorkspace() {
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(4))
+        }
+        fun field(hintText: String) = EditText(this).apply { hint = hintText; setSingleLine(true) }
+        val company = field("Nom de l'entreprise / employeur")
+        val job = field("Poste à pourvoir")
+        val region = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, SenegalCoverage.regions)
+        }
+        val city = field("Ville ou commune")
+        val details = EditText(this).apply {
+            hint = "Description, nombre de postes, salaire et contact"
+            minLines = 3
+            gravity = Gravity.TOP
+        }
+        layout.addView(company, params())
+        layout.addView(job, params())
+        layout.addView(text("Région du lieu de travail", 12f, GOLD, true))
+        layout.addView(region, params())
+        layout.addView(city, params())
+        layout.addView(details, params())
+        val dialog = AlertDialog.Builder(this).setTitle("Préparer une annonce employeur").setView(layout)
+            .setPositiveButton("Enregistrer le brouillon", null)
+            .setNeutralButton("Mes brouillons", null)
+            .setNegativeButton("Annuler", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val companyName = company.text.toString().trim()
+                val jobTitle = job.text.toString().trim()
+                val cityName = city.text.toString().trim()
+                if (companyName.isBlank() || jobTitle.isBlank() || cityName.isBlank()) {
+                    Toast.makeText(this, "Renseignez l'employeur, le poste et la ville.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                val payload = org.json.JSONObject().apply {
+                    put("company", companyName)
+                    put("job", jobTitle)
+                    put("region", region.selectedItem?.toString().orEmpty())
+                    put("city", cityName)
+                    put("details", details.text.toString().trim())
+                    put("saved_at", System.currentTimeMillis())
+                    put("status", "DRAFT_LOCAL")
+                }
+                val drafts = org.json.JSONArray(prefs.getString("employer_announcement_drafts", "[]") ?: "[]")
+                drafts.put(payload)
+                prefs.edit().putString("employer_announcement_drafts", drafts.toString()).apply()
+                Toast.makeText(this, "Brouillon enregistré sur ce téléphone. Il n'est pas encore publié ni visible par les travailleurs.", Toast.LENGTH_LONG).show()
+                dialog.dismiss()
+            }
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                val drafts = org.json.JSONArray(prefs.getString("employer_announcement_drafts", "[]") ?: "[]")
+                if (drafts.length() == 0) {
+                    Toast.makeText(this, "Aucun brouillon enregistré.", Toast.LENGTH_SHORT).show()
+                } else {
+                    val labels = Array(drafts.length()) { index ->
+                        val item = drafts.optJSONObject(index) ?: org.json.JSONObject()
+                        item.optString("job", "Poste") + " – " + item.optString("city", "Ville") +
+                            " (" + item.optString("company", "Employeur") + ")"
+                    }
+                    AlertDialog.Builder(this).setTitle("Brouillons sur ce téléphone")
+                        .setItems(labels) { _, which ->
+                            val item = drafts.optJSONObject(which) ?: return@setItems
+                            Toast.makeText(this, item.optString("region") + " – " + item.optString("details"), Toast.LENGTH_LONG).show()
+                        }.setPositiveButton("Fermer", null).show()
+                }
+            }
+        }
+        dialog.show()
+    }
+
     // Bandeau Stories : présentation sociale horizontale, prête à être reliée au stockage média.
     private fun showStoryDraftComposer() {
         val editor = EditText(this).apply {
@@ -685,7 +1112,8 @@ class MainActivity : Activity() {
             row.addView(right, LinearLayout.LayoutParams(0, dp(112), 1f).apply { leftMargin = dp(9) })
             section.addView(row, params().apply { bottomMargin = dp(9) })
         }
-        pair(tile(R.drawable.ic_nav_search, "Emploi & métiers", "Offres par pays", ::showGuidedSearch), tile(R.drawable.ic_shortcut_leaf, "Agriculture", "Choisir le secteur", ::showGuidedSearch))
+        pair(tile(R.drawable.ic_nav_search, "Découvrir ensemble", "Employeurs et emplois au Sénégal", ::showDiscoverTogether), tile(R.drawable.ic_shortcut_leaf, "Agriculture", "Choisir le secteur", ::showGuidedSearch))
+        pair(tile(R.drawable.ic_nav_search, "Emploi & métiers", "Offres par pays", ::showGuidedSearch), tile(R.drawable.ic_shortcut_book, "Espace employeur", "Préparer une annonce", ::showEmployerWorkspace))
         pair(tile(R.drawable.ic_shortcut_book, "Études & formation", "Apprendre un métier", ::showLearningCenter), tile(R.drawable.ic_shortcut_plane, "Voyage & visas", "Démarches officielles", ::showVisaGuides))
         pair(tile(R.drawable.ic_shortcut_shield, "Offres à vérifier", "Éviter les arnaques", ::showVerificationHelp), tile(R.drawable.ic_shortcut_route, "Mon parcours", "Préparer mon projet", ::showDepartureAssistant))
         return section
