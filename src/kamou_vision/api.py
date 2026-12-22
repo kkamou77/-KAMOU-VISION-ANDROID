@@ -171,7 +171,7 @@ class EmployerJobDraft(BaseModel):
 
 def _email(value: str) -> str:
     value = value.strip().lower()
-    if not re.fullmatch(r"[^@\\s]+@[^@\\s]+\\.[^@\\s]+", value):
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value):
         raise HTTPException(status_code=422, detail="Adresse e-mail invalide")
     return value
 
