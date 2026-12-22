@@ -378,6 +378,17 @@ class MainActivity : Activity() {
         profileCard.addView(actionButton("Modifier mon profil", ::showProfileEditor, true))
         content.addView(profileCard)
 
+        val discoverCard = card()
+        discoverCard.addView(text("DÉCOUVRIR ENSEMBLE · SÉNÉGAL", 12f, GOLD, true))
+        discoverCard.addView(text("Emplois, employeurs et chantiers dans les 14 régions, de Dakar à Ziguinchor.", 14f, INK, true).apply {
+            setPadding(0, dp(6), 0, dp(8))
+        })
+        discoverCard.addView(text("Choisissez une région et une ville, ou utilisez le GPS pour rechercher les annonces proches.", 12f, MUTED).apply {
+            setPadding(0, 0, 0, dp(9))
+        })
+        discoverCard.addView(actionButton("Découvrir les emplois au Sénégal", ::showDiscoverTogether, true))
+        content.addView(discoverCard, params().apply { topMargin = dp(12); bottomMargin = dp(12) })
+
         // Etat de synchronisation visible, sans prendre la place d'une grande carte.
         status = text("Connexion au serveur…", 12f, 0xFFF0D99A.toInt(), true).apply {
             setPadding(dp(12), dp(10), dp(12), dp(10))
@@ -1374,22 +1385,23 @@ class MainActivity : Activity() {
     private fun showMainMenu(anchor: View) {
         val menu = PopupMenu(this, anchor)
         val labels = listOf(
-            "Emploi et opportunités", "Mes candidatures", "Mon profil",
+            "Découvrir ensemble — Sénégal", "Emploi et opportunités", "Mes candidatures", "Mon profil",
             "Mobilité et visas", "Formation et informations", "Plus…"
         )
         labels.forEachIndexed { index, label -> menu.menu.add(0, index, index, label) }
         menu.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                0 -> showGuidedSearch()
-                1 -> {
+                0 -> showDiscoverTogether()
+                1 -> showGuidedSearch()
+                2 -> {
                     showTrackedOnly = true; showFavoritesOnly = false
                     selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
                     searchField.setText(""); renderOpportunities(); scrollToOpportunityResults()
                 }
-                2 -> showProfileEditor()
-                3 -> showVisaGuides()
-                4 -> showLearningCenter()
-                5 -> showMoreMenu(anchor)
+                3 -> showProfileEditor()
+                4 -> showVisaGuides()
+                5 -> showLearningCenter()
+                6 -> showMoreMenu(anchor)
             }
             true
         }
