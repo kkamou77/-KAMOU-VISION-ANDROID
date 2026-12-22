@@ -18,13 +18,14 @@ Dernière vérification documentaire : 22 décembre 2026.
 - Portail : https://onddl.sn/decentralisation/
 - Répertoire des collectivités : https://onddl.sn/repertoire-collectivites/
 - Catalogue des données : https://onddl.sn/donnees/
-- Le portail présente le référentiel institutionnel 2024 : 14 régions, 553 communes, 43 départements et 5 villes. Les catégories doivent rester distinctes : les villes et les communes ne doivent pas être additionnées ou dédupliquées sans règles explicites.
+- Le portail présente le référentiel territorial 2024 : 14 régions, 553 communes et 5 villes. La page distingue 43 départements dans la rubrique des collectivités territoriales, mais affiche aussi 46 départements dans le repère des circonscriptions administratives. Pour le schéma de données, conserver séparément les notions de département (circonscription administrative) et de collectivité territoriale; vérifier le fichier JSON original avant de fixer le nombre définitif.
+- Le répertoire public des collectivités affiche 601 entrées, cohérentes avec les 553 communes + 43 départements collectivités + 5 villes présentés dans sa rubrique, tandis que le même portail distingue 46 départements administratifs. Ne pas mélanger ces catégories.
 - Le catalogue mentionne un « Répertoire administratif ONDDL (2024) » au format JSON (184 Ko) et un fichier de correspondances administratives (2024) au format JSON (440 Ko).
 - Le portail de gouvernance de proximité présente séparément 14 249 villages répertoriés par DAGAT / PNDL et 25 224 localités recensées par l'ANSD en 2023. Ce ne sont pas des jeux de données interchangeables.
 
 ### 3. Limites de la cartographie
 
-Le portail ONDDL affiche une couche cartographique de 545 communes, alors que son répertoire administratif 2024 annonce 553 communes. Une couche de contours cartographiques n'est donc pas une liste juridique complète. Ne pas prendre les 545 géométries pour le référentiel de recherche des collectivités.
+Le portail ONDDL affiche une couche cartographique de 545 communes, alors que son répertoire administratif 2024 annonce 553 communes. Une couche de contours cartographiques n'est donc pas une liste juridique complète. Ne pas prendre les 545 géométries pour le référentiel de recherche des collectivités. Le répertoire web affiche 601 entrées; les nombres de collectivités, circonscriptions administratives et entités cartographiques sont des périmètres différents.
 
 ## Décision technique pour KAMOU VISION
 
