@@ -8,7 +8,7 @@ Dernière vérification documentaire : 22 décembre 2026.
 
 - Publication : https://www.ansd.sn/mademba/repertoire-des-localites-issu-du-rgph-5-2023
 - Bases de données ANSD : https://www.ansd.sn/bases-de-donnees
-- Le répertoire du RGPH-5 permet de rechercher des quartiers et villages et annonce des exports en formats ouverts (notamment JSON et CSV) sur l'outil de consultation.
+- Le répertoire du RGPH-5 permet de rechercher des quartiers et villages et annonce des exports en formats ouverts (notamment JSON et CSV) sur l'outil de consultation. L'export est présenté comme celui des résultats de recherche; ne pas présumer qu'un export depuis une page paginée représente automatiquement l'intégralité des 25 224 localités.
 - La page de recensement indique 25 224 localités recensées en 2023.
 - Les champs visibles du système de codification comprennent région, département, commune/arrondissement/ville, commune, quartier/village/hameau et des données démographiques.
 - La cellule de gestion des partenariats ANSD précise que l'accès au répertoire détaillé et aux données géospatiales est défini selon les informations sollicitées et les charges de traitement : ne pas présumer que tous les fichiers ou coordonnées sont librement redistribuables.
@@ -22,7 +22,7 @@ Dernière vérification documentaire : 22 décembre 2026.
 - Le répertoire public des collectivités affiche 601 entrées, cohérentes avec les 553 communes + 43 départements collectivités + 5 villes présentés dans sa rubrique, tandis que le même portail distingue 46 départements administratifs. Ne pas mélanger ces catégories.
 - Le catalogue mentionne un « Répertoire administratif ONDDL (2024) » au format JSON (184 Ko) et un fichier de correspondances administratives (2024) au format JSON (440 Ko).
 - Le portail de gouvernance de proximité présente séparément 14 249 villages répertoriés par DAGAT / PNDL et 25 224 localités recensées par l'ANSD en 2023. Ce ne sont pas des jeux de données interchangeables.
-- La page « Gouvernance de proximité » propose un téléchargement du répertoire des villages (Word) via l'action `https://onddl.sn/wp-admin/admin-post.php?action=cartoia_data_download&id=builtin_villages`. Le lien est repéré sur la page officielle, mais le fichier binaire n'a pas encore été récupéré et contrôlé dans le dépôt.
+- La page « Gouvernance de proximité » annonce un répertoire officiel de 14 249 villages (DAGAT / PNDL), dans un fichier source de 1,3 Mo, et propose un téléchargement DOCX depuis l'action `https://onddl.sn/wp-admin/admin-post.php?action=cartoia_data_download&id=builtin_villages`. Le catalogue ONDDL référence aussi un classeur XLSX du même répertoire. Le lien de téléchargement a été confirmé sur la page officielle, mais la récupération binaire a échoué depuis l'environnement de travail (échec d'accès réseau) : aucun fichier n'est encore présent ni contrôlé dans le dépôt. Source de la page et du catalogue : `https://onddl.sn/decentralisation/gouvernance-proximite/` et `https://onddl.sn/donnees/`.
 - La page « Décentralisation » annonce le fichier JSON du répertoire administratif ONDDL 2024 (184 Ko), mais le lien de téléchargement direct du JSON n'est pas encore extrait. Le portail propose également un JSON de correspondances administratives (440 Ko).
 
 ### 3. Limites de la cartographie
