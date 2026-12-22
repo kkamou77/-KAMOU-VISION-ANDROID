@@ -90,36 +90,40 @@ def senegal_localities(
     requested_levels = {part.strip() for part in level.split(",") if part.strip()}
     if not requested_levels or not requested_levels.issubset(allowed_levels):
         raise HTTPException(status_code=422, detail="Niveaux géographiques non autorisés")
-    params = urllib.parse.urlencode({
-        "q": q.strip(),
-        "level": ",".join(sorted(requested_levels)),
-        "per_page": limit,
-    })
-    cache_key = params
+    cache_key = q.strip().casefold() + "|" + ",".join(sorted(requested_levels)) + "|" + str(limit)
     cached = _LOCALITY_CACHE.get(cache_key)
     now = time.time()
     if cached and now - cached[0] < _LOCALITY_CACHE_TTL:
         return cached[1]
-    url = "https://apps.orvlabs.com/v1/geographie?" + params
-    request = urllib.request.Request(
-        url,
-        headers={"Accept": "application/json", "User-Agent": "KAMOU-VISION/1.0 (ANSD-RGPH5-locality-search)"},
-    )
+    items_by_id: dict[str, dict] = {}
+    request = None
     try:
-        with urllib.request.urlopen(request, timeout=8) as response:
-            payload = json.loads(response.read(2 * 1024 * 1024).decode("utf-8"))
-        if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
-            raise ValueError("Schéma de réponse géographique inattendu")
-        items = [
-            item for item in payload["data"]
-            if isinstance(item, dict) and item.get("level") in requested_levels
-        ]
+        for requested_level in sorted(requested_levels):
+            params = urllib.parse.urlencode({
+                "q": q.strip(),
+                "level": requested_level,
+                "per_page": limit,
+            })
+            url = "https://apps.orvlabs.com/v1/geographie?" + params
+            request = urllib.request.Request(
+                url,
+                headers={"Accept": "application/json", "User-Agent": "KAMOU-VISION/1.0 (ANSD-RGPH5-locality-search)"},
+            )
+            with urllib.request.urlopen(request, timeout=8) as response:
+                payload = json.loads(response.read(2 * 1024 * 1024).decode("utf-8"))
+            if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
+                raise ValueError("Schéma de réponse géographique inattendu")
+            for item in payload["data"]:
+                if isinstance(item, dict) and item.get("level") == requested_level:
+                    key = str(item.get("id") or (requested_level + ":" + str(item.get("search_key") or item.get("name_source"))))
+                    items_by_id[key] = item
+        items = list(items_by_id.values())[:limit]
         result = {
             "country_code": "SN",
             "source": "ANSD, RGPH-5 2023, via 221",
             "license": "CC-BY-4.0",
-            "items": items[:limit],
-            "count": min(len(items), limit),
+            "items": items,
+            "count": len(items),
         }
         _LOCALITY_CACHE[cache_key] = (now, result)
         return result
@@ -130,7 +134,6 @@ def senegal_localities(
             status_code=503,
             detail="Répertoire géographique temporairement indisponible. Réessayez ou saisissez la ville manuellement.",
         ) from exc
-
 
 @app.get("/api/v1/opportunities")
 def opportunities(
