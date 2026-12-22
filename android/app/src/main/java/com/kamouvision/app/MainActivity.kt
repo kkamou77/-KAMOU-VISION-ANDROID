@@ -437,6 +437,8 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(10), dp(18), dp(4))
         }
+        var nearbyLatitude: Double? = null
+        var nearbyLongitude: Double? = null
         val regions = Spinner(this).apply {
             adapter = ArrayAdapter(
                 this@MainActivity,
@@ -458,7 +460,13 @@ class MainActivity : Activity() {
                 Toast.makeText(this, "Autorisez la localisation, ou continuez avec la recherche par ville.", Toast.LENGTH_LONG).show()
             } else {
                 val location = SenegalLocation.lastKnown(this)
-                Toast.makeText(this, if (location != null) "Position GPS disponible. Choisissez une ville pour filtrer." else "Position indisponible : choisissez une ville manuellement.", Toast.LENGTH_LONG).show()
+                if (location != null) {
+                    nearbyLatitude = location.latitude
+                    nearbyLongitude = location.longitude
+                    Toast.makeText(this, "Position disponible. Les annonces géolocalisées dans un rayon de 25 km seront recherchées.", Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(this, "Position indisponible : choisissez une ville manuellement.", Toast.LENGTH_LONG).show()
+                }
             }
         }))
         AlertDialog.Builder(this).setTitle("Emplois dans tout le Sénégal").setView(layout)
@@ -476,6 +484,11 @@ class MainActivity : Activity() {
                 if (regionCode != null) queryParts.add("region_code=" + java.net.URLEncoder.encode(regionCode, "UTF-8"))
                 if (selectedCity.isNotBlank()) queryParts.add("city=" + java.net.URLEncoder.encode(selectedCity, "UTF-8"))
                 if (selectedProfession.isNotBlank()) queryParts.add("q=" + java.net.URLEncoder.encode(selectedProfession, "UTF-8"))
+                if (nearbyLatitude != null && nearbyLongitude != null) {
+                    queryParts.add("latitude=" + nearbyLatitude)
+                    queryParts.add("longitude=" + nearbyLongitude)
+                    queryParts.add("radius_km=25")
+                }
                 Thread {
                     try {
                         val response = Api.get(base, "/api/v1/senegal/jobs" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&"))
@@ -492,7 +505,8 @@ class MainActivity : Activity() {
                                     val item = items.optJSONObject(index) ?: org.json.JSONObject()
                                     item.optString("title", "Poste") + " — " +
                                         item.optString("company_name", "Employeur") + "\\n" +
-                                        item.optString("city", "") + " (" + item.optString("region_code", "") + ")"
+                                        item.optString("city", "") + " (" + item.optString("region_code", "") + ")" +
+                                        if (item.has("distance_km")) " · " + item.optDouble("distance_km").toString() + " km" else ""
                                 }
                                 AlertDialog.Builder(this)
                                     .setTitle("Annonces publiées : " + items.length())
@@ -682,12 +696,31 @@ class MainActivity : Activity() {
             minLines = 3
             gravity = Gravity.TOP
         }
+        var worksiteLatitude: Double? = null
+        var worksiteLongitude: Double? = null
         layout.addView(text("Entreprise : " + prefs.getString("employer_company", "Compte employeur"), 12f, GOLD, true))
         layout.addView(job, params())
         layout.addView(text("Région du lieu de travail", 12f, GOLD, true))
         layout.addView(region, params())
         layout.addView(city, params())
         layout.addView(details, params())
+        layout.addView(actionButton("Ajouter la position GPS du chantier", {
+            if (!SenegalLocation.hasPermission(this)) {
+                if (Build.VERSION.SDK_INT >= 23) requestPermissions(
+                    arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), 715
+                )
+                Toast.makeText(this, "Autorisez la localisation puis appuyez de nouveau sur ce bouton depuis le formulaire.", Toast.LENGTH_LONG).show()
+            } else {
+                val location = SenegalLocation.lastKnown(this)
+                if (location != null) {
+                    worksiteLatitude = location.latitude
+                    worksiteLongitude = location.longitude
+                    Toast.makeText(this, "Position GPS ajoutée au lieu de travail.", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "Position indisponible. Vous pouvez publier sans coordonnées GPS.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }))
         val dialog = AlertDialog.Builder(this)
             .setTitle("Nouvelle annonce")
             .setMessage("Toute annonce est contrôlée avant sa publication.")
@@ -717,6 +750,10 @@ class MainActivity : Activity() {
                             put("region_code", regionCode)
                             put("city", cityName)
                             put("description", description)
+                            if (worksiteLatitude != null && worksiteLongitude != null) {
+                                put("latitude", worksiteLatitude!!)
+                                put("longitude", worksiteLongitude!!)
+                            }
                         }, token)
                         runOnUiThread {
                             Toast.makeText(this, "Annonce reçue. Statut : " + result.optString("status", "PENDING_REVIEW") + ". Elle n'est pas encore publique.", Toast.LENGTH_LONG).show()
