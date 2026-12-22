@@ -489,13 +489,24 @@ class MainActivity : Activity() {
         layout.addView(region, params())
         layout.addView(city, params())
         layout.addView(details, params())
-        AlertDialog.Builder(this).setTitle("Préparer une annonce employeur").setView(layout)
-            .setPositiveButton("Enregistrer le brouillon") { _, _ ->
+        val dialog = AlertDialog.Builder(this).setTitle("Préparer une annonce employeur").setView(layout)
+            .setPositiveButton("Enregistrer le brouillon", null)
+            .setNeutralButton("Mes brouillons", null)
+            .setNegativeButton("Annuler", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val companyName = company.text.toString().trim()
+                val jobTitle = job.text.toString().trim()
+                val cityName = city.text.toString().trim()
+                if (companyName.isBlank() || jobTitle.isBlank() || cityName.isBlank()) {
+                    Toast.makeText(this, "Renseignez l'employeur, le poste et la ville.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
                 val payload = org.json.JSONObject().apply {
-                    put("company", company.text.toString().trim())
-                    put("job", job.text.toString().trim())
+                    put("company", companyName)
+                    put("job", jobTitle)
                     put("region", region.selectedItem?.toString().orEmpty())
-                    put("city", city.text.toString().trim())
+                    put("city", cityName)
                     put("details", details.text.toString().trim())
                     put("saved_at", System.currentTimeMillis())
                     put("status", "DRAFT_LOCAL")
@@ -504,7 +515,27 @@ class MainActivity : Activity() {
                 drafts.put(payload)
                 prefs.edit().putString("employer_announcement_drafts", drafts.toString()).apply()
                 Toast.makeText(this, "Brouillon enregistré sur ce téléphone. Il n'est pas encore publié ni visible par les travailleurs.", Toast.LENGTH_LONG).show()
-            }.setNegativeButton("Annuler", null).show()
+                dialog.dismiss()
+            }
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                val drafts = org.json.JSONArray(prefs.getString("employer_announcement_drafts", "[]") ?: "[]")
+                if (drafts.length() == 0) {
+                    Toast.makeText(this, "Aucun brouillon enregistré.", Toast.LENGTH_SHORT).show()
+                } else {
+                    val labels = Array(drafts.length()) { index ->
+                        val item = drafts.optJSONObject(index) ?: org.json.JSONObject()
+                        item.optString("job", "Poste") + " – " + item.optString("city", "Ville") +
+                            " (" + item.optString("company", "Employeur") + ")"
+                    }
+                    AlertDialog.Builder(this).setTitle("Brouillons sur ce téléphone")
+                        .setItems(labels) { _, which ->
+                            val item = drafts.optJSONObject(which) ?: return@setItems
+                            Toast.makeText(this, item.optString("region") + " – " + item.optString("details"), Toast.LENGTH_LONG).show()
+                        }.setPositiveButton("Fermer", null).show()
+                }
+            }
+        }
+        dialog.show()
     }
 
     // Bandeau Stories : présentation sociale horizontale, prête à être reliée au stockage média.
