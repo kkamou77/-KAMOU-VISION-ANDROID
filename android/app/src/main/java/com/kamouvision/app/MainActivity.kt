@@ -438,7 +438,11 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(10), dp(18), dp(4))
         }
         val regions = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, SenegalCoverage.regions)
+            adapter = ArrayAdapter(
+                this@MainActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                listOf("Toutes les régions") + SenegalCoverage.regions
+            )
         }
         val city = EditText(this).apply { hint = "Ville ou commune"; setSingleLine(true) }
         val profession = EditText(this).apply { hint = "Métier recherché"; setSingleLine(true) }
@@ -463,17 +467,18 @@ class MainActivity : Activity() {
                 val selectedCity = city.text.toString().trim()
                 val selectedProfession = profession.text.toString().trim()
                 val base = prefs.getString("employer_api_base", "").orEmpty()
-                val regionCode = SenegalCoverage.regionCode(selectedRegion)
-                if (base.isBlank() || regionCode == null) {
+                val regionCode = if (selectedRegion == "Toutes les régions") null else SenegalCoverage.regionCode(selectedRegion)
+                if (base.isBlank() || (selectedRegion != "Toutes les régions" && regionCode == null)) {
                     Toast.makeText(this, "Le service d'annonces du Sénégal n'est pas encore connecté. La recherche manuelle reste disponible dès que le serveur sera hébergé.", Toast.LENGTH_LONG).show()
                     return@setPositiveButton
                 }
-                val queryParts = mutableListOf("region_code=" + java.net.URLEncoder.encode(regionCode, "UTF-8"))
+                val queryParts = mutableListOf<String>()
+                if (regionCode != null) queryParts.add("region_code=" + java.net.URLEncoder.encode(regionCode, "UTF-8"))
                 if (selectedCity.isNotBlank()) queryParts.add("city=" + java.net.URLEncoder.encode(selectedCity, "UTF-8"))
                 if (selectedProfession.isNotBlank()) queryParts.add("q=" + java.net.URLEncoder.encode(selectedProfession, "UTF-8"))
                 Thread {
                     try {
-                        val response = Api.get(base, "/api/v1/senegal/jobs?" + queryParts.joinToString("&"))
+                        val response = Api.get(base, "/api/v1/senegal/jobs" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&"))
                         val items = response.optJSONArray("items") ?: org.json.JSONArray()
                         runOnUiThread {
                             if (items.length() == 0) {
