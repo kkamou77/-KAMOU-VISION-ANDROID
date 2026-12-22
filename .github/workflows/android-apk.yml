@@ -3,7 +3,7 @@ name: Build KAMOU VISION Android APK
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main]
+    branches: [main, ui/brand-book-identity-064]
     paths:
       - 'android/**'
       - '.github/workflows/android-apk.yml'
