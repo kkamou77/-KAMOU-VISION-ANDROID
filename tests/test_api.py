@@ -12,6 +12,18 @@ def test_health_reports_missing_database(tmp_path, monkeypatch):
     assert response.json()["database_available"] is False
 
 
+def test_senegal_regions_returns_fourteen_stable_codes():
+    response = TestClient(api.app).get("/api/v1/senegal/regions")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["country_code"] == "SN"
+    assert payload["count"] == 14
+    assert len(payload["regions"]) == 14
+    assert len({item["code"] for item in payload["regions"]}) == 14
+    assert {item["name"] for item in payload["regions"]} == set(api.SENEGAL_REGIONS[i][1] for i in range(14))
+    assert payload["localities_status"] == "NOT_YET_AVAILABLE"
+
+
 def test_opportunities_exposes_unverified_feed_items_without_inventing_employer_or_country(tmp_path, monkeypatch):
     path = tmp_path / "collection.sqlite3"
     with sqlite3.connect(path) as db:
