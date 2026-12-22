@@ -1,4 +1,4 @@
-"""API read-only pour le client Android KAMOU VISION.
+"""API de consultation KAMOU VISION.
 
 Les éléments RSS restent non qualifiés : cette API ne confirme ni l'employeur,
 ni l'éligibilité hors UE, ni le recrutement depuis le Sénégal, ni le visa.
@@ -10,7 +10,24 @@ import sqlite3
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Query
 
-app = FastAPI(title="KAMOU VISION API", version="0.2.0")
+app = FastAPI(title="KAMOU VISION API", version="0.3.0")
+
+SENEGAL_REGIONS = (
+    ("DK", "Dakar"),
+    ("DB", "Diourbel"),
+    ("FK", "Fatick"),
+    ("KA", "Kaffrine"),
+    ("KL", "Kaolack"),
+    ("KE", "Kédougou"),
+    ("KD", "Kolda"),
+    ("LG", "Louga"),
+    ("MT", "Matam"),
+    ("SL", "Saint-Louis"),
+    ("SE", "Sédhiou"),
+    ("TC", "Tambacounda"),
+    ("TH", "Thiès"),
+    ("ZG", "Ziguinchor"),
+)
 
 
 def database_path() -> Path:
@@ -32,6 +49,17 @@ def health():
     return {"status": "ok", "database_available": path.exists(), "service": "kamou-vision-api"}
 
 
+@app.get("/api/v1/senegal/regions")
+def senegal_regions():
+    """Référentiel stable des 14 régions administratives du Sénégal."""
+    return {
+        "country_code": "SN",
+        "regions": [{"code": code, "name": name} for code, name in SENEGAL_REGIONS],
+        "count": len(SENEGAL_REGIONS),
+        "localities_status": "NOT_YET_AVAILABLE",
+    }
+
+
 @app.get("/api/v1/opportunities")
 def opportunities(
     limit: int = Query(default=50, ge=1, le=200),
@@ -45,8 +73,6 @@ def opportunities(
         clauses.append("verification_status = ?")
         params.append(status.strip().upper())
     if q:
-        # Recherche littérale dans le titre et le résumé; les jokers SQL fournis
-        # par l'utilisateur sont échappés pour éviter une recherche trop large.
         needle = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         clauses.append("(title LIKE ? ESCAPE '\\' OR summary LIKE ? ESCAPE '\\')")
         params.extend((f"%{needle}%", f"%{needle}%"))
@@ -74,4 +100,5 @@ def opportunities(
             "first_seen_at": row["first_seen_at"],
             "last_seen_at": row["last_seen_at"],
             "source_id": row["source_id"],
-        } for row in rows]}
+        } for row in rows
+    ]}
