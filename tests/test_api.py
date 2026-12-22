@@ -66,6 +66,46 @@ def test_opportunities_support_status_and_literal_text_filters(tmp_path, monkeyp
     assert [item["id"] for item in response.json()["items"]] == ["s:1"]
     assert client.get("/api/v1/opportunities", params={"q": "absent"}).json()["items"] == []
 
+def test_senegal_job_search_treats_sql_wildcards_as_literal_text(tmp_path, monkeypatch):
+    monkeypatch.setenv("KAMOU_EMPLOYER_DATABASE", str(tmp_path / "employers.sqlite3"))
+    monkeypatch.setenv("KAMOU_EMPLOYER_TOKEN_SECRET", "test-secret-that-is-at-least-32-bytes-long")
+    monkeypatch.setenv("KAMOU_ADMIN_TOKEN", "admin-secret-that-is-at-least-32-bytes-long")
+    client = TestClient(api.app)
+
+    registered = client.post("/api/v1/employers/register", json={
+        "email": "literal@example.sn",
+        "company_name": "Entreprise Littérale",
+        "password": "mot-de-passe-solide-2026",
+    })
+    assert registered.status_code == 201
+    token = client.post("/api/v1/employers/login", json={
+        "email": "literal@example.sn",
+        "password": "mot-de-passe-solide-2026",
+    }).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    for title in ("Chantier 100% réel", "Chantier 100X réel", "Chantier A_B réel", "Chantier A-B réel"):
+        created = client.post("/api/v1/employers/jobs", headers=headers, json={
+            "title": title,
+            "region_code": "DK",
+            "city": "Dakar",
+            "description": "Annonce de chantier destinée au test de recherche littérale.",
+        })
+        assert created.status_code == 201
+        job_id = created.json()["job_id"]
+        published = client.post(
+            f"/api/v1/admin/jobs/{job_id}/publish",
+            headers={"X-Admin-Token": "admin-secret-that-is-at-least-32-bytes-long"},
+        )
+        assert published.status_code == 200
+
+    percent = client.get("/api/v1/senegal/jobs", params={"q": "100%"})
+    assert [item["title"] for item in percent.json()["items"]] == ["Chantier 100% réel"]
+
+    underscore = client.get("/api/v1/senegal/jobs", params={"q": "A_B"})
+    assert [item["title"] for item in underscore.json()["items"]] == ["Chantier A_B réel"]
+
+
 def test_employer_registration_login_and_moderated_publication(tmp_path, monkeypatch):
     monkeypatch.setenv("KAMOU_EMPLOYER_DATABASE", str(tmp_path / "employers.sqlite3"))
     monkeypatch.setenv("KAMOU_EMPLOYER_TOKEN_SECRET", "test-secret-that-is-at-least-32-bytes-long")
