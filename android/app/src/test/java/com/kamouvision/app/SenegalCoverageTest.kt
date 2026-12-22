@@ -28,4 +28,13 @@ class SenegalCoverageTest {
     fun blankSearchReturnsEveryRegion() {
         assertEquals(SenegalCoverage.regions, SenegalCoverage.searchRegions("  "))
     }
+
+    @Test
+    fun mapsEveryRegionToItsStableApiCode() {
+        assertEquals("DK", SenegalCoverage.regionCode("Dakar"))
+        assertEquals("KE", SenegalCoverage.regionCode("Kédougou"))
+        assertEquals("TH", SenegalCoverage.regionCode("Thies"))
+        assertEquals("ZG", SenegalCoverage.regionCode("Ziguinchor"))
+        assertEquals(null, SenegalCoverage.regionCode("Région inconnue"))
+    }
 }
