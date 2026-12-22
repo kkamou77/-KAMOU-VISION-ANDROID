@@ -28,8 +28,11 @@ Facultatives : department_name, arrondissement_name, commune_name, latitude, lon
 
 ## Exécution
 
+Après installation du paquet avec ses dépendances de test :
+
 ```bash
-python scripts/validate_senegal_localities.py chemin/vers/localites-normalisees.csv --json-out rapport.json
+pip install -e .
+kamou-validate-localities chemin/vers/localites-normalisees.csv --json-out rapport.json
 ```
 
 Le code de sortie vaut 0 si le fichier respecte le schéma et 1 s'il comporte des erreurs.
