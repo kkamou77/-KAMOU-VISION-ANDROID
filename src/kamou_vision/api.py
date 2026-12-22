@@ -15,6 +15,9 @@ import json
 import math
 import secrets
 import time
+import urllib.parse
+import urllib.request
+import urllib.error
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Query, Depends, Header
 from pydantic import BaseModel, Field
@@ -65,8 +68,68 @@ def senegal_regions():
         "country_code": "SN",
         "regions": [{"code": code, "name": name} for code, name in SENEGAL_REGIONS],
         "count": len(SENEGAL_REGIONS),
-        "localities_status": "NOT_YET_AVAILABLE",
+        "localities_status": "SEARCHABLE_VIA_ANSD_RGPH5",
+        "localities_endpoint": "/api/v1/senegal/localities",
+        "localities_source": "ANSD, RGPH-5 2023, via 221",
+        "localities_license": "CC-BY-4.0",
     }
+
+
+_LOCALITY_CACHE: dict[str, tuple[float, dict]] = {}
+_LOCALITY_CACHE_TTL = 6 * 60 * 60
+
+
+@app.get("/api/v1/senegal/localities")
+def senegal_localities(
+    q: str = Query(min_length=2, max_length=100),
+    level: str = Query(default="commune,ville", max_length=40),
+    limit: int = Query(default=50, ge=1, le=100),
+):
+    """Recherche les villes et communes dans le référentiel ANSD RGPH-5 2023 via 221."""
+    allowed_levels = {"commune", "ville"}
+    requested_levels = {part.strip() for part in level.split(",") if part.strip()}
+    if not requested_levels or not requested_levels.issubset(allowed_levels):
+        raise HTTPException(status_code=422, detail="Niveaux géographiques non autorisés")
+    params = urllib.parse.urlencode({
+        "q": q.strip(),
+        "level": ",".join(sorted(requested_levels)),
+        "per_page": limit,
+    })
+    cache_key = params
+    cached = _LOCALITY_CACHE.get(cache_key)
+    now = time.time()
+    if cached and now - cached[0] < _LOCALITY_CACHE_TTL:
+        return cached[1]
+    url = "https://apps.orvlabs.com/v1/geographie?" + params
+    request = urllib.request.Request(
+        url,
+        headers={"Accept": "application/json", "User-Agent": "KAMOU-VISION/1.0 (ANSD-RGPH5-locality-search)"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=8) as response:
+            payload = json.loads(response.read(2 * 1024 * 1024).decode("utf-8"))
+        if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
+            raise ValueError("Schéma de réponse géographique inattendu")
+        items = [
+            item for item in payload["data"]
+            if isinstance(item, dict) and item.get("level") in requested_levels
+        ]
+        result = {
+            "country_code": "SN",
+            "source": "ANSD, RGPH-5 2023, via 221",
+            "license": "CC-BY-4.0",
+            "items": items[:limit],
+            "count": min(len(items), limit),
+        }
+        _LOCALITY_CACHE[cache_key] = (now, result)
+        return result
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, json.JSONDecodeError) as exc:
+        if cached:
+            return cached[1]
+        raise HTTPException(
+            status_code=503,
+            detail="Répertoire géographique temporairement indisponible. Réessayez ou saisissez la ville manuellement.",
+        ) from exc
 
 
 @app.get("/api/v1/opportunities")
