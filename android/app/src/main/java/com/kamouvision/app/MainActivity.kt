@@ -59,6 +59,7 @@ class MainActivity : Activity() {
     private var followedCommunityGroupIds: Set<String> = emptySet()
     // Jeton employeur conservé uniquement en mémoire, jamais en clair dans SharedPreferences.
     private var employerAccessToken: String = ""
+    private var pendingLocationAction: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -85,6 +86,24 @@ class MainActivity : Activity() {
         restoreCachedFeed()
         refresh()
         requestNotificationPermission()
+    }
+
+    @Deprecated("Deprecated by Android")
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 714 || requestCode == 715) {
+            val action = pendingLocationAction
+            pendingLocationAction = null
+            if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
+                action?.invoke()
+            } else {
+                Toast.makeText(this, "La localisation est facultative. Vous pouvez continuer en choisissant une région et une ville.", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
@@ -454,20 +473,42 @@ class MainActivity : Activity() {
         layout.addView(city, params())
         layout.addView(profession, params())
         layout.addView(actionButton("Utiliser ma position GPS", {
+            val locate = {
+                SenegalLocation.requestCurrent(this) { location ->
+                    if (location != null) {
+                        nearbyLatitude = location.latitude
+                        nearbyLongitude = location.longitude
+                        Toast.makeText(this, "Position actuelle obtenue. Recherche des offres géolocalisées dans un rayon de 25 km.", Toast.LENGTH_LONG).show()
+                    } else {
+                        Toast.makeText(this, "Position indisponible : choisissez une région et une ville.", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
             if (!SenegalLocation.hasPermission(this)) {
-                if (Build.VERSION.SDK_INT >= 23) requestPermissions(
+                pendingLocationAction = locate
+                requestPermissions(
                     arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), 714
                 )
-                Toast.makeText(this, "Autorisez la localisation, ou continuez avec la recherche par ville.", Toast.LENGTH_LONG).show()
+            } else locate()
+        }))
+        layout.addView(actionButton("Voir la ville ou ma position sur la carte", {
+            val query = if (nearbyLatitude != null && nearbyLongitude != null) {
+                "geo:${nearbyLatitude},${nearbyLongitude}?z=13"
             } else {
-                val location = SenegalLocation.lastKnown(this)
-                if (location != null) {
-                    nearbyLatitude = location.latitude
-                    nearbyLongitude = location.longitude
-                    Toast.makeText(this, "Dernière position récente disponible. Recherche des chantiers géolocalisés dans un rayon de 25 km (distance à vol d'oiseau).", Toast.LENGTH_LONG).show()
-                } else {
-                    Toast.makeText(this, "Position indisponible : choisissez une ville manuellement.", Toast.LENGTH_LONG).show()
+                val selectedRegion = regions.selectedItem?.toString().orEmpty()
+                val selectedCity = city.text.toString().trim()
+                if (selectedCity.isBlank() && selectedRegion == "Toutes les régions") {
+                    Toast.makeText(this, "Choisissez une région ou saisissez une ville.", Toast.LENGTH_SHORT).show()
+                    return@actionButton
                 }
+                val place = listOf(selectedCity, selectedRegion.takeUnless { it == "Toutes les régions" }, "Sénégal")
+                    .filterNotNull().filter { it.isNotBlank() }.joinToString(", ")
+                "geo:0,0?q=" + java.net.URLEncoder.encode(place, "UTF-8")
+            }
+            try {
+                startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, Uri.parse(query)), "Ouvrir la carte"))
+            } catch (_: Exception) {
+                Toast.makeText(this, "Aucune application de cartographie disponible.", Toast.LENGTH_LONG).show()
             }
         }))
         AlertDialog.Builder(this).setTitle("Emplois dans tout le Sénégal").setView(layout)
@@ -705,22 +746,24 @@ class MainActivity : Activity() {
         layout.addView(region, params())
         layout.addView(city, params())
         layout.addView(details, params())
-        layout.addView(actionButton("Ajouter la position GPS actuelle (si vous êtes sur le chantier)", {
-            if (!SenegalLocation.hasPermission(this)) {
-                if (Build.VERSION.SDK_INT >= 23) requestPermissions(
-                    arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), 715
-                )
-                Toast.makeText(this, "Autorisez la localisation puis appuyez de nouveau sur ce bouton depuis le formulaire.", Toast.LENGTH_LONG).show()
-            } else {
-                val location = SenegalLocation.lastKnown(this)
-                if (location != null) {
-                    worksiteLatitude = location.latitude
-                    worksiteLongitude = location.longitude
-                    Toast.makeText(this, "Position GPS actuelle ajoutée comme lieu du chantier.", Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(this, "Position indisponible. Vous pouvez publier sans coordonnées GPS.", Toast.LENGTH_LONG).show()
+        layout.addView(actionButton("Ajouter la position GPS du chantier (facultatif)", {
+            val locateWorksite = {
+                SenegalLocation.requestCurrent(this) { location ->
+                    if (location != null) {
+                        worksiteLatitude = location.latitude
+                        worksiteLongitude = location.longitude
+                        Toast.makeText(this, "Position GPS ajoutée comme lieu de travail.", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(this, "Position indisponible. Vous pouvez saisir la ville sans GPS.", Toast.LENGTH_LONG).show()
+                    }
                 }
             }
+            if (!SenegalLocation.hasPermission(this)) {
+                pendingLocationAction = locateWorksite
+                requestPermissions(
+                    arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), 715
+                )
+            } else locateWorksite()
         }))
         val dialog = AlertDialog.Builder(this)
             .setTitle("Nouvelle annonce")
