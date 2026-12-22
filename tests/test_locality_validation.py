@@ -73,7 +73,9 @@ def test_unknown_columns_are_reported_as_warnings(tmp_path):
     path = tmp_path / "localities.csv"
     fields = [
         "source_name", "source_year", "locality_id", "locality_name",
-        "entity_type", "region_code", "region_name", "extra_source_field",
+        "entity_type", "region_code", "region_name", "department_name",
+        "arrondissement_name", "commune_name", "latitude", "longitude",
+        "extra_source_field",
     ]
     row = base_row()
     row["extra_source_field"] = "preserve in source archive"
