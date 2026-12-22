@@ -175,6 +175,34 @@ def test_employer_registration_login_and_moderated_publication(tmp_path, monkeyp
     assert nearby.json()["count"] == 1
     assert nearby.json()["items"][0]["distance_km"] == 0.0
 
+    # Nearby results are ranked by actual distance, not announcement date.
+    for title, latitude in [("Chantier éloigné", 14.7128), ("Chantier intermédiaire", 14.7028)]:
+        created = client.post("/api/v1/employers/jobs", headers=headers, json={
+            "title": title,
+            "region_code": "DK",
+            "city": "Dakar",
+            "description": "Recherche ouvrier expérimenté pour chantier.",
+            "latitude": latitude,
+            "longitude": -17.4467,
+        })
+        assert created.status_code == 201
+        assert client.post(
+            f"/api/v1/admin/jobs/{created.json()['job_id']}/publish",
+            headers={"X-Admin-Token": "admin-secret-that-is-at-least-32-bytes-long"},
+        ).status_code == 200
+
+    nearby = client.get("/api/v1/senegal/jobs", params={
+        "latitude": 14.6928, "longitude": -17.4467, "radius_km": 5
+    })
+    assert nearby.status_code == 200
+    assert nearby.json()["count"] == 3
+    assert [item["title"] for item in nearby.json()["items"]] == [
+        "Ferrailleur proche", "Chantier intermédiaire", "Chantier éloigné"
+    ]
+    assert [item["distance_km"] for item in nearby.json()["items"]] == sorted(
+        item["distance_km"] for item in nearby.json()["items"]
+    )
+
 
 def test_employer_job_creation_requires_valid_bearer_token(tmp_path, monkeypatch):
     monkeypatch.setenv("KAMOU_EMPLOYER_DATABASE", str(tmp_path / "employers.sqlite3"))
