@@ -37,6 +37,16 @@ object SenegalCoverage {
             .replace("\\p{Mn}+".toRegex(), "")
             .lowercase(Locale.ROOT)
 
+    private val regionCodes = listOf(
+        "DK", "DB", "FK", "KA", "KL", "KE", "KD",
+        "LG", "MT", "SL", "SE", "TC", "TH", "ZG"
+    )
+
+    fun regionCode(name: String): String? {
+        val index = regions.indexOfFirst { normalize(it) == normalize(name) }
+        return regionCodes.getOrNull(index)
+    }
+
     fun searchRegions(query: String): List<String> {
         val term = normalize(query)
         if (term.isBlank()) return regions
