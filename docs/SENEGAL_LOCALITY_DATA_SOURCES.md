@@ -25,7 +25,18 @@ Dernière vérification documentaire : 22 décembre 2026.
 - La page « Gouvernance de proximité » annonce un répertoire officiel de 14 249 villages (DAGAT / PNDL), dans un fichier source de 1,3 Mo, et propose un téléchargement DOCX depuis l'action `https://onddl.sn/wp-admin/admin-post.php?action=cartoia_data_download&id=builtin_villages`. Le catalogue ONDDL référence aussi un classeur XLSX du même répertoire. Le lien de téléchargement a été confirmé sur la page officielle, mais la récupération binaire a échoué depuis l'environnement de travail (échec d'accès réseau) : aucun fichier n'est encore présent ni contrôlé dans le dépôt. Source de la page et du catalogue : `https://onddl.sn/decentralisation/gouvernance-proximite/` et `https://onddl.sn/donnees/`.
 - La page « Décentralisation » annonce le fichier JSON du répertoire administratif ONDDL 2024 (184 Ko), mais le lien de téléchargement direct du JSON n'est pas encore extrait. Le portail propose également un JSON de correspondances administratives (440 Ko).
 
-### 3. Limites de la cartographie
+### 3. Jeu dérivé publié par 221 / ORV Labs — piste de travail, non source officielle directe
+
+- Page du jeu : https://221.orvlabs.com/donnees/geographie
+- Fichiers annoncés : `localites.csv` (1,8 Mo), `localites.json` (4,7 Mo), XLSX et Parquet; le jeu annonce 25 241 localités et 25 975 lignes au total (entités territoriales hiérarchiques comprises).
+- Le portail attribue le contenu à « ANSD, répertoire des localités RGPH-5 2023, via 221 », indique une licence CC BY 4.0 et demande l'attribution « ANSD, RGPH-5 2023, via 221 ».
+- Le mainteneur déclaré est l'équipe 221. Ce n'est donc pas un fichier publié directement par l'ANSD. L'écart entre les 25 241 localités annoncées par 221 et les 25 224 annoncées par l'ANSD doit être expliqué avant import.
+- Le portail précise que les centroïdes et contours proviennent d'OCHA / HDX et ne sont pas officiels. Ne pas utiliser ces coordonnées comme coordonnées officielles ANSD, ni comme position exacte d'un village ou quartier.
+- Le jeu indique que 70,1 % des cellules sont renseignées. Les lignes et champs incomplets doivent être analysés avant usage.
+- Tentative de téléchargement de `localites.csv` depuis l'environnement de développement le 22 décembre 2026 : échec d'accès réseau. Le fichier n'a donc pas été inspecté, validé ni intégré.
+- Statut : **source candidate à auditer**, pas référentiel adopté. Si le fichier est récupéré, comparer les noms et rattachements à la source ANSD/ONDDL, expliquer les écarts, conserver la provenance et appliquer l'attribution CC BY 4.0. Écarter ou isoler les coordonnées OCHA.
+
+### 4. Limites de la cartographie
 
 Le portail ONDDL affiche une couche cartographique de 545 communes, alors que son répertoire administratif 2024 annonce 553 communes. Une couche de contours cartographiques n'est donc pas une liste juridique complète. Ne pas prendre les 545 géométries pour le référentiel de recherche des collectivités. Le répertoire web affiche 601 entrées; les nombres de collectivités, circonscriptions administratives et entités cartographiques sont des périmètres différents.
 
