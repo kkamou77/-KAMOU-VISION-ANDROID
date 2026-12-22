@@ -4,8 +4,8 @@
 
 - `POST /api/v1/employers/register` : crée un compte employeur.
 - `POST /api/v1/employers/login` : délivre un jeton Bearer valable 12 heures.
-- `POST /api/v1/employers/jobs` : crée une annonce en statut `PENDING_REVIEW`.
-- `GET /api/v1/senegal/jobs` : recherche uniquement les annonces publiées.
+- `POST /api/v1/employers/jobs` : crée une annonce en statut `PENDING_REVIEW`. `latitude` et `longitude` peuvent être ajoutées ensemble pour géolocaliser le lieu de travail (coordonnées dans l'emprise du Sénégal).
+- `GET /api/v1/senegal/jobs` : recherche uniquement les annonces publiées. Filtres facultatifs : `region_code`, `city`, `q`; pour une recherche de proximité, envoyer `latitude`, `longitude` et `radius_km` (1 à 100 km). La réponse contient `distance_km` pour les annonces géolocalisées retenues.
 - `POST /api/v1/admin/jobs/{job_id}/publish` : publie une annonce après contrôle humain.
 
 ## Variables serveur obligatoires
@@ -23,6 +23,8 @@ Ne jamais placer ces secrets dans l'application Android, dans Git ou dans une r�
 - Les jetons sont signés HMAC-SHA256 et expirent après 12 heures.
 - Une annonce n'est jamais visible publiquement avant publication par la modération.
 - Les régions sont validées contre les 14 codes administratifs connus; les villes restent en texte libre tant que le référentiel officiel des localités n'est pas intégré.
+- Les coordonnées du chantier sont facultatives et doivent être fournies par paire. Les annonces sans coordonnées restent accessibles par région/ville/métier, mais ne sont pas retournées dans une recherche GPS par rayon.
+- La recherche par rayon calcule une distance géodésique en ligne droite (Haversine), pas un temps ni une distance routière. La position du candidat est facultative; l'application ne suit pas l'utilisateur en arrière-plan.
 - Cette première version ne vérifie pas encore l'identité juridique de l'entreprise, ne gère pas les pièces justificatives, la récupération de compte, les rôles multiples, ni les limites anti-abus par IP/compte.
 - Avant ouverture au public, ajouter HTTPS obligatoire au niveau de l'hébergeur, limitation de débit, vérification d'e-mail, procédure de récupération, journal d'audit de modération, sauvegardes restaurables et politique de conservation des données.
 - Ne pas déployer publiquement cette API tant que ces mesures et un hébergement avec stockage persistant ne sont pas configurés et vérifiés.
