@@ -463,7 +463,7 @@ class MainActivity : Activity() {
                 if (location != null) {
                     nearbyLatitude = location.latitude
                     nearbyLongitude = location.longitude
-                    Toast.makeText(this, "Position disponible. Les annonces géolocalisées dans un rayon de 25 km seront recherchées.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Dernière position récente disponible. Recherche des chantiers géolocalisés dans un rayon de 25 km (distance à vol d'oiseau).", Toast.LENGTH_LONG).show()
                 } else {
                     Toast.makeText(this, "Position indisponible : choisissez une ville manuellement.", Toast.LENGTH_LONG).show()
                 }
@@ -704,7 +704,7 @@ class MainActivity : Activity() {
         layout.addView(region, params())
         layout.addView(city, params())
         layout.addView(details, params())
-        layout.addView(actionButton("Ajouter la position GPS du chantier", {
+        layout.addView(actionButton("Ajouter la position GPS actuelle (si vous êtes sur le chantier)", {
             if (!SenegalLocation.hasPermission(this)) {
                 if (Build.VERSION.SDK_INT >= 23) requestPermissions(
                     arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), 715
@@ -715,7 +715,7 @@ class MainActivity : Activity() {
                 if (location != null) {
                     worksiteLatitude = location.latitude
                     worksiteLongitude = location.longitude
-                    Toast.makeText(this, "Position GPS ajoutée au lieu de travail.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Position GPS actuelle ajoutée comme lieu du chantier.", Toast.LENGTH_SHORT).show()
                 } else {
                     Toast.makeText(this, "Position indisponible. Vous pouvez publier sans coordonnées GPS.", Toast.LENGTH_LONG).show()
                 }
