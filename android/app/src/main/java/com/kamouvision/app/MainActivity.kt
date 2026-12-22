@@ -463,7 +463,19 @@ class MainActivity : Activity() {
             try {
                 // Référentiel géographique issu du RGPH-5 2023 de l'ANSD,
                 // diffusé par 221 sous licence CC-BY 4.0.
-                val response = Api.get("https://apps.orvlabs.com", "/v1/geographie?q=$encoded&per_page=50")
+                val cacheKey = "senegal_geo_search_" + SenegalCoverage.normalize(query)
+                val cacheTimeKey = "${cacheKey}_at"
+                val cachedJson = prefs.getString(cacheKey, null)
+                val cachedAt = prefs.getLong(cacheTimeKey, 0L)
+                val response = if (!cachedJson.isNullOrBlank() &&
+                    System.currentTimeMillis() - cachedAt < 30L * 24 * 60 * 60 * 1000) {
+                    org.json.JSONObject(cachedJson)
+                } else {
+                    Api.get("https://apps.orvlabs.com", "/v1/geographie?q=$encoded&per_page=100").also { fresh ->
+                        prefs.edit().putString(cacheKey, fresh.toString())
+                            .putLong(cacheTimeKey, System.currentTimeMillis()).apply()
+                    }
+                }
                 val data = response.optJSONArray("data") ?: org.json.JSONArray()
                 val matches = (0 until data.length()).mapNotNull { index ->
                     data.optJSONObject(index)?.let { item ->
@@ -491,7 +503,19 @@ class MainActivity : Activity() {
                             if (regionSpinner != null && id.isNotBlank()) {
                                 Thread {
                                     try {
-                                        val detail = Api.get("https://apps.orvlabs.com", "/v1/geographie/" + java.net.URLEncoder.encode(id, "UTF-8"))
+                                        val detailKey = "senegal_geo_place_" + id
+                                        val detailTimeKey = "${detailKey}_at"
+                                        val cachedDetail = prefs.getString(detailKey, null)
+                                        val cachedDetailAt = prefs.getLong(detailTimeKey, 0L)
+                                        val detail = if (!cachedDetail.isNullOrBlank() &&
+                                            System.currentTimeMillis() - cachedDetailAt < 30L * 24 * 60 * 60 * 1000) {
+                                            org.json.JSONObject(cachedDetail)
+                                        } else {
+                                            Api.get("https://apps.orvlabs.com", "/v1/geographie/" + java.net.URLEncoder.encode(id, "UTF-8")).also { fresh ->
+                                                prefs.edit().putString(detailKey, fresh.toString())
+                                                    .putLong(detailTimeKey, System.currentTimeMillis()).apply()
+                                            }
+                                        }
                                         val ancestors = detail.optJSONArray("ancestors") ?: org.json.JSONArray()
                                         var regionName = ""
                                         for (index in 0 until ancestors.length()) {
