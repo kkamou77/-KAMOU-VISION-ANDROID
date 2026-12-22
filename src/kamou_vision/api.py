@@ -12,6 +12,7 @@ import base64
 import hashlib
 import hmac
 import json
+import math
 import secrets
 import time
 from pathlib import Path
@@ -143,10 +144,19 @@ def employer_connect():
             created_at INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'PENDING_REVIEW'
                 CHECK(status IN ('PENDING_REVIEW','PUBLISHED','REJECTED')),
-            reviewed_at INTEGER
+            reviewed_at INTEGER,
+            latitude REAL,
+            longitude REAL
         );
+    """)
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(employer_jobs)").fetchall()}
+    if "latitude" not in columns:
+        db.execute("ALTER TABLE employer_jobs ADD COLUMN latitude REAL")
+    if "longitude" not in columns:
+        db.execute("ALTER TABLE employer_jobs ADD COLUMN longitude REAL")
+    db.execute("""
         CREATE INDEX IF NOT EXISTS idx_employer_jobs_public
-            ON employer_jobs(status, region_code, city, created_at);
+        ON employer_jobs(status, region_code, city, created_at)
     """)
     return db
 
@@ -167,6 +177,8 @@ class EmployerJobDraft(BaseModel):
     region_code: str = Field(pattern=r"^[A-Z]{2}$")
     city: str = Field(min_length=2, max_length=100)
     description: str = Field(min_length=20, max_length=5000)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
 
 
 def _email(value: str) -> str:
@@ -262,13 +274,17 @@ def login_employer(data: EmployerLogin):
 def create_employer_job(data: EmployerJobDraft, employer_id: int = Depends(_current_employer)):
     if data.region_code not in {code for code, _ in SENEGAL_REGIONS}:
         raise HTTPException(status_code=422, detail="Code de région inconnu")
+    if (data.latitude is None) != (data.longitude is None):
+        raise HTTPException(status_code=422, detail="Latitude et longitude doivent être fournies ensemble")
+    if data.latitude is not None and not (12.0 <= data.latitude <= 17.5 and -18.0 <= data.longitude <= -11.0):
+        raise HTTPException(status_code=422, detail="Les coordonnées doivent correspondre à un lieu situé au Sénégal")
     with employer_connect() as db:
         cursor = db.execute(
             """INSERT INTO employer_jobs
-               (employer_id,title,region_code,city,description,created_at,status)
-               VALUES(?,?,?,?,?,?,'PENDING_REVIEW')""",
+               (employer_id,title,region_code,city,description,created_at,status,latitude,longitude)
+               VALUES(?,?,?,?,?,?,'PENDING_REVIEW',?,?)""",
             (employer_id, data.title.strip(), data.region_code, data.city.strip(),
-             data.description.strip(), int(time.time())),
+             data.description.strip(), int(time.time()), data.latitude, data.longitude),
         )
         job_id = cursor.lastrowid
     return {"job_id": job_id, "status": "PENDING_REVIEW", "public": False}
@@ -279,8 +295,15 @@ def search_employer_jobs(
     region_code: str | None = Query(default=None, pattern=r"^[A-Z]{2}$"),
     city: str | None = Query(default=None, min_length=2, max_length=100),
     q: str | None = Query(default=None, min_length=2, max_length=120),
+    latitude: float | None = Query(default=None, ge=-90, le=90),
+    longitude: float | None = Query(default=None, ge=-180, le=180),
+    radius_km: float = Query(default=25, ge=1, le=100),
     limit: int = Query(default=50, ge=1, le=100),
 ):
+    if (latitude is None) != (longitude is None):
+        raise HTTPException(status_code=422, detail="Latitude et longitude doivent être fournies ensemble")
+    if latitude is not None and not (12.0 <= latitude <= 17.5 and -18.0 <= longitude <= -11.0):
+        raise HTTPException(status_code=422, detail="La position doit se trouver au Sénégal")
     clauses = ["j.status='PUBLISHED'"]
     params: list[object] = []
     if region_code:
@@ -294,14 +317,33 @@ def search_employer_jobs(
     if q:
         clauses.append("(j.title LIKE ? OR j.description LIKE ?)")
         params.extend((f"%{q.strip()}%", f"%{q.strip()}%"))
+    if latitude is not None and longitude is not None:
+        lat_delta = radius_km / 110.574
+        lon_delta = radius_km / max(1.0, 111.320 * math.cos(math.radians(latitude)))
+        clauses.extend(("j.latitude IS NOT NULL", "j.longitude IS NOT NULL",
+                        "j.latitude BETWEEN ? AND ?", "j.longitude BETWEEN ? AND ?"))
+        params.extend((latitude - lat_delta, latitude + lat_delta,
+                       longitude - lon_delta, longitude + lon_delta))
     with employer_connect() as db:
         rows = db.execute(
-            """SELECT j.id,j.title,j.region_code,j.city,j.description,j.created_at,e.company_name
+            """SELECT j.id,j.title,j.region_code,j.city,j.description,j.created_at,
+                      j.latitude,j.longitude,e.company_name
                FROM employer_jobs j JOIN employers e ON e.id=j.employer_id
                WHERE """ + " AND ".join(clauses) + " ORDER BY j.created_at DESC LIMIT ?",
             (*params, limit),
         ).fetchall()
-    return {"items": [dict(row) for row in rows], "count": len(rows)}
+    items = [dict(row) for row in rows]
+    if latitude is not None and longitude is not None:
+        def distance_km(item):
+            lat1, lon1 = math.radians(latitude), math.radians(longitude)
+            lat2, lon2 = math.radians(item["latitude"]), math.radians(item["longitude"])
+            dlat, dlon = lat2 - lat1, lon2 - lon1
+            a = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+            return 6371.0088 * 2 * math.asin(math.sqrt(a))
+        items = [item for item in items if distance_km(item) <= radius_km]
+        for item in items:
+            item["distance_km"] = round(distance_km(item), 1)
+    return {"items": items, "count": len(items)}
 
 
 @app.post("/api/v1/admin/jobs/{job_id}/publish")
