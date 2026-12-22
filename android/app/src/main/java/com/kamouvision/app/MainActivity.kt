@@ -452,6 +452,82 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this).setView(panel).setNegativeButton("Fermer", null).show()
     }
 
+    private fun chooseSenegalLocality(cityField: EditText, regionSpinner: Spinner? = null) {
+        val query = cityField.text.toString().trim()
+        if (query.length < 2) {
+            Toast.makeText(this, "Saisissez au moins deux lettres pour rechercher une ville ou une commune.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val encoded = java.net.URLEncoder.encode(query, "UTF-8")
+        Thread {
+            try {
+                // Référentiel géographique issu du RGPH-5 2023 de l'ANSD,
+                // diffusé par 221 sous licence CC-BY 4.0.
+                val response = Api.get("https://apps.orvlabs.com", "/v1/geographie?q=$encoded&per_page=50")
+                val data = response.optJSONArray("data") ?: org.json.JSONArray()
+                val matches = (0 until data.length()).mapNotNull { index ->
+                    data.optJSONObject(index)?.let { item ->
+                        val level = item.optString("level")
+                        if (level == "commune" || level == "ville") item else null
+                    }
+                }
+                runOnUiThread {
+                    if (matches.isEmpty()) {
+                        Toast.makeText(this, "Aucune commune ou ville trouvée. Vous pouvez saisir le nom manuellement.", Toast.LENGTH_LONG).show()
+                        return@runOnUiThread
+                    }
+                    val labels = matches.map { item ->
+                        val name = item.optString("name").ifBlank { item.optString("name_source") }
+                        val level = if (item.optString("level") == "ville") "Ville" else "Commune"
+                        "$name · $level"
+                    }.toTypedArray()
+                    AlertDialog.Builder(this)
+                        .setTitle("Villes et communes du Sénégal")
+                        .setItems(labels) { _, which ->
+                            val selected = matches[which]
+                            val name = selected.optString("name").ifBlank { selected.optString("name_source") }
+                            cityField.setText(name)
+                            val id = selected.optString("id")
+                            if (regionSpinner != null && id.isNotBlank()) {
+                                Thread {
+                                    try {
+                                        val detail = Api.get("https://apps.orvlabs.com", "/v1/geographie/" + java.net.URLEncoder.encode(id, "UTF-8"))
+                                        val ancestors = detail.optJSONArray("ancestors") ?: org.json.JSONArray()
+                                        var regionName = ""
+                                        for (index in 0 until ancestors.length()) {
+                                            val ancestor = ancestors.optJSONObject(index) ?: continue
+                                            if (ancestor.optString("level") == "region") {
+                                                regionName = ancestor.optString("name").ifBlank { ancestor.optString("name_source") }
+                                                break
+                                            }
+                                        }
+                                        if (regionName.isNotBlank()) runOnUiThread {
+                                            val adapter = regionSpinner.adapter
+                                            for (index in 0 until (adapter?.count ?: 0)) {
+                                                if (SenegalCoverage.normalize(adapter?.getItem(index)?.toString().orEmpty()) ==
+                                                    SenegalCoverage.normalize(regionName)) {
+                                                    regionSpinner.setSelection(index)
+                                                    break
+                                                }
+                                            }
+                                        }
+                                    } catch (_: Exception) {
+                                        // La ville reste sélectionnée même si le rattachement régional est indisponible.
+                                    }
+                                }.start()
+                            }
+                        }
+                        .setNegativeButton("Fermer", null)
+                        .show()
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    Toast.makeText(this, error.message ?: "Répertoire géographique temporairement indisponible. Vous pouvez saisir la ville manuellement.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
+    }
+
     private fun showSenegalJobSearch() {
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -471,6 +547,7 @@ class MainActivity : Activity() {
         layout.addView(text("Région", 12f, GOLD, true))
         layout.addView(regions, params())
         layout.addView(city, params())
+        layout.addView(actionButton("Choisir une ville ou commune", { chooseSenegalLocality(city, regions) }))
         layout.addView(profession, params())
         layout.addView(actionButton("Utiliser ma position GPS", {
             val locate = {
@@ -745,6 +822,7 @@ class MainActivity : Activity() {
         layout.addView(text("Région du lieu de travail", 12f, GOLD, true))
         layout.addView(region, params())
         layout.addView(city, params())
+        layout.addView(actionButton("Choisir une ville ou commune", { chooseSenegalLocality(city, region) }))
         layout.addView(details, params())
         layout.addView(actionButton("Ajouter la position GPS du chantier (facultatif)", {
             val locateWorksite = {
