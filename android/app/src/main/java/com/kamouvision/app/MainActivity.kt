@@ -528,7 +528,7 @@ class MainActivity : Activity() {
                     0 -> showEmployerAccountForm(register = true)
                     1 -> showEmployerAccountForm(register = false)
                     2 -> {
-                        if (prefs.getString("employer_access_token", "").isNullOrBlank()) {
+                        if (employerAccessToken.isBlank()) {
                             Toast.makeText(this, "Connectez-vous d'abord à votre compte employeur.", Toast.LENGTH_LONG).show()
                             showEmployerAccountForm(register = false)
                         } else showEmployerJobComposer()
