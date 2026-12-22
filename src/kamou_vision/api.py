@@ -324,25 +324,34 @@ def search_employer_jobs(
                         "j.latitude BETWEEN ? AND ?", "j.longitude BETWEEN ? AND ?"))
         params.extend((latitude - lat_delta, latitude + lat_delta,
                        longitude - lon_delta, longitude + lon_delta))
+    nearby_search = latitude is not None and longitude is not None
+    # In nearby mode, fetch a wider candidate set before exact radius filtering.
+    # Applying the public result limit first could hide closer matches behind
+    # newer jobs that are inside the bounding box but outside the true radius.
+    candidate_limit = 1000 if nearby_search else limit
     with employer_connect() as db:
         rows = db.execute(
             """SELECT j.id,j.title,j.region_code,j.city,j.description,j.created_at,
                       j.latitude,j.longitude,e.company_name
                FROM employer_jobs j JOIN employers e ON e.id=j.employer_id
                WHERE """ + " AND ".join(clauses) + " ORDER BY j.created_at DESC LIMIT ?",
-            (*params, limit),
+            (*params, candidate_limit),
         ).fetchall()
     items = [dict(row) for row in rows]
-    if latitude is not None and longitude is not None:
+    if nearby_search:
         def distance_km(item):
             lat1, lon1 = math.radians(latitude), math.radians(longitude)
             lat2, lon2 = math.radians(item["latitude"]), math.radians(item["longitude"])
             dlat, dlon = lat2 - lat1, lon2 - lon1
             a = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
             return 6371.0088 * 2 * math.asin(math.sqrt(a))
-        items = [item for item in items if distance_km(item) <= radius_km]
         for item in items:
-            item["distance_km"] = round(distance_km(item), 1)
+            item["distance_km"] = distance_km(item)
+        items = [item for item in items if item["distance_km"] <= radius_km]
+        items.sort(key=lambda item: (item["distance_km"], -item["created_at"]))
+        for item in items:
+            item["distance_km"] = round(item["distance_km"], 1)
+    items = items[:limit]
     return {"items": items, "count": len(items)}
 
 
