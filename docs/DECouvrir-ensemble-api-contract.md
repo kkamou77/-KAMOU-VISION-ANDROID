@@ -44,19 +44,24 @@ Les villes et communes doivent provenir d'un référentiel administratif fiable,
 - status: DRAFT | PENDING_REVIEW | PUBLISHED | PAUSED | CLOSED | REJECTED
 - published_at, expires_at, created_at, updated_at
 
-## Endpoints REST HTTPS
+## Endpoints REST HTTPS — implémentés
 
-- GET /api/v1/senegal/regions — liste des 14 régions.
-- GET /api/v1/senegal/localities?region_code=...&q=... — villes/communes du référentiel.
-- POST /api/v1/employer/listings — créer un brouillon authentifié.
-- PATCH /api/v1/employer/listings/{id} — modifier son annonce.
-- POST /api/v1/employer/listings/{id}/submit — soumettre à modération.
-- GET /api/v1/employer/listings — annonces de l'employeur connecté.
-- GET /api/v1/jobs?country=SN&region_code=...&locality_id=...&q=... — rechercher les annonces publiées.
-- GET /api/v1/jobs/nearby?lat=...&lon=...&radius_km=... — proximité facultative, uniquement après autorisation.
-- GET /api/v1/jobs/{id} — détail d'une annonce publiée.
-- POST /api/v1/jobs/{id}/applications — candidature authentifiée.
-- POST /api/v1/reports — signaler une annonce ou un compte.
+- GET /api/v1/senegal/regions — liste des 14 régions et codes stables.
+- GET /api/v1/senegal/localities?q=...&level=commune,ville&limit=50 — recherche de villes et communes ANSD RGPH-5 2023 via 221.
+- POST /api/v1/employers/register — créer un compte employeur.
+- POST /api/v1/employers/login — connexion et jeton Bearer.
+- POST /api/v1/employers/jobs — déposer une annonce authentifiée, initialement en attente de modération.
+- GET /api/v1/senegal/jobs?region_code=...&city=...&q=... — rechercher les annonces publiées.
+- GET /api/v1/senegal/jobs?latitude=...&longitude=...&radius_km=... — recherche de proximité facultative.
+- POST /api/v1/admin/jobs/{job_id}/publish — publier après validation humaine avec jeton d'administration.
+
+## Endpoints encore à développer
+
+- Modification, pause et clôture d'une annonce par son employeur.
+- Espace « mes annonces » pour l'employeur.
+- Candidature intégrée à une annonce locale.
+- Signalement d'une annonce et procédure de retrait.
+- Vérification d'identité et d'existence légale de l'entreprise.
 
 ## Règles de sécurité et de confiance
 
@@ -81,6 +86,23 @@ Les villes et communes doivent provenir d'un référentiel administratif fiable,
 - Une annonce publiée par un employeur authentifié et modérée est visible sur les appareils des travailleurs via l'API.
 - Les erreurs réseau, absence de résultats et annonces expirées sont gérées clairement.
 
-## État actuel
+## État actuel au 22 décembre 2026
 
-L'application Android contient le premier formulaire local de brouillon et le socle de localisation facultative. Le backend partagé, l'authentification, le référentiel exhaustif des localités, la modération et la publication multi-utilisateur ne sont pas encore implémentés. Aucun faux résultat ni annonce de démonstration ne doit être affiché comme réel.
+### Intégré dans le code
+
+- L'entrée « Découvrir ensemble — Sénégal » est visible depuis l'accueil et le menu principal Android.
+- Les 14 régions et leurs codes administratifs sont disponibles.
+- La recherche de villes et communes utilise le référentiel ANSD RGPH-5 2023 via 221 (CC-BY 4.0). L'API source distingue un seul niveau par requête ; le backend effectue les recherches « commune » et « ville » séparément.
+- Le candidat peut saisir la ville manuellement, utiliser le GPS après autorisation explicite, ouvrir la carte et rechercher les annonces publiées par région, ville, métier ou rayon kilométrique.
+- Un employeur peut créer un compte, se connecter, saisir le lieu du chantier et envoyer une annonce en modération.
+- Les annonces en attente ne sont pas visibles aux candidats. La recherche publique ne retourne que les annonces modérées et publiées.
+- Le backend dispose d'une base employeurs SQLite séparée, prévue sur un volume persistant. Le dépôt contient un paquet Docker Compose + Caddy pour HTTPS et stockage persistant.
+
+### Ce qui empêche encore l'ouverture réelle au public
+
+- Le serveur n'est pas encore déployé sur un hébergeur. Il faut un serveur/volume persistant, un domaine DNS et les secrets d'environnement. Aucun service public n'est déclaré actif.
+- Le contrôle d'abus, la vérification des entreprises, les sauvegardes restaurables, l'interface de modération et la gestion des candidatures locales doivent être renforcés avant une ouverture publique large.
+- Les annonces employeurs ne sont pas visibles tant qu'un administrateur ne les a pas approuvées.
+- Les coordonnées GPS des employeurs doivent correspondre au lieu de travail, jamais à leur domicile privé.
+
+Ne pas présenter un formulaire de brouillon local comme une annonce publiée, ni une annonce en attente comme une offre disponible.
