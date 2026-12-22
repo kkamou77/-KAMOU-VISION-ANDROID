@@ -475,7 +475,14 @@ class MainActivity : Activity() {
                     val fresh = if (employerApi.isNotBlank()) {
                         Api.get(employerApi, "/api/v1/senegal/localities?q=$encoded&level=commune,ville&limit=100")
                     } else {
-                        Api.get("https://apps.orvlabs.com", "/v1/geographie?q=$encoded&per_page=100")
+                        val communeResults = Api.get("https://apps.orvlabs.com", "/v1/geographie?q=$encoded&level=commune&per_page=100")
+                        val cityResults = Api.get("https://apps.orvlabs.com", "/v1/geographie?q=$encoded&level=ville&per_page=100")
+                        org.json.JSONObject().put("items", org.json.JSONArray().apply {
+                            listOf(communeResults, cityResults).forEach { result ->
+                                val entries = result.optJSONArray("data") ?: org.json.JSONArray()
+                                for (index in 0 until entries.length()) put(entries.getJSONObject(index))
+                            }
+                        })
                     }
                     prefs.edit().putString(cacheKey, fresh.toString())
                         .putLong(cacheTimeKey, System.currentTimeMillis()).apply()
