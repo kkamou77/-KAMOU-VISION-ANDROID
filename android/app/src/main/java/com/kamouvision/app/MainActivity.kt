@@ -548,6 +548,7 @@ class MainActivity : Activity() {
         layout.addView(regions, params())
         layout.addView(city, params())
         layout.addView(actionButton("Choisir une ville ou commune", { chooseSenegalLocality(city, regions) }))
+        layout.addView(text("Répertoire ANSD · RGPH-5 2023 · via 221 · licence CC-BY 4.0", 10f, MUTED))
         layout.addView(profession, params())
         layout.addView(actionButton("Utiliser ma position GPS", {
             val locate = {
@@ -915,6 +916,7 @@ class MainActivity : Activity() {
         layout.addView(text("Région du lieu de travail", 12f, GOLD, true))
         layout.addView(region, params())
         layout.addView(city, params())
+        layout.addView(actionButton("Choisir une ville ou commune", { chooseSenegalLocality(city, region) }))
         layout.addView(details, params())
         val dialog = AlertDialog.Builder(this).setTitle("Préparer une annonce employeur").setView(layout)
             .setPositiveButton("Enregistrer le brouillon", null)
