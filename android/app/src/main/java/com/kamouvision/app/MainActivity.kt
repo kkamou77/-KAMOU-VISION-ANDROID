@@ -416,6 +416,97 @@ class MainActivity : Activity() {
         homeBannerFlipper.startFlipping()
     }
 
+    private fun showDiscoverTogether() {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(14), dp(18), dp(10))
+            setBackgroundColor(BG)
+        }
+        panel.addView(text("DÉCOUVRIR ENSEMBLE", 19f, INK, true))
+        panel.addView(text("Trouver un employeur ou un emploi dans toutes les régions du Sénégal.", 13f, MUTED))
+        panel.addView(actionButton("Je cherche un emploi", { showSenegalJobSearch() }, true))
+        panel.addView(actionButton("Je suis employeur – préparer une annonce", { showEmployerWorkspace() }))
+        panel.addView(text("GPS facultatif : vous pouvez aussi choisir une région et saisir une ville.", 11f, GOLD))
+        AlertDialog.Builder(this).setView(panel).setNegativeButton("Fermer", null).show()
+    }
+
+    private fun showSenegalJobSearch() {
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(10), dp(18), dp(4))
+        }
+        val regions = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, SenegalCoverage.regions)
+        }
+        val city = EditText(this).apply { hint = "Ville ou commune"; setSingleLine(true) }
+        val profession = EditText(this).apply { hint = "Métier recherché"; setSingleLine(true) }
+        layout.addView(text("Région", 12f, GOLD, true))
+        layout.addView(regions, params())
+        layout.addView(city, params())
+        layout.addView(profession, params())
+        layout.addView(actionButton("Utiliser ma position GPS", {
+            if (!SenegalLocation.hasPermission(this)) {
+                if (Build.VERSION.SDK_INT >= 23) requestPermissions(
+                    arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), 714
+                )
+                Toast.makeText(this, "Autorisez la localisation, ou continuez avec la recherche par ville.", Toast.LENGTH_LONG).show()
+            } else {
+                val location = SenegalLocation.lastKnown(this)
+                Toast.makeText(this, if (location != null) "Position GPS disponible. Choisissez une ville pour filtrer." else "Position indisponible : choisissez une ville manuellement.", Toast.LENGTH_LONG).show()
+            }
+        }))
+        AlertDialog.Builder(this).setTitle("Emplois dans tout le Sénégal").setView(layout)
+            .setPositiveButton("Rechercher") { _, _ ->
+                val selectedRegion = regions.selectedItem?.toString().orEmpty()
+                val selectedCity = city.text.toString().trim()
+                val selectedProfession = profession.text.toString().trim()
+                val message = "Recherche préparée : " + selectedRegion + " – " + selectedCity + " – " + selectedProfession +
+                    ". Les annonces seront affichées après connexion du service employeurs."
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            }.setNegativeButton("Fermer", null).show()
+    }
+
+    private fun showEmployerWorkspace() {
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(4))
+        }
+        fun field(hintText: String) = EditText(this).apply { hint = hintText; setSingleLine(true) }
+        val company = field("Nom de l'entreprise / employeur")
+        val job = field("Poste à pourvoir")
+        val region = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, SenegalCoverage.regions)
+        }
+        val city = field("Ville ou commune")
+        val details = EditText(this).apply {
+            hint = "Description, nombre de postes, salaire et contact"
+            minLines = 3
+            gravity = Gravity.TOP
+        }
+        layout.addView(company, params())
+        layout.addView(job, params())
+        layout.addView(text("Région du lieu de travail", 12f, GOLD, true))
+        layout.addView(region, params())
+        layout.addView(city, params())
+        layout.addView(details, params())
+        AlertDialog.Builder(this).setTitle("Préparer une annonce employeur").setView(layout)
+            .setPositiveButton("Enregistrer le brouillon") { _, _ ->
+                val payload = org.json.JSONObject().apply {
+                    put("company", company.text.toString().trim())
+                    put("job", job.text.toString().trim())
+                    put("region", region.selectedItem?.toString().orEmpty())
+                    put("city", city.text.toString().trim())
+                    put("details", details.text.toString().trim())
+                    put("saved_at", System.currentTimeMillis())
+                    put("status", "DRAFT_LOCAL")
+                }
+                val drafts = org.json.JSONArray(prefs.getString("employer_announcement_drafts", "[]") ?: "[]")
+                drafts.put(payload)
+                prefs.edit().putString("employer_announcement_drafts", drafts.toString()).apply()
+                Toast.makeText(this, "Brouillon enregistré sur ce téléphone. Il n'est pas encore publié ni visible par les travailleurs.", Toast.LENGTH_LONG).show()
+            }.setNegativeButton("Annuler", null).show()
+    }
+
     // Bandeau Stories : présentation sociale horizontale, prête à être reliée au stockage média.
     private fun showStoryDraftComposer() {
         val editor = EditText(this).apply {
@@ -685,7 +776,8 @@ class MainActivity : Activity() {
             row.addView(right, LinearLayout.LayoutParams(0, dp(112), 1f).apply { leftMargin = dp(9) })
             section.addView(row, params().apply { bottomMargin = dp(9) })
         }
-        pair(tile(R.drawable.ic_nav_search, "Emploi & métiers", "Offres par pays", ::showGuidedSearch), tile(R.drawable.ic_shortcut_leaf, "Agriculture", "Choisir le secteur", ::showGuidedSearch))
+        pair(tile(R.drawable.ic_nav_search, "Découvrir ensemble", "Employeurs et emplois au Sénégal", ::showDiscoverTogether), tile(R.drawable.ic_shortcut_leaf, "Agriculture", "Choisir le secteur", ::showGuidedSearch))
+        pair(tile(R.drawable.ic_nav_search, "Emploi & métiers", "Offres par pays", ::showGuidedSearch), tile(R.drawable.ic_shortcut_book, "Espace employeur", "Préparer une annonce", ::showEmployerWorkspace))
         pair(tile(R.drawable.ic_shortcut_book, "Études & formation", "Apprendre un métier", ::showLearningCenter), tile(R.drawable.ic_shortcut_plane, "Voyage & visas", "Démarches officielles", ::showVisaGuides))
         pair(tile(R.drawable.ic_shortcut_shield, "Offres à vérifier", "Éviter les arnaques", ::showVerificationHelp), tile(R.drawable.ic_shortcut_route, "Mon parcours", "Préparer mon projet", ::showDepartureAssistant))
         return section
