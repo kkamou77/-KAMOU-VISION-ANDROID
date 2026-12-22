@@ -683,16 +683,16 @@ class MainActivity : Activity() {
                                         val item = items.optJSONObject(which) ?: return@setItems
                                         val detailText = buildString {
                                             append(item.optString("company_name", "Employeur"))
-                                            append("\\n")
+                                            append("\n")
                                             append(item.optString("city", ""))
                                             append(" · région ")
                                             append(item.optString("region_code", ""))
                                             if (item.has("distance_km")) {
-                                                append("\\nDistance : ")
+                                                append("\nDistance : ")
                                                 append(item.optDouble("distance_km").toString())
                                                 append(" km à vol d'oiseau")
                                             }
-                                            append("\\n\\n")
+                                            append("\n\n")
                                             append(item.optString("description"))
                                         }
                                         val detailDialog = AlertDialog.Builder(this)
