@@ -466,7 +466,223 @@ class MainActivity : Activity() {
             }.setNegativeButton("Fermer", null).show()
     }
 
+
     private fun showEmployerWorkspace() {
+        val options = arrayOf(
+            "Créer un compte employeur",
+            "Se connecter",
+            "Publier une annonce",
+            "Mes brouillons locaux",
+            "Configurer le serveur employeur"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Espace employeur")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> showEmployerAccountForm(register = true)
+                    1 -> showEmployerAccountForm(register = false)
+                    2 -> {
+                        if (prefs.getString("employer_access_token", "").isNullOrBlank()) {
+                            Toast.makeText(this, "Connectez-vous d'abord à votre compte employeur.", Toast.LENGTH_LONG).show()
+                            showEmployerAccountForm(register = false)
+                        } else showEmployerJobComposer()
+                    }
+                    3 -> showEmployerDraftWorkspace()
+                    4 -> configureEmployerServer()
+                }
+            }
+            .setNegativeButton("Fermer", null)
+            .show()
+    }
+
+    private fun configureEmployerServer() {
+        val field = EditText(this).apply {
+            hint = "https://api.votre-domaine.sn"
+            setSingleLine(true)
+            setText(prefs.getString("employer_api_base", ""))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Connexion au service employeurs")
+            .setMessage("Saisissez l'adresse HTTPS du serveur KAMOU VISION. Ce service n'est pas encore hébergé publiquement.")
+            .setView(field)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Enregistrer") { _, _ ->
+                try {
+                    val base = Api.normalizeBase(field.text.toString())
+                    prefs.edit().putString("employer_api_base", base).remove("employer_access_token").apply()
+                    Toast.makeText(this, "Adresse du service employeurs enregistrée.", Toast.LENGTH_LONG).show()
+                    showEmployerWorkspace()
+                } catch (error: Exception) {
+                    Toast.makeText(this, error.message ?: "Adresse HTTPS invalide.", Toast.LENGTH_LONG).show()
+                }
+            }
+            .show()
+    }
+
+    private fun showEmployerAccountForm(register: Boolean) {
+        val base = prefs.getString("employer_api_base", "").orEmpty()
+        if (base.isBlank()) {
+            AlertDialog.Builder(this)
+                .setTitle("Serveur employeur non configuré")
+                .setMessage("L'espace employeur est préparé, mais le serveur n'est pas encore hébergé. Configurez son adresse HTTPS lorsque celle-ci sera disponible. Vous pouvez continuer à enregistrer des brouillons sur ce téléphone.")
+                .setPositiveButton("Configurer") { _, _ -> configureEmployerServer() }
+                .setNegativeButton("Brouillons locaux") { _, _ -> showEmployerDraftWorkspace() }
+                .setNeutralButton("Fermer", null)
+                .show()
+            return
+        }
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(4))
+        }
+        val company = EditText(this).apply {
+            hint = "Nom de l'entreprise"
+            setSingleLine(true)
+            visibility = if (register) View.VISIBLE else View.GONE
+        }
+        val email = EditText(this).apply {
+            hint = "Adresse e-mail"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            setSingleLine(true)
+        }
+        val password = EditText(this).apply {
+            hint = "Mot de passe (12 caractères minimum)"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
+        }
+        if (register) layout.addView(company, params())
+        layout.addView(email, params())
+        layout.addView(password, params())
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(if (register) "Créer un compte employeur" else "Connexion employeur")
+            .setView(layout)
+            .setPositiveButton(if (register) "Créer le compte" else "Se connecter", null)
+            .setNegativeButton("Annuler", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val emailValue = email.text.toString().trim()
+                val passwordValue = password.text.toString()
+                val companyValue = company.text.toString().trim()
+                if (emailValue.isBlank() || passwordValue.isBlank() || (register && companyValue.isBlank())) {
+                    Toast.makeText(this, "Complétez les champs obligatoires.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                if (register && passwordValue.length < 12) {
+                    Toast.makeText(this, "Le mot de passe doit contenir au moins 12 caractères.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                Thread {
+                    try {
+                        if (register) {
+                            Api.postJson(base, "/api/v1/employers/register", org.json.JSONObject().apply {
+                                put("email", emailValue)
+                                put("company_name", companyValue)
+                                put("password", passwordValue)
+                            })
+                        }
+                        val login = Api.postJson(base, "/api/v1/employers/login", org.json.JSONObject().apply {
+                            put("email", emailValue)
+                            put("password", passwordValue)
+                        })
+                        val token = login.getString("access_token")
+                        runOnUiThread {
+                            prefs.edit()
+                                .putString("employer_access_token", token)
+                                .putString("employer_email", emailValue)
+                                .putString("employer_company", companyValue)
+                                .apply()
+                            Toast.makeText(this, if (register) "Compte créé et connexion établie." else "Connexion réussie.", Toast.LENGTH_LONG).show()
+                            dialog.dismiss()
+                            showEmployerJobComposer()
+                        }
+                    } catch (error: Exception) {
+                        runOnUiThread {
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                            Toast.makeText(this, error.message ?: "Connexion au serveur impossible.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }.start()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showEmployerJobComposer() {
+        val base = prefs.getString("employer_api_base", "").orEmpty()
+        val token = prefs.getString("employer_access_token", "").orEmpty()
+        if (base.isBlank() || token.isBlank()) {
+            Toast.makeText(this, "Connexion employeur requise.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(4))
+        }
+        val job = EditText(this).apply { hint = "Poste à pourvoir"; setSingleLine(true) }
+        val region = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, SenegalCoverage.regions)
+        }
+        val city = EditText(this).apply { hint = "Ville ou commune"; setSingleLine(true) }
+        val details = EditText(this).apply {
+            hint = "Description du poste, nombre de postes, salaire et conditions"
+            minLines = 3
+            gravity = Gravity.TOP
+        }
+        layout.addView(text("Entreprise : " + prefs.getString("employer_company", "Compte employeur"), 12f, GOLD, true))
+        layout.addView(job, params())
+        layout.addView(text("Région du lieu de travail", 12f, GOLD, true))
+        layout.addView(region, params())
+        layout.addView(city, params())
+        layout.addView(details, params())
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Nouvelle annonce")
+            .setMessage("Toute annonce est contrôlée avant sa publication.")
+            .setView(layout)
+            .setPositiveButton("Envoyer pour vérification", null)
+            .setNegativeButton("Annuler", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val title = job.text.toString().trim()
+                val cityName = city.text.toString().trim()
+                val description = details.text.toString().trim()
+                if (title.length < 3 || cityName.length < 2 || description.length < 20) {
+                    Toast.makeText(this, "Indiquez le poste, la ville et une description d'au moins 20 caractères.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                val regionCode = SenegalCoverage.regionCode(region.selectedItem?.toString().orEmpty())
+                if (regionCode == null) {
+                    Toast.makeText(this, "Région non reconnue.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                Thread {
+                    try {
+                        val result = Api.postJson(base, "/api/v1/employers/jobs", org.json.JSONObject().apply {
+                            put("title", title)
+                            put("region_code", regionCode)
+                            put("city", cityName)
+                            put("description", description)
+                        }, token)
+                        runOnUiThread {
+                            Toast.makeText(this, "Annonce reçue. Statut : " + result.optString("status", "PENDING_REVIEW") + ". Elle n'est pas encore publique.", Toast.LENGTH_LONG).show()
+                            dialog.dismiss()
+                        }
+                    } catch (error: Exception) {
+                        runOnUiThread {
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                            Toast.makeText(this, error.message ?: "Envoi impossible.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }.start()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showEmployerDraftWorkspace() {
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(8), dp(18), dp(4))
