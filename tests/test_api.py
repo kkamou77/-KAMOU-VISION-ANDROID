@@ -21,7 +21,9 @@ def test_senegal_regions_returns_fourteen_stable_codes():
     assert len(payload["regions"]) == 14
     assert len({item["code"] for item in payload["regions"]}) == 14
     assert {item["name"] for item in payload["regions"]} == set(api.SENEGAL_REGIONS[i][1] for i in range(14))
-    assert payload["localities_status"] == "NOT_YET_AVAILABLE"
+    assert payload["localities_status"] == "SEARCHABLE_VIA_ANSD_RGPH5"
+    assert payload["localities_endpoint"] == "/api/v1/senegal/localities"
+    assert payload["localities_license"] == "CC-BY-4.0"
 
 
 def test_opportunities_exposes_unverified_feed_items_without_inventing_employer_or_country(tmp_path, monkeypatch):
@@ -277,3 +279,45 @@ def test_employer_authentication_fails_closed_without_server_secret(tmp_path, mo
         "password": "mot-de-passe-solide-2026",
     })
     assert login.status_code == 503
+
+
+def test_senegal_localities_proxy_returns_only_requested_administrative_levels(monkeypatch):
+    import json
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self, size=-1):
+            return json.dumps({
+                'data': [
+                    {'id': 'com-1', 'name': 'Grand Yoff', 'level': 'commune'},
+                    {'id': 'vil-1', 'name': 'Dakar', 'level': 'ville'},
+                    {'id': 'reg-1', 'name': 'Dakar', 'level': 'region'},
+                ]
+            }).encode()
+
+    def fake_urlopen(request, timeout):
+        assert request.full_url.startswith('https://apps.orvlabs.com/v1/geographie?')
+        assert timeout == 8
+        return FakeResponse()
+
+    monkeypatch.setattr(api.urllib.request, 'urlopen', fake_urlopen)
+    api._LOCALITY_CACHE.clear()
+    response = TestClient(api.app).get('/api/v1/senegal/localities', params={'q': 'Dakar'})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload['source'] == 'ANSD, RGPH-5 2023, via 221'
+    assert payload['license'] == 'CC-BY-4.0'
+    assert {item['level'] for item in payload['items']} == {'commune', 'ville'}
+    assert payload['count'] == 2
+
+
+def test_senegal_localities_rejects_unsupported_levels():
+    response = TestClient(api.app).get(
+        '/api/v1/senegal/localities', params={'q': 'Dakar', 'level': 'region'}
+    )
+    assert response.status_code == 422
