@@ -368,15 +368,16 @@ class MainActivity : Activity() {
                 setStroke(dp(1), 0xFF8C742D.toInt())
             }
         }
-        // Le détail technique de synchronisation reste disponible dans les paramètres,
-        // mais n'encombre plus l'accueil.
-        status.visibility = View.GONE
-        content.addView(status, params())
+        // Le statut réseau reste visible : l'utilisateur sait si le flux vient réellement d'être chargé.
+        status.visibility = View.VISIBLE
+        content.addView(status, params().apply { bottomMargin = dp(8) })
 
         val heading = horizontalRow()
         heading.addView(text("FIL INTERNATIONAL", 16f, INK, true), LinearLayout.LayoutParams(0, -2, 1f))
         heading.addView(actionButton("Actualiser", ::refresh), params(dp(112), dp(46)))
         content.addView(heading, params().apply { bottomMargin = dp(8) })
+        content.addView(actionButton("Offres en direct — Portugal (candidats hors UE)", ::openLiveIefpPortal, true),
+            params().apply { bottomMargin = dp(10) })
         results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(results)
         content.addView(text("Les publications doivent être vérifiées auprès de leur source. Une annonce ne garantit ni embauche ni visa. Ne payez jamais pour obtenir un emploi.", 11f, MUTED).apply {
@@ -2211,10 +2212,11 @@ class MainActivity : Activity() {
                     opportunities = uniqueOpportunities(feed.items)
                     val generatedAt = feed.generatedAt
                         .replace("T", " ").take(19).ifBlank { "date inconnue" }
+                    val updatedLabel = generatedAt.takeIf { it != "date inconnue" }?.let { " · $it UTC" }.orEmpty()
                     status.text = when {
-                        fetchResult.fallbackUsed -> "Flux public chargé"
-                        feed.items.isEmpty() -> "Aucune offre disponible pour le moment"
-                        else -> "Offres actualisées"
+                        fetchResult.fallbackUsed -> "Flux public chargé · ${feed.items.size} publications$updatedLabel"
+                        feed.items.isEmpty() -> "Aucune publication dans le flux$updatedLabel"
+                        else -> "Connexion Internet OK · ${feed.items.size} publications chargées$updatedLabel"
                     }
                     renderOpportunities()
                 }
@@ -2553,12 +2555,19 @@ class MainActivity : Activity() {
                 }
             }
             if (Api.isSafeHttpsUrl(row.url)) {
-                val officialButton = actionButton("Lire l'annonce officielle", {
-                    try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(row.url))) }
-                    catch (_: Exception) { Toast.makeText(this, "Impossible d'ouvrir ce lien", Toast.LENGTH_SHORT).show() }
-                }, true)
+                val isJobOffer = row.publicationType.equals("EMPLOI", ignoreCase = true) ||
+                    row.publicationType.equals("OFFRE_EMPLOI", ignoreCase = true)
+                val officialButton = actionButton(
+                    if (isJobOffer) "Ouvrir l'offre pour candidater" else "Consulter la source officielle",
+                    { openExternalPage(row.url, if (isJobOffer) "Candidater sur le site officiel" else "Ouvrir la source officielle") },
+                    true
+                )
                 officialButton.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_nav_external, 0, 0, 0)
                 item.addView(officialButton.apply { layoutParams = params().apply { topMargin = dp(8); bottomMargin = dp(6) } })
+                if (isJobOffer) {
+                    item.addView(text("La candidature se fait sur le site officiel. KAMOU VISION ne transmet pas votre CV à votre place.", 11f, MUTED)
+                        .apply { setPadding(0, 0, 0, dp(6)) })
+                }
             }
             val socialActions = horizontalRow()
             val liked = likedOpportunityIds.contains(row.id)
@@ -2678,10 +2687,39 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun openExternalPage(url: String, chooserTitle: String) {
+        if (!Api.isSafeHttpsUrl(url)) {
+            Toast.makeText(this, "Lien externe invalide ou non sécurisé", Toast.LENGTH_LONG).show()
+            return
+        }
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addCategory(Intent.CATEGORY_BROWSABLE)
+        }
+        try {
+            startActivity(Intent.createChooser(intent, chooserTitle))
+        } catch (_: Exception) {
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            AlertDialog.Builder(this)
+                .setTitle("Aucun navigateur disponible")
+                .setMessage("Installez ou activez un navigateur Internet, puis réessayez. Vous pouvez aussi copier le lien officiel.")
+                .setNeutralButton("Copier le lien") { _, _ ->
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Lien officiel", url))
+                    Toast.makeText(this, "Lien copié", Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton("Fermer", null)
+                .show()
+        }
+    }
+
+    private fun openLiveIefpPortal() {
+        openExternalPage(
+            "https://iefponline.iefp.pt/IEFP/pesquisas/search.do?candEstadosTerceiros=true&cat=ofertaEmprego",
+            "Offres actuelles du portail officiel IEFP"
+        )
+    }
+
     private fun openOfficialPortugalPortal() {
-        val url = "https://iefponline.iefp.pt/IEFP/pesquisas/search.do?candEstadosTerceiros=true&cat=ofertaEmprego"
-        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-        catch (_: Exception) { Toast.makeText(this, "Impossible d'ouvrir le portail IEFP", Toast.LENGTH_SHORT).show() }
+        openLiveIefpPortal()
     }
 
     private fun chooseApplicationStatus(id: String) {
