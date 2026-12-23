@@ -27,7 +27,7 @@ def test_scheduler_cli_uses_complete_multicountry_registry():
     assert sweden.source.permits("https://arbetsformedlingen.se/platsbanken/annonser/12345")
 
 
-def test_scheduler_cli_activates_only_the_two_validated_public_feeds():
+def test_scheduler_cli_activates_only_the_validated_public_sources():
     sources = build_scheduled_sources()
     enabled = {item.registry.source_id for item in sources if item.registry.collection_enabled}
     assert enabled == {"eu_eures_news", "ca_ircc_news_rss_fr", "se_arbetsformedlingen_jobsearch"}
