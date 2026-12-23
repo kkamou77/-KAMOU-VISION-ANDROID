@@ -215,6 +215,20 @@ def employer_connect():
             longitude REAL
         );
     """)
+    db.executescript("""
+        CREATE TABLE IF NOT EXISTS employer_job_reports (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            job_id INTEGER NOT NULL REFERENCES employer_jobs(id),
+            reason TEXT NOT NULL,
+            details TEXT NOT NULL DEFAULT '',
+            created_at INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'OPEN'
+                CHECK(status IN ('OPEN','RESOLVED')),
+            resolved_at INTEGER
+        );
+        CREATE INDEX IF NOT EXISTS idx_employer_job_reports_open
+        ON employer_job_reports(status, created_at);
+    """)
     columns = {row["name"] for row in db.execute("PRAGMA table_info(employer_jobs)").fetchall()}
     if "latitude" not in columns:
         db.execute("ALTER TABLE employer_jobs ADD COLUMN latitude REAL")
@@ -483,3 +497,71 @@ def reject_employer_job(job_id: int, x_admin_token: str | None = Header(default=
         if cursor.rowcount != 1:
             raise HTTPException(status_code=404, detail="Annonce introuvable ou déjà traitée")
     return {"job_id": job_id, "status": "REJECTED"}
+
+
+class EmployerJobReport(BaseModel):
+    reason: str = Field(min_length=3, max_length=40)
+    details: str = Field(default="", max_length=2000)
+
+
+@app.post("/api/v1/senegal/jobs/{job_id}/reports", status_code=201)
+def report_published_job(job_id: int, data: EmployerJobReport):
+    """Signale une annonce publiée; aucun retrait automatique n'est effectué."""
+    allowed_reasons = {"SCAM", "FALSE_INFORMATION", "DISCRIMINATION", "EXPIRED", "OTHER"}
+    reason = data.reason.strip().upper()
+    if reason not in allowed_reasons:
+        raise HTTPException(status_code=422, detail="Motif de signalement non reconnu")
+    with employer_connect() as db:
+        exists = db.execute(
+            "SELECT id FROM employer_jobs WHERE id=? AND status='PUBLISHED'", (job_id,)
+        ).fetchone()
+        if exists is None:
+            raise HTTPException(status_code=404, detail="Annonce publiée introuvable")
+        cursor = db.execute(
+            """INSERT INTO employer_job_reports(job_id,reason,details,created_at,status)
+               VALUES(?,?,?,?, 'OPEN')""",
+            (job_id, reason, data.details.strip(), int(time.time())),
+        )
+        report_id = cursor.lastrowid
+    return {"report_id": report_id, "job_id": job_id, "status": "OPEN"}
+
+
+@app.get("/api/v1/admin/job-reports")
+def list_open_job_reports(x_admin_token: str | None = Header(default=None)):
+    """Liste les signalements ouverts, réservée à la modération."""
+    _require_admin_token(x_admin_token)
+    with employer_connect() as db:
+        rows = db.execute(
+            """SELECT r.id AS report_id,r.job_id,r.reason,r.details,r.created_at,
+                      j.title,j.city,j.region_code,e.company_name
+               FROM employer_job_reports r
+               JOIN employer_jobs j ON j.id=r.job_id
+               JOIN employers e ON e.id=j.employer_id
+               WHERE r.status='OPEN'
+               ORDER BY r.created_at ASC,r.id ASC"""
+        ).fetchall()
+    return {"items": [dict(row) for row in rows], "count": len(rows)}
+
+
+@app.post("/api/v1/admin/job-reports/{report_id}/resolve")
+def resolve_job_report(report_id: int, remove_listing: bool = Query(default=False),
+                       x_admin_token: str | None = Header(default=None)):
+    """Clôture un signalement; retrait uniquement sur décision explicite."""
+    _require_admin_token(x_admin_token)
+    with employer_connect() as db:
+        row = db.execute(
+            "SELECT job_id FROM employer_job_reports WHERE id=? AND status='OPEN'",
+            (report_id,),
+        ).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Signalement introuvable ou déjà traité")
+        if remove_listing:
+            db.execute(
+                "UPDATE employer_jobs SET status='REJECTED', reviewed_at=? WHERE id=? AND status='PUBLISHED'",
+                (int(time.time()), int(row["job_id"])),
+            )
+        db.execute(
+            "UPDATE employer_job_reports SET status='RESOLVED', resolved_at=? WHERE id=? AND status='OPEN'",
+            (int(time.time()), report_id),
+        )
+    return {"report_id": report_id, "status": "RESOLVED", "listing_removed": bool(remove_listing)}
