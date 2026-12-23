@@ -2730,15 +2730,17 @@ class MainActivity : Activity() {
             compareByDescending<Opportunity> { opportunityPublicationInstant(it) }
                 .thenByDescending { if (hasMatchingProfile) opportunityMatchScore(it) ?: -1 else 0 }
         )
-        if (hasMatchingProfile && rankedVisible.isNotEmpty()) {
+        if (rankedVisible.isNotEmpty()) {
             results.addView(text(
-                "CLASSEMENT PAR COMPATIBILITÉ",
+                "LES PUBLICATIONS LES PLUS RÉCENTES",
                 12f, GOLD, true
             ).apply { setPadding(dp(2), dp(2), 0, dp(9)) })
-            results.addView(text(
-                "Les offres avec le meilleur score apparaissent en premier. Ce classement évalue uniquement le métier et les compétences, pas l'éligibilité au visa.",
-                12f, MUTED
-            ).apply { setPadding(dp(2), 0, 0, dp(12)) })
+            if (hasMatchingProfile) {
+                results.addView(text(
+                    "Triées par date de publication, de la plus récente à la plus ancienne. Le score de compatibilité départage uniquement les publications ayant la même date. Il n'évalue pas l'éligibilité au visa.",
+                    12f, MUTED
+                ).apply { setPadding(dp(2), 0, 0, dp(12)) })
+            }
         }
         rankedVisible.forEach { row ->
             val item = card()
