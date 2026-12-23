@@ -81,6 +81,7 @@ def test_jobtech_connector_collects_and_deduplicates_current_ads():
     assert item.verification_status == "A_VERIFIER"
     assert "Murare till byggprojekt." in item.summary
     assert "https://apply.example/jobs/31897162" in item.summary
+    assert "permis de travail : non confirmés" in item.summary
     assert item.published_at.tzinfo is not None
 
 
