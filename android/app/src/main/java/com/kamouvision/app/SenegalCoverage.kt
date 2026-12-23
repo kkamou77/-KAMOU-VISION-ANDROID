@@ -108,36 +108,41 @@ object SenegalLocation {
 
         val handler = android.os.Handler(Looper.getMainLooper())
         val completed = java.util.concurrent.atomic.AtomicBoolean(false)
-        val cancellation = java.util.concurrent.atomic.AtomicReference<android.os.CancellationSignal?>()
+        val listenerRef = java.util.concurrent.atomic.AtomicReference<LocationListener?>()
+        val cancellationSignals = java.util.Collections.synchronizedList(
+            mutableListOf<android.os.CancellationSignal>()
+        )
         val finish: (Location?) -> Unit = { location ->
             if (completed.compareAndSet(false, true)) {
                 handler.removeCallbacksAndMessages(null)
-                cancellation.getAndSet(null)?.cancel()
+                cancellationSignals.forEach { runCatching { it.cancel() } }
+                listenerRef.getAndSet(null)?.let { listener ->
+                    runCatching { manager.removeUpdates(listener) }
+                }
                 callback(location ?: lastKnown(context))
             }
         }
         handler.postDelayed({ finish(lastKnown(context)) }, CURRENT_LOCATION_TIMEOUT_MS)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            fun requestProvider(index: Int) {
-                if (completed.get()) return
-                if (index >= providers.size) {
-                    finish(lastKnown(context))
-                    return
-                }
+            val pending = java.util.concurrent.atomic.AtomicInteger(providers.size)
+            providers.forEach { provider ->
                 val signal = android.os.CancellationSignal()
-                cancellation.getAndSet(signal)?.cancel()
+                cancellationSignals.add(signal)
                 try {
-                    manager.getCurrentLocation(providers[index], signal, context.mainExecutor) { location ->
-                        if (location != null) finish(location) else requestProvider(index + 1)
+                    manager.getCurrentLocation(provider, signal, context.mainExecutor) { location ->
+                        if (location != null) {
+                            finish(location)
+                        } else if (pending.decrementAndGet() == 0) {
+                            finish(lastKnown(context))
+                        }
                     }
                 } catch (_: SecurityException) {
-                    requestProvider(index + 1)
+                    if (pending.decrementAndGet() == 0) finish(lastKnown(context))
                 } catch (_: Exception) {
-                    requestProvider(index + 1)
+                    if (pending.decrementAndGet() == 0) finish(lastKnown(context))
                 }
             }
-            requestProvider(0)
         } else {
             val listener = object : LocationListener {
                 override fun onLocationChanged(location: Location) {
@@ -148,6 +153,7 @@ object SenegalLocation {
                 override fun onProviderEnabled(provider: String) {}
                 override fun onProviderDisabled(provider: String) {}
             }
+            listenerRef.set(listener)
             try {
                 @Suppress("DEPRECATION")
                 providers.forEach { provider ->
@@ -158,9 +164,6 @@ object SenegalLocation {
             } catch (_: Exception) {
                 finish(lastKnown(context))
             }
-            handler.postDelayed({
-                try { manager.removeUpdates(listener) } catch (_: Exception) {}
-            }, CURRENT_LOCATION_TIMEOUT_MS)
         }
     }
 
