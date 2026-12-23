@@ -68,3 +68,4 @@ class ApiTest {
             Api.buildJobReportRequest(42L, "OTHER", "x".repeat(2001))
         }
 }
+}
