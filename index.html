@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KAMOU VISION</title>
+<meta name="claude:search" content="Application de suivi de recherche d’emploi en bleu, blanc et or. On y enregistre des offres, on les classe et on suit ses candidatures, avec des liens vers des services publics de l’emploi.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#0e1b33;--soft:#56627a;--navy:#0b2150;--gold:#d9a428;--line:#d8deea;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#07122b;--card:#0f1e40;--ink:#eef2fb;--soft:#a9b5d0;--line:#24365f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#07122b;--card:#0f1e40;--ink:#eef2fb;--soft:#a9b5d0;--line:#24365f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;padding-bottom:80px}
+header{background:var(--navy);color:#fff;padding:18px 16px;display:flex;gap:12px;align-items:center;border-bottom:4px solid var(--gold)}
+h1{margin:0;font-size:1.3rem;font-weight:800}header p{margin:0;color:#f0cd75;font-size:.9rem}
+main{max-width:640px;margin:auto;padding:16px}
+h2{font-size:1.15rem;margin:6px 0 12px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+label{display:block;font-size:.85rem;color:var(--soft);margin-top:8px}
+input,select,textarea{width:100%;padding:10px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+input[type=checkbox]{width:auto;margin-right:8px}
+button{font:600 .95rem Archivo,sans-serif;padding:10px 14px;border-radius:8px;border:0;background:var(--gold);color:#0b2150;margin:8px 6px 0 0}
+button.g{background:none;border:1px solid var(--line);color:var(--ink)}
+a{color:inherit;text-decoration-color:var(--gold)}
+.s{display:inline-block;font-size:.8rem;font-weight:600;border-left:4px solid var(--gold);padding-left:6px}
+small{color:var(--soft)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--navy);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav a{flex:1;text-align:center;color:#c9d3ea;text-decoration:none;padding:14px 2px;font-size:.82rem}
+nav a[aria-current]{color:#f0cd75;font-weight:800;box-shadow:inset 0 3px var(--gold)}
+</style></head><body>
+<header><svg width="52" height="34" viewBox="0 0 52 34" aria-hidden="true"><path d="M2 17Q26-12 50 17Q26 46 2 17Z" fill="none" stroke="#d9a428" stroke-width="3"/><text x="26" y="24" text-anchor="middle" fill="#fff" font="800 19px sans-serif" font-size="19" font-weight="800">K</text></svg>
+<div><h1>KAMOU VISION</h1><p>Voir loin. Trouver juste.</p></div></header>
+<main id="m"></main>
+<nav><a href="#accueil">Accueil</a><a href="#offres">Offres</a><a href="#ajouter">Ajouter</a><a href="#suivi">Suivi</a><a href="#profil">Profil</a></nav>
+<script>
+const K='kamou';let D={o:[],p:{}};
+try{D=Object.assign(D,JSON.parse(localStorage.getItem(K)))}catch(e){}
+let okSave=true;
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(D));okSave=true}catch(e){okSave=false}};
+const m=document.getElementById('m');
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>new Date().toLocaleDateString('fr-CA');
+const ETATS=['À préparer','Préparée','Envoyée','En attente','Acceptée','Refusée','Clôturée'];
+const LIENS=[['ANPEJ, emploi des jeunes (Sénégal)','https://www.anpej.sn'],['3FPT, formation professionnelle (Sénégal)','https://www.3fpt.sn'],['EURES, emploi en Europe','https://eures.europa.eu'],['France Travail','https://www.francetravail.fr'],['Ministère de l’Intérieur italien','https://www.interno.gov.it'],['IEFP, emploi au Portugal','https://www.iefp.pt'],['Make it in Germany','https://www.make-it-in-germany.com']];
+function statut(o){
+ if(o.fin&&o.fin<today())return['Expirée','La date limite est passée.'];
+ if(o.permis)return['Non adaptée','Un permis de travail local est déjà exigé.'];
+ if(o.source&&o.emp&&o.etr)return['Confirmée','Source, recrutement et ouverture aux étrangers vérifiés par vous.'];
+ return['À confirmer','Il reste des points à vérifier auprès de l’employeur.'];}
+function match(o){const me=(D.p.metier||'').trim().toLowerCase();if(!me)return'';
+ return (o.poste+' '+o.resume).toLowerCase().includes(me)?'Correspond à votre métier.':'Votre métier n’apparaît pas dans cette annonce.';}
+function carte(o){const[s,why]=statut(o);const url=/^https?:\/\//i.test(o.lien)?o.lien:'';
+ return`<div class="c"><span class="s">${s}</span><h2>${esc(o.poste)}</h2><div>${esc(o.employeur)}, ${esc(o.lieu)}</div><p>${esc(o.resume)}</p><small>${why} ${match(o)}${o.fin?' Date limite : '+esc(o.fin)+'.':''}</small>${url?`<p><a href="${esc(url)}" target="_blank" rel="noopener">Ouvrir l’annonce</a></p>`:''}
+ <label>Suivi<select data-etat="${o.id}">${ETATS.map(e=>`<option ${e==o.etat?'selected':''}>${e}</option>`).join('')}</select></label>
+ <label>Notes et relances<textarea data-note="${o.id}">${esc(o.note)}</textarea></label>
+ <button class="g" data-del="${o.id}">Supprimer</button></div>`}
+const champ=(n,l,t='text',v='')=>`<label>${l}<input name="${n}" type="${t}" value="${esc(v)}"></label>`;
+const coche=(n,l)=>`<label><input type="checkbox" name="${n}">${l}</label>`;
+function liste(q){const r=D.o.filter(o=>(o.poste+o.employeur+o.lieu+o.resume).toLowerCase().includes(q.toLowerCase()));
+ document.getElementById('l').innerHTML=r.map(carte).join('')||'<p>Aucune offre ici. Ajoutez-en une avec « Ajouter ».</p>';}
+function show(){const v=location.hash.slice(1)||'accueil';
+ document.querySelectorAll('nav a').forEach(a=>a.hash=='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ if(v=='offres'){m.innerHTML='<h2>Mes offres</h2><input id="q" placeholder="Métier, pays ou ville" aria-label="Rechercher"><div id="l" style="margin-top:10px"></div>';liste('');document.getElementById('q').oninput=e=>liste(e.target.value)}
+ else if(v=='ajouter'){m.innerHTML=`<h2>Enregistrer une offre</h2><form>${champ('poste','Poste')}${champ('employeur','Employeur')}${champ('lieu','Pays et ville')}${champ('lien','Lien de candidature','url')}${champ('fin','Date limite','date')}<label>Résumé<textarea name="resume"></textarea></label>${coche('source','J’ai vérifié la source')}${coche('emp','L’employeur confirme qu’il recrute')}${coche('etr','Ouverte aux candidats étrangers')}${coche('permis','Permis de travail local déjà exigé')}<button>Enregistrer l’offre</button><p id="err"></p></form>`;
+ m.querySelector('form').onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));if(!o.poste){document.getElementById('err').textContent='Écrivez au moins le poste.';return}o.id=String(Date.now());o.etat=ETATS[0];D.o.unshift(o);save();location.hash='offres'}}
+ else if(v=='suivi'){m.innerHTML='<h2>Mes candidatures</h2>'+ETATS.map(e=>{const r=D.o.filter(o=>o.etat==e);return r.length?`<div class="c"><b>${e} (${r.length})</b>${r.map(o=>`<div>${esc(o.poste)}, ${esc(o.employeur)}</div>`).join('')}</div>`:''}).join('')+(D.o.length?'':'<p>Aucune candidature. Commencez par ajouter une offre.</p>')}
+ else if(v=='profil'){const p=D.p;m.innerHTML=`<h2>Mon projet professionnel</h2><form>${champ('metier','Métier principal (exemple : maçon)','text',p.metier)}${champ('exp','Années d’expérience','number',p.exp)}${champ('comp','Autres compétences','text',p.comp)}${champ('langues','Langues parlées','text',p.langues)}${champ('pays','Pays souhaités','text',p.pays)}<button>Enregistrer le profil</button><p id="ok" role="status"></p></form>`;
+ m.querySelector('form').onsubmit=e=>{e.preventDefault();D.p=Object.fromEntries(new FormData(e.target));save();document.getElementById('ok').textContent=okSave?'Profil enregistré.':'Ce navigateur bloque l’enregistrement.'}}
+ else{const n=D.o.filter(o=>['À préparer','Préparée'].includes(o.etat)&&statut(o)[0]!='Expirée').length;
+ m.innerHTML=`<div class="c"><h2>${n?n+' candidature(s) à envoyer':'Rien à envoyer pour le moment'}</h2>${D.o.length} offre(s) enregistrée(s).</div><h2>Sources à consulter</h2>${LIENS.map(l=>`<div class="c"><a href="${l[1]}" target="_blank" rel="noopener">${l[0]}</a></div>`).join('')}<p><small>Ne payez jamais pour une promesse de visa ou d’embauche. Vos données restent dans ce navigateur.</small></p>`}
+ scrollTo(0,0)}
+m.addEventListener('change',e=>{const t=e.target,id=t.dataset.etat||t.dataset.note;if(!id)return;const o=D.o.find(x=>x.id==id);o[t.dataset.etat?'etat':'note']=t.value;save()});
+m.addEventListener('click',e=>{const b=e.target,id=b.dataset.del;if(!id)return;if(b.textContent!='Confirmer la suppression'){b.textContent='Confirmer la suppression';return}D.o=D.o.filter(o=>o.id!=id);save();show()});
+addEventListener('hashchange',show);show();
+</script></body></html>
