@@ -78,7 +78,7 @@ def test_portugal_iefp_portal_is_for_nonresident_third_country_candidates():
 
 def test_multicountry_registry_only_enables_the_validated_eures_news_feed():
     enabled = {item.source_id for item in ALL_REGISTRY if item.collection_enabled}
-    assert enabled == {"eu_eures_news"}
+    assert enabled == {"eu_eures_news", "se_arbetsformedlingen_jobsearch"}
     assert len(ALL_REGISTRY) == 18
     assert validate_registry(ALL_REGISTRY) == ()
 
@@ -107,6 +107,7 @@ def test_complete_registry_includes_eu_institutional_sources_without_duplicates(
     assert "eu_seasonal_workers_rules" in ids
     assert "eu_eures_news" in ids
     assert "se_arbetsformedlingen_jobsearch" in ids
+    assert "se_arbetsformedlingen_jobsearch" in ids
     assert "fr_service_public_work_authorisation" in ids
     assert "de_make_it_in_germany_work_visa" in ids
     assert "ie_dete_employment_permits" in ids
@@ -127,7 +128,7 @@ def test_complete_registry_includes_eu_institutional_sources_without_duplicates(
     assert canada_news.collection_enabled is False
     assert len(ids) == len(entries)
     assert [item.source_id for item in entries if item.collection_enabled] == [
-        "eu_eures_news", "ca_ircc_news_rss_fr"
+        "eu_eures_news", "ca_ircc_news_rss_fr", "se_arbetsformedlingen_jobsearch"
     ]
     sweden = next(item for item in entries if item.source_id == "se_arbetsformedlingen_jobsearch")
     assert sweden.collection_enabled is False
@@ -138,7 +139,7 @@ def test_complete_registry_includes_eu_institutional_sources_without_duplicates(
 def test_complete_registry_report_counts_only_the_two_validated_live_feeds():
     report = registry_report(complete_registry())
     assert report["collection_globally_enabled"] is True
-    assert report["enabled_count"] == 2
+    assert report["enabled_count"] == 3
     assert report["registry_errors"] == []
 
 
@@ -151,3 +152,14 @@ def test_eures_news_is_activated_only_after_successful_live_feed_probe():
     assert news.source_kind == "government_news"
     assert events.collection_enabled is False
     assert validate_registry(EURES_NEWS_REGISTRY) == ()
+
+
+
+def test_sweden_jobtech_api_is_enabled_only_after_live_probe_validation():
+    source = next(item for item in complete_registry()
+                  if item.source_id == "se_arbetsformedlingen_jobsearch")
+    assert source.source_kind == "job_board_api"
+    assert source.collection_enabled is True
+    assert source.feed_url == "https://jobsearch.api.jobtechdev.se/search"
+    assert "acceptation_des_candidats_hors_ue" in source.cannot_support
+    assert validate_registry((source,)) == ()
