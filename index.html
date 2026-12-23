@@ -1,74 +1,66 @@
-<!doctype html>
-<html lang="fr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>KAMOU VISION</title>
-<meta name="claude:search" content="Application de suivi de recherche d’emploi en bleu, blanc et or. On y enregistre des offres, on les classe et on suit ses candidatures, avec des liens vers des services publics de l’emploi.">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>KAMOU VISION</title>
 <style>
-:root{--bg:#f3f5f9;--card:#fff;--ink:#0e1b33;--soft:#56627a;--navy:#0b2150;--gold:#d9a428;--line:#d8deea;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#07122b;--card:#0f1e40;--ink:#eef2fb;--soft:#a9b5d0;--line:#24365f}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#07122b;--card:#0f1e40;--ink:#eef2fb;--soft:#a9b5d0;--line:#24365f}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;padding-bottom:80px}
-header{background:var(--navy);color:#fff;padding:18px 16px;display:flex;gap:12px;align-items:center;border-bottom:4px solid var(--gold)}
-h1{margin:0;font-size:1.3rem;font-weight:800}header p{margin:0;color:#f0cd75;font-size:.9rem}
-main{max-width:640px;margin:auto;padding:16px}
-h2{font-size:1.15rem;margin:6px 0 12px}
-.c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
-label{display:block;font-size:.85rem;color:var(--soft);margin-top:8px}
-input,select,textarea{width:100%;padding:10px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
-input[type=checkbox]{width:auto;margin-right:8px}
-button{font:600 .95rem Archivo,sans-serif;padding:10px 14px;border-radius:8px;border:0;background:var(--gold);color:#0b2150;margin:8px 6px 0 0}
-button.g{background:none;border:1px solid var(--line);color:var(--ink)}
-a{color:inherit;text-decoration-color:var(--gold)}
-.s{display:inline-block;font-size:.8rem;font-weight:600;border-left:4px solid var(--gold);padding-left:6px}
-small{color:var(--soft)}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--navy);padding-bottom:env(safe-area-inset-bottom,0px)}
-nav a{flex:1;text-align:center;color:#c9d3ea;text-decoration:none;padding:14px 2px;font-size:.82rem}
-nav a[aria-current]{color:#f0cd75;font-weight:800;box-shadow:inset 0 3px var(--gold)}
+body{margin:0;font:16px/1.45 system-ui,sans-serif;background:#f3f5f9;color:#0e1b33}
+header{background:#0b2150;color:#fff;padding:16px;border-bottom:4px solid #d9a428}header b{font-size:1.3rem}header div{color:#f0cd75}
+nav{display:flex;flex-wrap:wrap;background:#0b2150}nav button{flex:1;background:none;color:#fff;margin:0}
+main{max-width:640px;margin:auto;padding:14px}.c{background:#fff;border:1px solid #d8deea;border-radius:10px;padding:12px;margin-bottom:10px;overflow-wrap:anywhere}
+input,textarea,select{box-sizing:border-box;width:100%;padding:10px;margin:4px 0;font:inherit;border:1px solid #d8deea;border-radius:8px}
+button{padding:10px 14px;margin:6px 6px 0 0;border:0;border-radius:8px;background:#d9a428;color:#0b2150;font-weight:700}
+#info{padding:0 14px;font-weight:700}
 </style></head><body>
-<header><svg width="52" height="34" viewBox="0 0 52 34" aria-hidden="true"><path d="M2 17Q26-12 50 17Q26 46 2 17Z" fill="none" stroke="#d9a428" stroke-width="3"/><text x="26" y="24" text-anchor="middle" fill="#fff" font="800 19px sans-serif" font-size="19" font-weight="800">K</text></svg>
-<div><h1>KAMOU VISION</h1><p>Voir loin. Trouver juste.</p></div></header>
-<main id="m"></main>
-<nav><a href="#accueil">Accueil</a><a href="#offres">Offres</a><a href="#ajouter">Ajouter</a><a href="#suivi">Suivi</a><a href="#profil">Profil</a></nav>
+<header><b>KAMOU VISION</b><div>Voir loin. Trouver juste.</div></header><nav id="n"></nav><p id="info" role="status"></p><main id="m"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-const K='kamou';let D={o:[],p:{}};
-try{D=Object.assign(D,JSON.parse(localStorage.getItem(K)))}catch(e){}
-let okSave=true;
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(D));okSave=true}catch(e){okSave=false}};
-const m=document.getElementById('m');
-const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const today=()=>new Date().toLocaleDateString('fr-CA');
-const ETATS=['À préparer','Préparée','Envoyée','En attente','Acceptée','Refusée','Clôturée'];
-const LIENS=[['ANPEJ, emploi des jeunes (Sénégal)','https://www.anpej.sn'],['3FPT, formation professionnelle (Sénégal)','https://www.3fpt.sn'],['EURES, emploi en Europe','https://eures.europa.eu'],['France Travail','https://www.francetravail.fr'],['Ministère de l’Intérieur italien','https://www.interno.gov.it'],['IEFP, emploi au Portugal','https://www.iefp.pt'],['Make it in Germany','https://www.make-it-in-germany.com']];
-function statut(o){
- if(o.fin&&o.fin<today())return['Expirée','La date limite est passée.'];
- if(o.permis)return['Non adaptée','Un permis de travail local est déjà exigé.'];
- if(o.source&&o.emp&&o.etr)return['Confirmée','Source, recrutement et ouverture aux étrangers vérifiés par vous.'];
- return['À confirmer','Il reste des points à vérifier auprès de l’employeur.'];}
-function match(o){const me=(D.p.metier||'').trim().toLowerCase();if(!me)return'';
- return (o.poste+' '+o.resume).toLowerCase().includes(me)?'Correspond à votre métier.':'Votre métier n’apparaît pas dans cette annonce.';}
-function carte(o){const[s,why]=statut(o);const url=/^https?:\/\//i.test(o.lien)?o.lien:'';
- return`<div class="c"><span class="s">${s}</span><h2>${esc(o.poste)}</h2><div>${esc(o.employeur)}, ${esc(o.lieu)}</div><p>${esc(o.resume)}</p><small>${why} ${match(o)}${o.fin?' Date limite : '+esc(o.fin)+'.':''}</small>${url?`<p><a href="${esc(url)}" target="_blank" rel="noopener">Ouvrir l’annonce</a></p>`:''}
- <label>Suivi<select data-etat="${o.id}">${ETATS.map(e=>`<option ${e==o.etat?'selected':''}>${e}</option>`).join('')}</select></label>
- <label>Notes et relances<textarea data-note="${o.id}">${esc(o.note)}</textarea></label>
- <button class="g" data-del="${o.id}">Supprimer</button></div>`}
-const champ=(n,l,t='text',v='')=>`<label>${l}<input name="${n}" type="${t}" value="${esc(v)}"></label>`;
-const coche=(n,l)=>`<label><input type="checkbox" name="${n}">${l}</label>`;
-function liste(q){const r=D.o.filter(o=>(o.poste+o.employeur+o.lieu+o.resume).toLowerCase().includes(q.toLowerCase()));
- document.getElementById('l').innerHTML=r.map(carte).join('')||'<p>Aucune offre ici. Ajoutez-en une avec « Ajouter ».</p>';}
-function show(){const v=location.hash.slice(1)||'accueil';
- document.querySelectorAll('nav a').forEach(a=>a.hash=='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- if(v=='offres'){m.innerHTML='<h2>Mes offres</h2><input id="q" placeholder="Métier, pays ou ville" aria-label="Rechercher"><div id="l" style="margin-top:10px"></div>';liste('');document.getElementById('q').oninput=e=>liste(e.target.value)}
- else if(v=='ajouter'){m.innerHTML=`<h2>Enregistrer une offre</h2><form>${champ('poste','Poste')}${champ('employeur','Employeur')}${champ('lieu','Pays et ville')}${champ('lien','Lien de candidature','url')}${champ('fin','Date limite','date')}<label>Résumé<textarea name="resume"></textarea></label>${coche('source','J’ai vérifié la source')}${coche('emp','L’employeur confirme qu’il recrute')}${coche('etr','Ouverte aux candidats étrangers')}${coche('permis','Permis de travail local déjà exigé')}<button>Enregistrer l’offre</button><p id="err"></p></form>`;
- m.querySelector('form').onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));if(!o.poste){document.getElementById('err').textContent='Écrivez au moins le poste.';return}o.id=String(Date.now());o.etat=ETATS[0];D.o.unshift(o);save();location.hash='offres'}}
- else if(v=='suivi'){m.innerHTML='<h2>Mes candidatures</h2>'+ETATS.map(e=>{const r=D.o.filter(o=>o.etat==e);return r.length?`<div class="c"><b>${e} (${r.length})</b>${r.map(o=>`<div>${esc(o.poste)}, ${esc(o.employeur)}</div>`).join('')}</div>`:''}).join('')+(D.o.length?'':'<p>Aucune candidature. Commencez par ajouter une offre.</p>')}
- else if(v=='profil'){const p=D.p;m.innerHTML=`<h2>Mon projet professionnel</h2><form>${champ('metier','Métier principal (exemple : maçon)','text',p.metier)}${champ('exp','Années d’expérience','number',p.exp)}${champ('comp','Autres compétences','text',p.comp)}${champ('langues','Langues parlées','text',p.langues)}${champ('pays','Pays souhaités','text',p.pays)}<button>Enregistrer le profil</button><p id="ok" role="status"></p></form>`;
- m.querySelector('form').onsubmit=e=>{e.preventDefault();D.p=Object.fromEntries(new FormData(e.target));save();document.getElementById('ok').textContent=okSave?'Profil enregistré.':'Ce navigateur bloque l’enregistrement.'}}
- else{const n=D.o.filter(o=>['À préparer','Préparée'].includes(o.etat)&&statut(o)[0]!='Expirée').length;
- m.innerHTML=`<div class="c"><h2>${n?n+' candidature(s) à envoyer':'Rien à envoyer pour le moment'}</h2>${D.o.length} offre(s) enregistrée(s).</div><h2>Sources à consulter</h2>${LIENS.map(l=>`<div class="c"><a href="${l[1]}" target="_blank" rel="noopener">${l[0]}</a></div>`).join('')}<p><small>Ne payez jamais pour une promesse de visa ou d’embauche. Vos données restent dans ce navigateur.</small></p>`}
- scrollTo(0,0)}
-m.addEventListener('change',e=>{const t=e.target,id=t.dataset.etat||t.dataset.note;if(!id)return;const o=D.o.find(x=>x.id==id);o[t.dataset.etat?'etat':'note']=t.value;save()});
-m.addEventListener('click',e=>{const b=e.target,id=b.dataset.del;if(!id)return;if(b.textContent!='Confirmer la suppression'){b.textContent='Confirmer la suppression';return}D.o=D.o.filter(o=>o.id!=id);save();show()});
-addEventListener('hashchange',show);show();
+// REMPLACEZ CES DEUX VALEURS (jamais la clé secrète service_role)
+const URL_SB='COLLEZ_URL_ICI', CLE='COLLEZ_CLE_PUBLIQUE_ICI';
+const $=id=>document.getElementById(id), m=$('m'), info=t=>$('info').textContent=t||'';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let sb,moi,vue='offres',fil=null;
+try{sb=supabase.createClient(URL_SB,CLE)}catch(e){info('Vérifiez Internet, puis l’adresse et la clé Supabase dans index.html.')}
+const v=id=>$(id).value.trim();
+const btn=(a,t,i='')=>`<button data-a="${a}" data-i="${i}">${t}</button>`;
+const champ=(id,p,t='text')=>`<input id="${id}" type="${t}" placeholder="${p}" aria-label="${p}">`;
+async function ok(q){const{data,error}=await q;if(error){info(error.code=='23505'?'Vous avez déjà postulé à cette annonce.':'Erreur : '+error.message);throw error}return data}
+async function start(){const{data}=await sb.auth.getSession();
+ if(!data.session){moi=null;$('n').innerHTML='';m.innerHTML=`<div class="c">${champ('mail','E-mail','email')}${champ('mdp','Mot de passe (8 caractères ou plus)','password')}${btn('login','Se connecter')}<hr>Nouveau compte : ajoutez ces deux informations.${champ('nom','Nom complet')}<select id="role"><option value="candidat">Je cherche un emploi</option><option value="employeur">Je recrute</option></select>${btn('signup','Créer mon compte')}</div>`;return}
+ moi=await ok(sb.from('profiles').select().eq('id',data.session.user.id).single());
+ const r=moi.role, menu=[['offres','Offres']];
+ if(r=='employeur')menu.push(['publier','Publier']);
+ if(r!='admin')menu.push(['dossiers','Candidatures']); else menu.push(['signal','Signalements']);
+ $('n').innerHTML=menu.map(x=>btn('vue',x[1],x[0])).join('')+btn('out','Sortir');
+ await sb.removeAllChannels();
+ sb.channel('direct').on('postgres_changes',{event:'*',schema:'public',table:'messages'},p=>{info('Nouveau message');if(fil==p.new.candidature_id)ouvrir(fil)})
+ .on('postgres_changes',{event:'*',schema:'public',table:'candidatures'},()=>info('Une candidature a changé')).subscribe();
+ show()}
+async function show(){fil=null;
+ if(vue=='publier'&&moi.role=='employeur'){m.innerHTML=`<div class="c">${champ('poste','Poste')}${champ('ent','Entreprise')}${champ('lieu','Pays et ville')}<textarea id="desc" placeholder="Description, salaire, contrat, conditions"></textarea>${btn('pub','Envoyer pour validation')}</div>`;return}
+ if(vue=='dossiers'){const d=await ok(sb.from('candidatures').select('*,offres(poste,entreprise)').order('id',{ascending:false}));
+  m.innerHTML=d.map(c=>`<div class="c"><b>${esc(c.offres?.poste)}</b>, ${esc(c.offres?.entreprise)}<br>${esc(c.nom)} : ${esc(c.message)}<br>État : ${esc(c.statut)}<br>${btn('fil','Messages',c.id)}${moi.role=='employeur'?btn('oui','Accepter',c.id)+btn('att','En attente',c.id)+btn('non','Refuser',c.id):''}</div>`).join('')||'Aucune candidature.';return}
+ if(vue=='signal'){const d=await ok(sb.from('signalements').select('*,offres(poste,entreprise)'));
+  m.innerHTML=d.map(s=>`<div class="c"><b>${esc(s.offres?.poste)}</b>, ${esc(s.offres?.entreprise)}<p>${esc(s.motif)}</p>${btn('refuser','Retirer l’annonce',s.offre_id)}${btn('clore','Clore le signalement',s.id)}</div>`).join('')||'Aucun signalement.';return}
+ const d=await ok(sb.from('offres').select().order('id',{ascending:false}));
+ m.innerHTML='<input id="q" placeholder="Métier, pays ou ville" aria-label="Rechercher"><div id="l"></div>';
+ const ecrit={};const liste=()=>{m.querySelectorAll('textarea').forEach(t=>ecrit[t.id]=t.value);$('l').innerHTML=d.filter(o=>(o.poste+o.entreprise+o.lieu).toLowerCase().includes(v('q').toLowerCase())).map(o=>`<div class="c"><b>${esc(o.poste)}</b><br>${esc(o.entreprise)}, ${esc(o.lieu)}<p>${esc(o.description)}</p>${o.statut!='publiee'?'État : '+esc(o.statut)+'<br>':''}${moi.role=='candidat'?`<textarea id="t${o.id}" placeholder="Votre message à l’employeur"></textarea>${btn('postuler','Postuler',o.id)}${btn('signaler','Signaler (motif dans le message)',o.id)}`:''}${moi.role=='admin'?btn('valider','Publier',o.id)+btn('refuser','Refuser',o.id):''}</div>`).join('')||'Aucune offre.';m.querySelectorAll('textarea').forEach(t=>t.value=ecrit[t.id]||'')};
+ $('q').oninput=liste;liste()}
+async function ouvrir(id){const d=await ok(sb.from('messages').select().eq('candidature_id',id).order('id'));fil=id;
+ const brouillon=$('msg')?.value||'';
+ m.innerHTML=d.map(x=>`<div class="c"><b>${x.auteur==moi.id?'Moi':'Interlocuteur'}</b><br>${esc(x.texte)}</div>`).join('')+champ('msg','Votre message')+btn('envoyer','Envoyer',id);$('msg').value=brouillon}
+document.addEventListener('click',async e=>{const{a,i}=e.target.dataset;if(!a||!sb)return;info();
+ try{
+ if(a=='login'){const{error}=await sb.auth.signInWithPassword({email:v('mail'),password:v('mdp')});if(error)return info(error.message);return start()}
+ if(a=='signup'){if(!v('nom'))return info('Écrivez votre nom.');if(v('mdp').length<8)return info('Mot de passe : 8 caractères au minimum.');const{data,error}=await sb.auth.signUp({email:v('mail'),password:v('mdp'),options:{data:{nom:v('nom'),role:v('role')}}});if(error)return info(error.message);if(data&&!data.session)info('Confirmez votre e-mail, puis connectez-vous.');return start()}
+ if(a=='out'){await sb.auth.signOut();await sb.removeAllChannels();vue='offres';return start()}
+ if(a=='vue'){vue=i;return show()}
+ if(a=='fil')return ouvrir(+i);
+ if(a=='envoyer'){if(!v('msg'))return;await ok(sb.from('messages').insert({candidature_id:+i,texte:v('msg')}));$('msg').value='';return ouvrir(+i)}
+ if(a=='pub'){if(!v('poste')||!v('ent')||!v('lieu'))return info('Remplissez poste, entreprise et lieu.');await ok(sb.from('offres').insert({poste:v('poste'),entreprise:v('ent'),lieu:v('lieu'),description:v('desc')}));vue='offres';await show();return info('Annonce envoyée à l’administrateur.')}
+ if(a=='postuler'){await ok(sb.from('candidatures').insert({offre_id:+i,nom:moi.nom,message:v('t'+i)}));return info('Candidature envoyée.')}
+ if(a=='signaler'){if(!v('t'+i))return info('Écrivez le motif dans la case message.');await ok(sb.from('signalements').insert({offre_id:+i,motif:v('t'+i)}));return info('Signalement envoyé.')}
+ if(a=='clore')await ok(sb.from('signalements').delete().eq('id',+i));
+ if(a=='valider'||a=='refuser')await ok(sb.from('offres').update({statut:a=='valider'?'publiee':'refusee'}).eq('id',+i));
+ const etats={oui:'acceptee',non:'refusee',att:'en_attente'};
+ if(etats[a])await ok(sb.from('candidatures').update({statut:etats[a]}).eq('id',+i));
+ show()}catch(err){}});
+if(sb)start().catch(()=>{});
 </script></body></html>
