@@ -660,7 +660,7 @@ class MainActivity : Activity() {
                 val base = prefs.getString("employer_api_base", "").orEmpty()
                 val regionCode = if (selectedRegion == "Toutes les régions") null else SenegalCoverage.regionCode(selectedRegion)
                 if (base.isBlank() || (selectedRegion != "Toutes les régions" && regionCode == null)) {
-                    Toast.makeText(this, "Le service d'annonces du Sénégal n'est pas encore connecté. La recherche manuelle reste disponible dès que le serveur sera hébergé.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Le service d'annonces du Sénégal n'est pas connecté. La recherche par région, ville et GPS sera disponible après le déploiement du serveur employeurs. Aucun résultat local ne peut être confirmé pour le moment.", Toast.LENGTH_LONG).show()
                     return@setPositiveButton
                 }
                 val queryParts = mutableListOf<String>()
