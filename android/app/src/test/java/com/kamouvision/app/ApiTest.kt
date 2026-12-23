@@ -46,3 +46,27 @@ class ApiTest {
         }
     }
 }
+
+
+    @Test
+    fun buildsValidatedSenegalJobReportRequest() {
+        val (path, payload) = Api.buildJobReportRequest(
+            42L, "false_information", "Le salaire annoncé est incorrect."
+        )
+        assertEquals("/api/v1/senegal/jobs/42/reports", path)
+        assertEquals("FALSE_INFORMATION", payload.getString("reason"))
+        assertEquals("Le salaire annoncé est incorrect.", payload.getString("details"))
+    }
+
+    @Test
+    fun rejectsInvalidSenegalJobReportInputs() {
+        assertThrows(IllegalArgumentException::class.java) {
+            Api.buildJobReportRequest(0L, "SCAM", "")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            Api.buildJobReportRequest(42L, "UNKNOWN", "")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            Api.buildJobReportRequest(42L, "OTHER", "x".repeat(2001))
+        }
+    }
