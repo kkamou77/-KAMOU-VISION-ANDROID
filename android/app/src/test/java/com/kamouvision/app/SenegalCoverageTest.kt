@@ -38,3 +38,26 @@ class SenegalCoverageTest {
         assertEquals(null, SenegalCoverage.regionCode("Région inconnue"))
     }
 }
+
+    @Test
+    fun locationUsesEveryEnabledProvider() {
+        assertEquals(
+            listOf("network", "gps"),
+            SenegalLocation.providerCandidates(networkEnabled = true, gpsEnabled = true)
+                .map { if (it == android.location.LocationManager.NETWORK_PROVIDER) "network" else "gps" }
+        )
+    }
+
+    @Test
+    fun locationFallsBackToGpsWhenNetworkProviderIsDisabled() {
+        assertEquals(
+            listOf(android.location.LocationManager.GPS_PROVIDER),
+            SenegalLocation.providerCandidates(networkEnabled = false, gpsEnabled = true)
+        )
+    }
+
+    @Test
+    fun locationHasNoProviderWhenBothAreDisabled() {
+        assertTrue(SenegalLocation.providerCandidates(networkEnabled = false, gpsEnabled = false).isEmpty())
+    }
+}
