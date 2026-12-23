@@ -114,6 +114,30 @@ object OpportunityRepository {
         }
     }
 
+    private fun cleanText(item: JSONObject, key: String, fallback: String = ""): String {
+        val value = item.optString(key, "").trim()
+        return if (value.isBlank() || value.equals("null", ignoreCase = true)) fallback else value
+    }
+
+    private fun inferCountry(item: JSONObject): String {
+        val explicit = cleanText(item, "country")
+        if (explicit.isNotBlank()) return explicit
+        val evidence = listOf(
+            cleanText(item, "source_name"),
+            cleanText(item, "source_id"),
+            cleanText(item, "source_reference_url"),
+            cleanText(item, "url"),
+            cleanText(item, "title"),
+            cleanText(item, "summary")
+        ).joinToString(" ").lowercase(java.util.Locale.ROOT)
+        return when {
+            "canada.ca" in evidence || "ircc" in evidence ||
+                "immigration, réfugiés et citoyenneté canada" in evidence ||
+                Regex("\\bcanada\\b").containsMatchIn(evidence) -> "Canada"
+            else -> "Pays non précisé"
+        }
+    }
+
     fun parse(payload: JSONObject): OpportunityFeed {
         require(payload.optInt("schema_version", -1) == 1) {
             "Version du format API non prise en charge"
@@ -142,21 +166,21 @@ object OpportunityRepository {
                 Opportunity(
                     id,
                     title,
-                    item.optString("employer").ifBlank { "Employeur non précisé" },
-                    item.optString("country").ifBlank { "Pays non précisé" },
-                    item.optString("status", "À vérifier"),
+                    cleanText(item, "employer", "Employeur non précisé"),
+                    inferCountry(item),
+                    cleanText(item, "status", "À vérifier"),
                     url,
-                    item.optString("summary", ""),
-                    item.optString("location", ""),
-                    item.optString("last_verified_at", ""),
-                    item.optString("review_due_at", ""),
-                    item.optString("publication_type", "INFORMATION"),
-                    item.optString("category", "Informations"),
-                    item.optString("source_name", "Source non précisée"),
+                    cleanText(item, "summary"),
+                    cleanText(item, "location"),
+                    cleanText(item, "last_verified_at"),
+                    cleanText(item, "review_due_at"),
+                    cleanText(item, "publication_type", "INFORMATION"),
+                    cleanText(item, "category", "Informations"),
+                    cleanText(item, "source_name", "Source non précisée"),
                     sourceReferenceUrl,
-                    item.optString("published_at", ""),
-                    item.optString("collected_at", item.optString("last_seen_at", "")),
-                    item.optString("deadline", "")
+                    cleanText(item, "published_at"),
+                    cleanText(item, "collected_at", cleanText(item, "last_seen_at")),
+                    cleanText(item, "deadline")
                 )
             )
         }
