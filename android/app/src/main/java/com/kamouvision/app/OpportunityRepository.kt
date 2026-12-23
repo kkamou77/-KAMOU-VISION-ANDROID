@@ -122,18 +122,16 @@ object OpportunityRepository {
     private fun inferCountry(item: JSONObject): String {
         val explicit = cleanText(item, "country")
         if (explicit.isNotBlank()) return explicit
-        val evidence = listOf(
+        val officialSourceEvidence = listOf(
             cleanText(item, "source_name"),
             cleanText(item, "source_id"),
             cleanText(item, "source_reference_url"),
-            cleanText(item, "url"),
-            cleanText(item, "title"),
-            cleanText(item, "summary")
+            cleanText(item, "url")
         ).joinToString(" ").lowercase(java.util.Locale.ROOT)
         return when {
-            "canada.ca" in evidence || "ircc" in evidence ||
-                "immigration, réfugiés et citoyenneté canada" in evidence ||
-                Regex("\\bcanada\\b").containsMatchIn(evidence) -> "Canada"
+            "canada.ca" in officialSourceEvidence ||
+                Regex("\\bircc\\b").containsMatchIn(officialSourceEvidence) ||
+                "immigration, réfugiés et citoyenneté canada" in officialSourceEvidence -> "Canada"
             else -> "Pays non précisé"
         }
     }
