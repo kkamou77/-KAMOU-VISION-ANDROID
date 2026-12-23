@@ -24,7 +24,6 @@ def test_cli_exports_complete_multicountry_registry_by_default(tmp_path, monkeyp
     assert "ca_ircc_news_rss" in ids
     assert "ca_ircc_news_rss_fr" in ids
     assert "se_arbetsformedlingen_jobsearch" in ids
-    assert "se_arbetsformedlingen_jobsearch" in ids
     french_feed = next(item for item in data["sources"] if item["source_id"] == "ca_ircc_news_rss_fr")
     assert french_feed["collection_enabled"] is True
 
