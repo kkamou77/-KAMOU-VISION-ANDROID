@@ -76,7 +76,7 @@ def test_portugal_iefp_portal_is_for_nonresident_third_country_candidates():
     assert source.feed_url is None
 
 
-def test_multicountry_registry_only_enables_the_validated_eures_news_feed():
+def test_multicountry_registry_enables_only_live_validated_sources():
     enabled = {item.source_id for item in ALL_REGISTRY if item.collection_enabled}
     assert enabled == {"eu_eures_news", "se_arbetsformedlingen_jobsearch"}
     assert len(ALL_REGISTRY) == 18
@@ -136,7 +136,7 @@ def test_complete_registry_includes_eu_institutional_sources_without_duplicates(
     assert validate_registry(entries) == ()
 
 
-def test_complete_registry_report_counts_only_the_two_validated_live_feeds():
+def test_complete_registry_report_counts_only_the_three_validated_live_sources():
     report = registry_report(complete_registry())
     assert report["collection_globally_enabled"] is True
     assert report["enabled_count"] == 3
