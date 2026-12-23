@@ -27,6 +27,50 @@ class OpportunityRepositoryTest {
         .put("items", JSONArray(items.toList()))
 
     @Test
+    fun newerFeedCanReplaceOlderCache() {
+        assertEquals(
+            true,
+            OpportunityRepository.isIncomingFeedNotOlder(
+                "2026-12-22T10:00:00Z",
+                "2026-12-23T10:00:00Z"
+            )
+        )
+    }
+
+    @Test
+    fun olderFeedCannotReplaceNewerCache() {
+        assertEquals(
+            false,
+            OpportunityRepository.isIncomingFeedNotOlder(
+                "2026-12-23T10:00:00Z",
+                "2026-12-22T10:00:00Z"
+            )
+        )
+    }
+
+    @Test
+    fun invalidIncomingDateCannotReplaceDatedCache() {
+        assertEquals(
+            false,
+            OpportunityRepository.isIncomingFeedNotOlder(
+                "2026-12-23T10:00:00Z",
+                "date-invalide"
+            )
+        )
+    }
+
+    @Test
+    fun undatedCacheCanBeReplacedByDatedFeed() {
+        assertEquals(
+            true,
+            OpportunityRepository.isIncomingFeedNotOlder(
+                "",
+                "2026-12-23T10:00:00Z"
+            )
+        )
+    }
+
+    @Test
     fun parsesValidOpportunity() {
         val parsed = OpportunityRepository.parse(feed(item()))
         assertEquals(1, parsed.items.size)
