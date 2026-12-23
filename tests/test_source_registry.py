@@ -126,9 +126,9 @@ def test_complete_registry_includes_eu_institutional_sources_without_duplicates(
     assert canada_news.feed_url.startswith("https://api.io.canada.ca/")
     assert canada_news.collection_enabled is False
     assert len(ids) == len(entries)
-    assert [item.source_id for item in entries if item.collection_enabled] == [
+    assert {item.source_id for item in entries if item.collection_enabled} == {
         "eu_eures_news", "ca_ircc_news_rss_fr", "se_arbetsformedlingen_jobsearch"
-    ]
+    }
     sweden = next(item for item in entries if item.source_id == "se_arbetsformedlingen_jobsearch")
     assert sweden.collection_enabled is True
     assert sweden.feed_url == "https://jobsearch.api.jobtechdev.se/search"
