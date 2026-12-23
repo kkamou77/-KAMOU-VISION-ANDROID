@@ -13,6 +13,13 @@ Dernière vérification documentaire : 22 décembre 2026.
 - Les champs visibles du système de codification comprennent région, département, commune/arrondissement/ville, commune, quartier/village/hameau et des données démographiques.
 - La cellule de gestion des partenariats ANSD précise que l'accès au répertoire détaillé et aux données géospatiales est défini selon les informations sollicitées et les charges de traitement : ne pas présumer que tous les fichiers ou coordonnées sont librement redistribuables.
 
+### 1 bis. ANSD — outil officiel de consultation du Répertoire des localités
+
+- Fiche officielle ANSD : https://www.ansd.sn/node/15936
+- L'ANSD décrit explicitement un outil de recherche sémantique sur les communes, quartiers et villages du Sénégal, avec données de population, concessions et ménages et export possible en JSON et CSV.
+- Cette source est prioritaire pour identifier les localités, car l'outil est présenté par l'ANSD elle-même. Le lien externe exact de l'application et le mécanisme d'export complet ne sont pas encore récupérés depuis l'environnement de développement; la page ANSD n'est pas accessible au téléchargement depuis cet environnement le 23 décembre 2026 (échec DNS). Aucun endpoint API n'est donc supposé ni codé.
+- L'export doit être testé avec plusieurs régions et avec pagination/limites connues avant d'affirmer qu'il contient l'ensemble du répertoire. Les formats JSON/CSV sont annoncés, mais l'exhaustivité, les champs d'identification et les conditions de redistribution doivent être vérifiés dans l'outil.
+
 ### 2. ONDDL / ADL — Répertoire administratif territorial (2024)
 
 - Portail : https://onddl.sn/decentralisation/
