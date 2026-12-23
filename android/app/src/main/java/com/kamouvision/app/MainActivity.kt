@@ -616,8 +616,8 @@ class MainActivity : Activity() {
                     if (location != null) {
                         nearbyLatitude = location.latitude
                         nearbyLongitude = location.longitude
-                        gpsStatusView?.text = "Position trouvée. Recherche des annonces dans un rayon de 25 km."
-                        Toast.makeText(this, "Position actuelle obtenue. Recherche des offres géolocalisées dans un rayon de 25 km.", Toast.LENGTH_LONG).show()
+                        gpsStatusView?.text = "Position trouvée. Appuyez sur Rechercher pour voir les offres dans un rayon de 25 km."
+                        Toast.makeText(this, "Position obtenue. Appuyez sur Rechercher pour afficher les offres dans un rayon de 25 km.", Toast.LENGTH_LONG).show()
                     } else {
                         gpsStatusView?.text = "Position indisponible. Vérifiez le GPS ou choisissez une région et une ville."
                         Toast.makeText(this, "Position indisponible : choisissez une région et une ville.", Toast.LENGTH_LONG).show()
