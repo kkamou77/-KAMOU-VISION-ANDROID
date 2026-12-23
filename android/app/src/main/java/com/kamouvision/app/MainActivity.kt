@@ -53,6 +53,7 @@ class MainActivity : Activity() {
     private var selectedJobTerms: List<String> = emptyList()
     private var selectedCountryFilter: String = ""
     private var selectedContentCategory: String = ""
+    private var selectedPublicationType: String = ""
     private var applicationStatuses: MutableMap<String, String> = mutableMapOf()
     private val applicationUpdatedAt = mutableMapOf<String, Long>()
     private val prefs by lazy { getSharedPreferences("kamou", Context.MODE_PRIVATE) }
@@ -60,6 +61,7 @@ class MainActivity : Activity() {
     // Jeton employeur conservé uniquement en mémoire, jamais en clair dans SharedPreferences.
     private var employerAccessToken: String = ""
     private var pendingLocationAction: (() -> Unit)? = null
+    private var gpsStatusView: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -101,6 +103,7 @@ class MainActivity : Activity() {
             if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
                 action?.invoke()
             } else {
+                gpsStatusView?.text = "Autorisation refusée. Choisissez une région et une ville."
                 Toast.makeText(this, "La localisation est facultative. Vous pouvez continuer en choisissant une région et une ville.", Toast.LENGTH_LONG).show()
             }
         }
@@ -297,7 +300,7 @@ class MainActivity : Activity() {
             setPadding(dp(2), dp(13), 0, dp(9))
         })
         val dashboardRow = horizontalRow()
-        listOf("Offres", "Favoris", "Suivis", "À vérifier").forEachIndexed { index, label ->
+        listOf("Offres", "Actualités", "Favoris", "Suivis", "À vérifier").forEachIndexed { index, label ->
             val tile = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
@@ -310,6 +313,7 @@ class MainActivity : Activity() {
             }
             val statIcons = listOf(
                 R.drawable.ic_stat_offers,
+                R.drawable.ic_nav_bell,
                 R.drawable.ic_nav_favorites,
                 R.drawable.ic_nav_tracking,
                 R.drawable.ic_stat_review
@@ -329,30 +333,33 @@ class MainActivity : Activity() {
             tile.contentDescription = "$label. Ouvrir cette rubrique."
             tile.setOnClickListener {
                 when (index) {
-                    0 -> {
+                    0, 1 -> {
                         showFavoritesOnly = false; showTrackedOnly = false
                         selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
+                        selectedPublicationType = if (index == 0) "EMPLOI" else "INFORMATIONS"
                         searchField.setText("")
                         renderOpportunities()
                     }
-                    1 -> {
+                    2 -> {
+                        selectedPublicationType = ""
                         showFavoritesOnly = true; showTrackedOnly = false
                         selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
                         searchField.setText("")
                         renderOpportunities()
                     }
-                    2 -> {
+                    3 -> {
+                        selectedPublicationType = ""
                         showTrackedOnly = true; showFavoritesOnly = false
                         selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
                         searchField.setText("")
                         renderOpportunities()
                     }
-                    3 -> showVerificationHelp()
+                    4 -> showVerificationHelp()
                 }
-                if (index != 3) scrollToOpportunityResults()
+                if (index != 4) scrollToOpportunityResults()
             }
             dashboardRow.addView(tile, LinearLayout.LayoutParams(0, dp(76), 1f).apply {
-                if (index > 0) leftMargin = dp(6)
+                if (index > 0) leftMargin = dp(4)
             })
         }
         content.addView(dashboardRow, params().apply { bottomMargin = dp(14) })
@@ -599,14 +606,19 @@ class MainActivity : Activity() {
         layout.addView(actionButton("Choisir une ville ou commune", { chooseSenegalLocality(city, regions) }))
         layout.addView(text("Répertoire ANSD · RGPH-5 2023 · via 221 · licence CC-BY 4.0", 10f, MUTED))
         layout.addView(profession, params())
+        gpsStatusView = text("Position non recherchée", 11f, MUTED)
         layout.addView(actionButton("Utiliser ma position GPS", {
+            gpsStatusView?.text = "Recherche de votre position…"
             val locate = {
+                gpsStatusView?.text = "Recherche de votre position…"
                 SenegalLocation.requestCurrent(this) { location ->
                     if (location != null) {
                         nearbyLatitude = location.latitude
                         nearbyLongitude = location.longitude
+                        gpsStatusView?.text = "Position trouvée. Recherche des annonces dans un rayon de 25 km."
                         Toast.makeText(this, "Position actuelle obtenue. Recherche des offres géolocalisées dans un rayon de 25 km.", Toast.LENGTH_LONG).show()
                     } else {
+                        gpsStatusView?.text = "Position indisponible. Vérifiez le GPS ou choisissez une région et une ville."
                         Toast.makeText(this, "Position indisponible : choisissez une région et une ville.", Toast.LENGTH_LONG).show()
                     }
                 }
@@ -618,6 +630,7 @@ class MainActivity : Activity() {
                 )
             } else locate()
         }))
+        layout.addView(gpsStatusView, params().apply { topMargin = dp(5); bottomMargin = dp(8) })
         layout.addView(actionButton("Voir la ville ou ma position sur la carte", {
             val query = if (nearbyLatitude != null && nearbyLongitude != null) {
                 "geo:${nearbyLatitude},${nearbyLongitude}?z=13"
@@ -1420,12 +1433,26 @@ class MainActivity : Activity() {
             addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
         }
 
+    private fun opportunityPublicationInstant(row: Opportunity): java.time.Instant {
+        val raw = row.publishedAt.trim()
+        if (raw.isBlank() || raw.equals("null", ignoreCase = true)) return java.time.Instant.EPOCH
+        return try { java.time.OffsetDateTime.parse(raw).toInstant() }
+        catch (_: Exception) {
+            try { java.time.Instant.parse(raw) }
+            catch (_: Exception) {
+                try { java.time.LocalDate.parse(raw).atStartOfDay(java.time.ZoneOffset.UTC).toInstant() }
+                catch (_: Exception) { java.time.Instant.EPOCH }
+            }
+        }
+    }
+
     private fun updateDashboardStats() {
-        if (dashboardValues.size < 4) return
-        dashboardValues[0].text = opportunities.size.toString()
-        dashboardValues[1].text = favoriteIds.size.toString()
-        dashboardValues[2].text = applicationStatuses.size.toString()
-        dashboardValues[3].text = opportunities.count { it.status.contains("verif", ignoreCase = true) || it.status.contains("vérif", ignoreCase = true) || it.lastVerifiedAt.isBlank() }.toString()
+        if (dashboardValues.size < 5) return
+        dashboardValues[0].text = opportunities.count { it.publicationType == "EMPLOI" }.toString()
+        dashboardValues[1].text = opportunities.count { it.publicationType != "EMPLOI" }.toString()
+        dashboardValues[2].text = favoriteIds.size.toString()
+        dashboardValues[3].text = applicationStatuses.size.toString()
+        dashboardValues[4].text = opportunities.count { it.status.contains("verif", ignoreCase = true) || it.status.contains("vérif", ignoreCase = true) || it.lastVerifiedAt.isBlank() }.toString()
         updateHomeBanners()
     }
 
@@ -2653,6 +2680,9 @@ class MainActivity : Activity() {
 
         val visible = opportunities.filter { row ->
             (selectedContentCategory.isBlank() || row.category == selectedContentCategory) &&
+                (selectedPublicationType.isBlank() ||
+                    if (selectedPublicationType == "INFORMATIONS") row.publicationType != "EMPLOI"
+                    else row.publicationType == selectedPublicationType) &&
                 (!showFavoritesOnly || favoriteIds.contains(row.id)) &&
                 (!showTrackedOnly || applicationStatuses.containsKey(row.id)) &&
                 (selectedCountryFilter.isBlank() || selectedCountryFilter.split("|").any { country -> row.country.contains(country, ignoreCase = true) }) &&
@@ -2685,6 +2715,7 @@ class MainActivity : Activity() {
                     showFavoritesOnly = false
                     selectedCountryFilter = ""
                     selectedContentCategory = ""
+                    selectedPublicationType = ""
                     selectedJobTerms = emptyList()
                     searchField.setText("")
                     renderOpportunities()
@@ -2694,9 +2725,10 @@ class MainActivity : Activity() {
         }
         val hasMatchingProfile = prefs.getString("profile_profession", "").orEmpty().isNotBlank() ||
             prefs.getString("profile_skills", "").orEmpty().isNotBlank()
-        val rankedVisible = if (hasMatchingProfile) {
-            visible.sortedByDescending { opportunityMatchScore(it) ?: -1 }
-        } else visible
+        val rankedVisible = visible.sortedWith(
+            compareByDescending<Opportunity> { opportunityPublicationInstant(it) }
+                .thenByDescending { if (hasMatchingProfile) opportunityMatchScore(it) ?: -1 else 0 }
+        )
         if (hasMatchingProfile && rankedVisible.isNotEmpty()) {
             results.addView(text(
                 "CLASSEMENT PAR COMPATIBILITÉ",
@@ -2802,7 +2834,7 @@ class MainActivity : Activity() {
                 ).apply { setPadding(0, dp(5), 0, 0) })
             } else {
                 item.addView(text(
-                    "Contrôle humain de cette publication : non effectué",
+                    "Dernière vérification de la fiche : Pas encore vérifiée",
                     12f, 0xFFD4AF37.toInt(), true
                 ).apply { setPadding(0, dp(5), 0, 0) })
             }
