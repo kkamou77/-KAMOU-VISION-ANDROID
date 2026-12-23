@@ -1,3 +1,12 @@
+# KAMOU VISION 0.69.0 — acquisition GPS renforcée et état réel de la recherche
+
+- La localisation ponctuelle interroge désormais les fournisseurs réseau et GPS activés au lieu de s'arrêter au premier fournisseur disponible.
+- Ajout d'un délai maximal de 15 secondes, d'un repli sur la dernière position connue récente et d'un nettoyage des requêtes de localisation.
+- Ajout de tests unitaires pour vérifier la sélection des fournisseurs GPS/réseau.
+- Le parcours « Découvrir ensemble » indique clairement que la recherche d'annonces locales nécessite le déploiement du serveur employeurs; aucune recherche ni annonce fictive n'est présentée comme disponible.
+- Le service employeurs n'est pas encore hébergé publiquement et le catalogue de collecte générale reste à activer : ces dépendances serveur ne sont pas résolues par cette version.
+- Version Android 0.69.0 / versionCode 69.
+
 # KAMOU VISION 0.68.0 — filtres fiables et classification officielle des pays
 
 - Le bouton « Effacer les filtres » reconnaît désormais le filtre de type de publication (Offres / Actualités), même lorsque celui-ci ne renvoie aucun résultat.
