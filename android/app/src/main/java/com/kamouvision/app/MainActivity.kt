@@ -1523,7 +1523,8 @@ class MainActivity : Activity() {
     private fun showMoreMenu(anchor: View) {
         val menu = PopupMenu(this, anchor)
         val labels = listOf("Mes favoris", "Vérifier une offre", "Centre de notifications",
-            "Préparer mon projet de départ", "Aide", "Confidentialité", "Sauvegarde des données")
+            "Préparer mon projet de départ", "Aide", "Confidentialité", "Sauvegarde des données",
+            "Candidatures préparées hors ligne")
         labels.forEachIndexed { index, label -> menu.menu.add(0, index, index, label) }
         menu.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -1538,6 +1539,7 @@ class MainActivity : Activity() {
                 4 -> showHelp()
                 5 -> showPrivacyControls()
                 6 -> showBackupOptions()
+                7 -> showOfflineApplicationDrafts()
             }
             true
         }
@@ -2852,6 +2854,9 @@ class MainActivity : Activity() {
                 if (isJobOffer) {
                     item.addView(text("La candidature se fait sur le site officiel. KAMOU VISION ne transmet pas votre CV à votre place.", 11f, MUTED)
                         .apply { setPadding(0, 0, 0, dp(6)) })
+                    item.addView(actionButton("Préparer hors connexion", {
+                        saveOfflineApplication(row)
+                    }))
                 }
             }
             val socialActions = horizontalRow()
@@ -3070,6 +3075,142 @@ class MainActivity : Activity() {
 
     private fun openOfficialPortugalPortal() {
         openLiveIefpPortal()
+    }
+
+    /**
+     * Enregistre localement les informations nécessaires pour reprendre une candidature
+     * sans connexion. Aucun CV ni formulaire n'est envoyé avant l'ouverture du site employeur.
+     */
+    private fun saveOfflineApplication(row: Opportunity) {
+        if (!Api.isSafeHttpsUrl(row.url)) {
+            Toast.makeText(this, "Lien officiel invalide : préparation impossible.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val drafts = try {
+            org.json.JSONArray(prefs.getString("offline_application_drafts", "[]") ?: "[]")
+        } catch (_: Exception) {
+            org.json.JSONArray()
+        }
+        val draft = org.json.JSONObject().apply {
+            put("id", row.id)
+            put("title", row.title)
+            put("employer", row.employer)
+            put("country", row.country)
+            put("location", row.location)
+            put("url", row.url)
+            put("summary", row.summary)
+            put("saved_at", System.currentTimeMillis())
+            put("status", "A_PREPARER_HORS_LIGNE")
+        }
+        var existingIndex = -1
+        for (index in 0 until drafts.length()) {
+            if (drafts.optJSONObject(index)?.optString("id") == row.id) {
+                existingIndex = index
+                break
+            }
+        }
+        if (existingIndex >= 0) drafts.put(existingIndex, draft) else drafts.put(draft)
+
+        applicationStatuses[row.id] = "À préparer hors ligne"
+        applicationUpdatedAt[row.id] = System.currentTimeMillis()
+        val savedStatuses = org.json.JSONObject()
+        applicationStatuses.forEach { (key, value) -> savedStatuses.put(key, value) }
+        val savedDates = org.json.JSONObject()
+        applicationUpdatedAt.forEach { (key, value) -> savedDates.put(key, value) }
+        prefs.edit()
+            .putString("offline_application_drafts", drafts.toString())
+            .putString("application_statuses", savedStatuses.toString())
+            .putString("application_updated_at", savedDates.toString())
+            .apply()
+
+        Toast.makeText(
+            this,
+            "Préparation enregistrée sur ce téléphone. Une connexion Internet sera nécessaire pour envoyer la candidature sur le site officiel.",
+            Toast.LENGTH_LONG
+        ).show()
+        renderOpportunities()
+    }
+
+    private fun showOfflineApplicationDrafts() {
+        val drafts = try {
+            org.json.JSONArray(prefs.getString("offline_application_drafts", "[]") ?: "[]")
+        } catch (_: Exception) {
+            org.json.JSONArray()
+        }
+        if (drafts.length() == 0) {
+            AlertDialog.Builder(this)
+                .setTitle("Candidatures préparées hors ligne")
+                .setMessage("Aucune candidature préparée sur ce téléphone. Depuis une offre d'emploi, choisissez « Préparer hors connexion » pour conserver ses informations.")
+                .setPositiveButton("Fermer", null)
+                .show()
+            return
+        }
+        val labels = Array(drafts.length()) { index ->
+            val item = drafts.optJSONObject(index) ?: org.json.JSONObject()
+            item.optString("title", "Offre enregistrée") + " · " +
+                item.optString("country", "Pays non précisé")
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Préparations hors ligne · ${drafts.length()}")
+            .setItems(labels) { _, which ->
+                val item = drafts.optJSONObject(which) ?: return@setItems
+                val details = buildString {
+                    append(item.optString("title"))
+                    append("\\n")
+                    append(item.optString("employer"))
+                    append(" · ")
+                    append(item.optString("location"))
+                    append(" · ")
+                    append(item.optString("country"))
+                    val summary = item.optString("summary")
+                    if (summary.isNotBlank()) {
+                        append("\\n\\n")
+                        append(summary)
+                    }
+                    append("\\n\\nEnregistrée sur ce téléphone. La candidature n'a pas été envoyée.")
+                    append("\\nUne connexion Internet est nécessaire pour continuer sur le site officiel.")
+                }
+                val url = item.optString("url")
+                val id = item.optString("id")
+                AlertDialog.Builder(this)
+                    .setTitle("Préparation de candidature")
+                    .setMessage(details)
+                    .setPositiveButton("Ouvrir le site officiel") { _, _ ->
+                        openExternalPage(url, "Continuer la candidature sur le site officiel")
+                    }
+                    .setNeutralButton("Supprimer") { _, _ ->
+                        val current = try {
+                            org.json.JSONArray(prefs.getString("offline_application_drafts", "[]") ?: "[]")
+                        } catch (_: Exception) {
+                            org.json.JSONArray()
+                        }
+                        val updated = org.json.JSONArray()
+                        for (index in 0 until current.length()) {
+                            val candidate = current.optJSONObject(index) ?: continue
+                            if (candidate.optString("id") != id) updated.put(candidate)
+                        }
+                        prefs.edit().putString("offline_application_drafts", updated.toString()).apply()
+                        if (applicationStatuses[id] == "À préparer hors ligne") {
+                            applicationStatuses.remove(id)
+                            applicationUpdatedAt.remove(id)
+                            val savedStatuses = org.json.JSONObject()
+                            applicationStatuses.forEach { (key, value) -> savedStatuses.put(key, value) }
+                            val savedDates = org.json.JSONObject()
+                            applicationUpdatedAt.forEach { (key, value) -> savedDates.put(key, value) }
+                            prefs.edit()
+                                .putString("application_statuses", savedStatuses.toString())
+                                .putString("application_updated_at", savedDates.toString())
+                                .apply()
+                        }
+                        Toast.makeText(this, "Préparation supprimée de ce téléphone.", Toast.LENGTH_SHORT).show()
+                        showOfflineApplicationDrafts()
+                        renderOpportunities()
+                    }
+                    .setNegativeButton("Fermer", null)
+                    .show()
+            }
+            .setPositiveButton("Fermer", null)
+            .show()
     }
 
     private fun chooseApplicationStatus(id: String) {
