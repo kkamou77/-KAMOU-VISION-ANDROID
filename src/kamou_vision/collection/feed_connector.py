@@ -35,6 +35,10 @@ class FeedConnector:
         self.fetcher = fetcher or SafeFetcher()
 
     def collect(self, feed_url: str, source: Source) -> FeedCollection:
+        if source.source_kind == "job_board_api":
+            from kamou_vision.collection.jobtech_connector import JobTechConnector
+            return JobTechConnector(self.fetcher).collect(feed_url, source)
+
         parts = urlsplit(feed_url)
         if (parts.scheme != "https" or not parts.hostname or parts.username
                 or parts.password or parts.port not in (None, 443)):
