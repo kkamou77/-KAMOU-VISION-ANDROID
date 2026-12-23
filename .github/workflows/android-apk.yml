@@ -27,6 +27,43 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Retrieve Senegal localities dataset for one-time audit
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/senegal-localities-audit"
+          curl --fail --location --retry 2 --connect-timeout 20 --max-time 180 \
+            "https://apps.orvlabs.com/donnees/geographie/localites.json" \
+            --output "$RUNNER_TEMP/senegal-localities-audit/localites.json"
+          python - <<'PY'
+          import json, os
+          path = os.path.join(os.environ["RUNNER_TEMP"], "senegal-localities-audit", "localites.json")
+          with open(path, encoding="utf-8") as f:
+              data = json.load(f)
+          print("JSON valid; root type:", type(data).__name__)
+          if isinstance(data, list):
+              print("records:", len(data))
+              if data:
+                  print("record keys:", sorted(data[0].keys()) if isinstance(data[0], dict) else "non-object")
+                  print("sample:", json.dumps(data[:3], ensure_ascii=False)[:2500])
+          elif isinstance(data, dict):
+              print("root keys:", sorted(data.keys()))
+              for key, value in data.items():
+                  if isinstance(value, list):
+                      print("list:", key, "records:", len(value))
+                      if value:
+                          print("record keys:", sorted(value[0].keys()) if isinstance(value[0], dict) else "non-object")
+                          print("sample:", json.dumps(value[:3], ensure_ascii=False)[:2500])
+          print("file bytes:", os.path.getsize(path))
+          PY
+
+      - name: Upload one-time Senegal locality audit source
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: senegal-localities-source-audit
+          path: ${{ runner.temp }}/senegal-localities-audit/localites.json
+          if-no-files-found: ignore
+          retention-days: 1
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
