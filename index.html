@@ -17,13 +17,15 @@ const URL_SB='COLLEZ_URL_ICI', CLE='COLLEZ_CLE_PUBLIQUE_ICI';
 const $=id=>document.getElementById(id), m=$('m'), info=t=>$('info').textContent=t||'';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let sb,moi,vue='offres',fil=null;
-try{sb=supabase.createClient(URL_SB,CLE)}catch(e){info('Vérifiez Internet, puis l’adresse et la clé Supabase dans index.html.')}
+const configOK=URL_SB.startsWith('https://')&&!URL_SB.includes('COLLEZ_')&&CLE.length>20&&!CLE.includes('COLLEZ_');
+if(configOK){try{sb=supabase.createClient(URL_SB,CLE)}catch(e){info('Configuration Supabase invalide : vérifiez l’URL et la clé publique.')}}
+else{info('Configuration Supabase manquante. Les comptes et les données ne sont pas encore activés. Ajoutez l’URL du projet et la clé publique dans la configuration avant utilisation.');m.innerHTML='<div class="c"><b>Configuration nécessaire</b><p>KAMOU VISION est installé, mais la connexion sécurisée à la base de données n’est pas configurée.</p><p>Ne saisissez pas encore vos identifiants. L’application sera activée après configuration Supabase et vérification des règles de sécurité.</p></div>';}
 const v=id=>$(id).value.trim();
 const btn=(a,t,i='')=>`<button data-a="${a}" data-i="${i}">${t}</button>`;
 const champ=(id,p,t='text')=>`<input id="${id}" type="${t}" placeholder="${p}" aria-label="${p}">`;
 async function ok(q){const{data,error}=await q;if(error){info(error.code=='23505'?'Vous avez déjà postulé à cette annonce.':'Erreur : '+error.message);throw error}return data}
 async function start(){const{data}=await sb.auth.getSession();
- if(!data.session){moi=null;$('n').innerHTML='';m.innerHTML=`<div class="c">${champ('mail','E-mail','email')}${champ('mdp','Mot de passe (8 caractères ou plus)','password')}${btn('login','Se connecter')}<hr>Nouveau compte : ajoutez ces deux informations.${champ('nom','Nom complet')}<select id="role"><option value="candidat">Je cherche un emploi</option><option value="employeur">Je recrute</option></select>${btn('signup','Créer mon compte')}</div>`;return}
+ if(!data.session){moi=null;$('n').innerHTML='';m.innerHTML=`<div class="c">${champ('mail','E-mail','email')}${champ('mdp','Mot de passe (8 caractères ou plus)','password')}${btn('login','Se connecter')}<hr>Nouveau compte : ajoutez ces deux informations.${champ('nom','Nom complet')}<p>Le compte est créé avec le rôle candidat. Le rôle employeur ou administrateur doit être attribué après vérification.</p>${btn('signup','Créer mon compte')}</div>`;return}
  moi=await ok(sb.from('profiles').select().eq('id',data.session.user.id).single());
  const r=moi.role, menu=[['offres','Offres']];
  if(r=='employeur')menu.push(['publier','Publier']);
@@ -49,7 +51,7 @@ async function ouvrir(id){const d=await ok(sb.from('messages').select().eq('cand
 document.addEventListener('click',async e=>{const{a,i}=e.target.dataset;if(!a||!sb)return;info();
  try{
  if(a=='login'){const{error}=await sb.auth.signInWithPassword({email:v('mail'),password:v('mdp')});if(error)return info(error.message);return start()}
- if(a=='signup'){if(!v('nom'))return info('Écrivez votre nom.');if(v('mdp').length<8)return info('Mot de passe : 8 caractères au minimum.');const{data,error}=await sb.auth.signUp({email:v('mail'),password:v('mdp'),options:{data:{nom:v('nom'),role:v('role')}}});if(error)return info(error.message);if(data&&!data.session)info('Confirmez votre e-mail, puis connectez-vous.');return start()}
+ if(a=='signup'){if(!v('nom'))return info('Écrivez votre nom.');if(v('mdp').length<8)return info('Mot de passe : 8 caractères au minimum.');const{data,error}=await sb.auth.signUp({email:v('mail'),password:v('mdp'),options:{data:{nom:v('nom')}}});if(error)return info(error.message);if(data&&!data.session)info('Confirmez votre e-mail, puis connectez-vous.');return start()}
  if(a=='out'){await sb.auth.signOut();await sb.removeAllChannels();vue='offres';return start()}
  if(a=='vue'){vue=i;return show()}
  if(a=='fil')return ouvrir(+i);
