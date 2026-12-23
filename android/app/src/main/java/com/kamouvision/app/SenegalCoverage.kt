@@ -68,6 +68,12 @@ object SenegalCoverage {
  * la meilleure position récente connue. Aucun suivi en arrière-plan.
  */
 object SenegalLocation {
+    internal fun providerCandidates(networkEnabled: Boolean, gpsEnabled: Boolean): List<String> =
+        buildList {
+            if (networkEnabled) add(LocationManager.NETWORK_PROVIDER)
+            if (gpsEnabled) add(LocationManager.GPS_PROVIDER)
+        }
+
     private const val CURRENT_LOCATION_TIMEOUT_MS = 15_000L
     private const val MAX_LAST_KNOWN_AGE_MS = 6 * 60 * 60 * 1000L
 
@@ -93,11 +99,10 @@ object SenegalLocation {
         }
 
         val providers = try {
-            listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
-                .filter { provider ->
-                    try { manager.isProviderEnabled(provider) } catch (_: Exception) { false }
-                }
-                .distinct()
+            providerCandidates(
+                networkEnabled = try { manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) } catch (_: Exception) { false },
+                gpsEnabled = try { manager.isProviderEnabled(LocationManager.GPS_PROVIDER) } catch (_: Exception) { false }
+            )
         } catch (_: Exception) {
             emptyList()
         }
