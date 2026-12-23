@@ -1,3 +1,13 @@
+# KAMOU VISION 0.67.0 — fiabilité des fiches, GPS et actualités
+
+- Les champs JSON réellement nuls sont normalisés; la fiche affiche « Dernière vérification de la fiche : Pas encore vérifiée » si aucun contrôle humain n'est enregistré.
+- Le bouton GPS affiche un état de recherche immédiat, puis le résultat de localisation ou le refus d'autorisation.
+- Les publications IRCC/Canada.ca dont le pays manque dans le flux sont classées « Canada ».
+- Les compteurs « Offres » et « Actualités » sont séparés; les publications de type EMPLOI seules alimentent le compteur des offres.
+- Le fil est trié par date réelle de publication, de la plus récente à la plus ancienne; le score de compatibilité est secondaire.
+- Test Android de régression ajouté pour les valeurs nulles et la détection du Canada.
+- Version Android 0.67.0 / versionCode 67.
+
 # KAMOU VISION 0.59.0 — identité bleu nuit et or sur toute l’application
 
 - Application forcée sur une identité unique bleu nuit profond (#071426), surfaces bleu profond (#10243D), or (#D6AE55) et ivoire (#F5F3EC).
