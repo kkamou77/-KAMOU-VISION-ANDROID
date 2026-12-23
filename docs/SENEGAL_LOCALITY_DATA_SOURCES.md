@@ -57,3 +57,12 @@ Le portail ONDDL affiche une couche cartographique de 545 communes, alors que so
 - Le code de recherche des annonces employeurs accepte la région et la ville saisie librement.
 - Le référentiel complet des communes, villes, quartiers et villages n'est pas encore importé dans l'application.
 - Aucun nombre d'entrées locales ne doit être présenté comme une couverture complète tant que les fichiers sources n'ont pas été récupérés, validés et intégrés.
+
+
+## Utilisation actuelle dans KAMOU VISION Android — 23 décembre 2026
+
+- Le sélecteur Android interroge l'API géographique 221 pour les niveaux `commune` et `ville`, sur la base du référentiel ANSD RGPH-5 2023 diffusé par 221.
+- Le service expose aussi les niveaux `region`, `departement` et `arrondissement`; le sélecteur actuel affiche seulement les villes et communes. La recherche des quartiers, villages et hameaux n'est pas encore intégrée dans l'interface Android.
+- L'API anonyme est soumise à un quota documenté de 100 appels par jour et par adresse IP. Le client Android conserve les résultats de recherche localement pendant 30 jours; le serveur KAMOU VISION conserve un cache mémoire de six heures. Ces caches réduisent les appels mais ne garantissent pas une disponibilité illimitée.
+- Les résultats doivent conserver l'attribution `ANSD, RGPH-5 2023, via 221` et la licence CC BY 4.0. Les métadonnées de source, de version et de date de vérification doivent être transmises quand le fournisseur les renvoie.
+- Le jeu 221 indique 25 241 localités et 25 975 lignes totales, avec 70,1 % de cellules renseignées. Les centroïdes/contours OCHA ne sont pas des coordonnées officielles ANSD. Aucun fichier complet `localites.json` n'est encore intégré au dépôt.
