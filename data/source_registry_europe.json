@@ -2,8 +2,8 @@
   "schema_version": 1,
   "generated_on": "2026-12-23",
   "collection_globally_enabled": true,
-  "validated_count": 32,
-  "enabled_count": 2,
+  "validated_count": 33,
+  "enabled_count": 3,
   "registry_errors": [],
   "sources": [
     {
@@ -160,7 +160,7 @@
       "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
       "official_domain": "bnde.sistemanacionalempleo.es",
       "reference_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
-      "source_kind": "job_board",
+      "source_kind": "job_board_api",
       "documentary_status": "DOMAINE_ET_REFERENCE_VERIFIES",
       "checked_on": "2026-12-03",
       "can_support": [
@@ -183,7 +183,7 @@
       "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
       "official_domain": "bnde.sistemanacionalempleo.es",
       "reference_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
-      "source_kind": "job_board",
+      "source_kind": "job_board_api",
       "documentary_status": "DOMAINE_ET_REFERENCE_VERIFIES",
       "checked_on": "2026-12-03",
       "can_support": [
@@ -206,7 +206,7 @@
       "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
       "official_domain": "bnde.sistemanacionalempleo.es",
       "reference_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
-      "source_kind": "job_board",
+      "source_kind": "job_board_api",
       "documentary_status": "DOMAINE_ET_REFERENCE_VERIFIES",
       "checked_on": "2026-12-03",
       "can_support": [
@@ -229,7 +229,7 @@
       "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
       "official_domain": "bnde.sistemanacionalempleo.es",
       "reference_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
-      "source_kind": "job_board",
+      "source_kind": "job_board_api",
       "documentary_status": "DOMAINE_ET_REFERENCE_VERIFIES",
       "checked_on": "2026-12-03",
       "can_support": [
@@ -252,7 +252,7 @@
       "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
       "official_domain": "bnde.sistemanacionalempleo.es",
       "reference_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
-      "source_kind": "job_board",
+      "source_kind": "job_board_api",
       "documentary_status": "DOMAINE_ET_REFERENCE_VERIFIES",
       "checked_on": "2026-12-03",
       "can_support": [
@@ -275,7 +275,7 @@
       "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
       "official_domain": "bnde.sistemanacionalempleo.es",
       "reference_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
-      "source_kind": "job_board",
+      "source_kind": "job_board_api",
       "documentary_status": "DOMAINE_ET_REFERENCE_VERIFIES",
       "checked_on": "2026-12-03",
       "can_support": [
@@ -298,7 +298,7 @@
       "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
       "official_domain": "bnde.sistemanacionalempleo.es",
       "reference_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
-      "source_kind": "job_board",
+      "source_kind": "job_board_api",
       "documentary_status": "DOMAINE_ET_REFERENCE_VERIFIES",
       "checked_on": "2026-12-03",
       "can_support": [
@@ -321,7 +321,7 @@
       "publisher": "SEPE / Sistema Nacional de Empleo - Espagne",
       "official_domain": "bnde.sistemanacionalempleo.es",
       "reference_url": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
-      "source_kind": "job_board",
+      "source_kind": "job_board_api",
       "documentary_status": "DOMAINE_ET_REFERENCE_VERIFIES",
       "checked_on": "2026-12-03",
       "can_support": [
@@ -407,6 +407,30 @@
       "collection_enabled": false,
       "feed_url": "https://ec.europa.eu/newsroom/eures/feed?item_type_id=1446&lang=en&orderby=item_date",
       "publisher_reference_url": "https://ec.europa.eu/newsroom/eures/items"
+    },
+    {
+      "source_id": "se_arbetsformedlingen_jobsearch",
+      "publisher": "Suède - Arbetsförmedlingen / JobTech JobSearch",
+      "official_domain": "jobsearch.api.jobtechdev.se",
+      "reference_url": "https://jobsearch.api.jobtechdev.se/",
+      "source_kind": "job_board_api",
+      "documentary_status": "DOMAINE_ET_REFERENCE_VERIFIES",
+      "checked_on": "2026-12-23",
+      "can_support": [
+        "published_offer",
+        "publication_date",
+        "employer_and_workplace_if_present"
+      ],
+      "cannot_support": [
+        "recrutement_depuis_le_senegal",
+        "visa_ou_permis_individuel",
+        "engagement_d_un_employeur",
+        "acceptation_des_candidats_hors_ue"
+      ],
+      "access_policy": "API publique officielle JobSearch de l'Agence suédoise pour l'emploi. La fiche Open Data indique une licence CC0, un accès public et aucune clé ni inscription. Test réseau réussi le 2026-12-23 sur huit recherches métiers; réponses JSON valides et annonces récentes reçues. Les annonces restent A_VERIFIER : cela ne prouve pas le recrutement hors UE ni l'obtention d'un permis de travail.",
+      "collection_enabled": true,
+      "feed_url": "https://jobsearch.api.jobtechdev.se/search",
+      "publisher_reference_url": "https://data.jobtechdev.se/dataservice/jobsearch/"
     },
     {
       "source_id": "eu_eures_jobs",

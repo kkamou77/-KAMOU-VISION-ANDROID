@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-23T17:28:29.130001+00:00",
+  "checked_at": "2026-12-23T19:29:08.513671+00:00",
   "note": "Diagnostic only: aucune source n'est activée automatiquement.",
   "results": [
     {
@@ -144,6 +144,18 @@
       "parseable_items": 0,
       "status": "VALID_XML_FEED_NO_USABLE_ITEMS",
       "sample_items": []
+    },
+    {
+      "source_id": "se_arbetsformedlingen_jobsearch",
+      "publisher": "Suède - Arbetsförmedlingen / JobTech JobSearch",
+      "feed_url": "https://jobsearch.api.jobtechdev.se/search",
+      "http_status": 200,
+      "content_type": "application/json",
+      "fetched": true,
+      "error": null,
+      "item_count": 0,
+      "parseable_items": 0,
+      "status": "UNEXPECTED_CONTENT_TYPE"
     },
     {
       "source_id": "ca_ircc_news_rss",
