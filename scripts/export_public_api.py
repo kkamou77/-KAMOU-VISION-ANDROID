@@ -19,6 +19,7 @@ def _publication_metadata(source_id: str) -> dict:
     source_kind = entry.source_kind if entry else "general_information"
     mapping = {
         "job_board": ("EMPLOI", "Offres d'emploi"),
+        "job_board_api": ("EMPLOI", "Offres d'emploi"),
         "international_job_board": ("EMPLOI", "Offres d'emploi"),
         "government_directory": ("SERVICE_PUBLIC", "Services publics de l'emploi"),
         "government_immigration": ("IMMIGRATION", "Immigration et visas"),
@@ -219,12 +220,13 @@ def export_items(db_path: str | Path, curated_path: str | Path,
     with CollectionStore(db_path) as store:
         with store._connect() as db:
             rows = db.execute("""SELECT source_id,item_id,title,url,summary,published_at,
-                verification_status,first_seen_at,last_seen_at
+                employer,country,location,verification_status,first_seen_at,last_seen_at
                 FROM feed_items ORDER BY first_seen_at DESC LIMIT 500""").fetchall()
             items = [{
                 **_publication_metadata(row["source_id"]),
                 "id": f"{row['source_id']}:{row['item_id']}",
-                "title": row["title"], "employer": "", "country": "", "location": "",
+                "title": row["title"], "employer": row["employer"],
+                "country": row["country"], "location": row["location"],
                 "status": row["verification_status"], "url": row["url"],
                 "summary": row["summary"], "published_at": row["published_at"],
                 "first_seen_at": row["first_seen_at"], "last_seen_at": row["last_seen_at"],
