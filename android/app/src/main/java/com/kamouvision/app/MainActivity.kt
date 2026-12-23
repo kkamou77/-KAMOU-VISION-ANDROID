@@ -732,6 +732,7 @@ class MainActivity : Activity() {
             "Créer un compte employeur",
             "Se connecter",
             "Publier une annonce",
+            "Mes annonces",
             "Mes brouillons locaux",
             "Configurer le serveur employeur"
         )
@@ -747,8 +748,14 @@ class MainActivity : Activity() {
                             showEmployerAccountForm(register = false)
                         } else showEmployerJobComposer()
                     }
-                    3 -> showEmployerDraftWorkspace()
-                    4 -> configureEmployerServer()
+                    3 -> {
+                        if (employerAccessToken.isBlank()) {
+                            Toast.makeText(this, "Connectez-vous d'abord à votre compte employeur.", Toast.LENGTH_LONG).show()
+                            showEmployerAccountForm(register = false)
+                        } else showEmployerListings()
+                    }
+                    4 -> showEmployerDraftWorkspace()
+                    5 -> configureEmployerServer()
                 }
             }
             .setNegativeButton("Fermer", null)
@@ -967,6 +974,79 @@ class MainActivity : Activity() {
             }
         }
         dialog.show()
+    }
+
+    private fun showEmployerListings() {
+        val base = prefs.getString("employer_api_base", "").orEmpty()
+        val token = employerAccessToken
+        if (base.isBlank() || token.isBlank()) {
+            Toast.makeText(this, "Connexion employeur requise.", Toast.LENGTH_LONG).show()
+            return
+        }
+        Toast.makeText(this, "Chargement de vos annonces…", Toast.LENGTH_SHORT).show()
+        Thread {
+            try {
+                val response = Api.get(base, "/api/v1/employers/jobs", token)
+                val items = response.optJSONArray("items") ?: org.json.JSONArray()
+                runOnUiThread {
+                    if (items.length() == 0) {
+                        AlertDialog.Builder(this)
+                            .setTitle("Mes annonces")
+                            .setMessage("Vous n'avez pas encore envoyé d'annonce à la vérification. Vos brouillons locaux restent séparés.")
+                            .setPositiveButton("Créer une annonce") { _, _ -> showEmployerJobComposer() }
+                            .setNegativeButton("Fermer", null)
+                            .show()
+                        return@runOnUiThread
+                    }
+                    val labels = Array(items.length()) { index ->
+                        val item = items.optJSONObject(index) ?: org.json.JSONObject()
+                        val statusLabel = when (item.optString("status")) {
+                            "PENDING_REVIEW" -> "En vérification"
+                            "PUBLISHED" -> "Publiée"
+                            "REJECTED" -> "Refusée"
+                            else -> item.optString("status", "Statut inconnu")
+                        }
+                        item.optString("title", "Annonce") + " · " +
+                            item.optString("city", "Ville") + " · " + statusLabel
+                    }
+                    AlertDialog.Builder(this)
+                        .setTitle("Mes annonces · " + items.length())
+                        .setItems(labels) { _, which ->
+                            val item = items.optJSONObject(which) ?: return@setItems
+                            val statusLabel = when (item.optString("status")) {
+                                "PENDING_REVIEW" -> "En attente de vérification"
+                                "PUBLISHED" -> "Publiée et visible dans la recherche"
+                                "REJECTED" -> "Refusée par la modération"
+                                else -> item.optString("status", "Statut inconnu")
+                            }
+                            val details = item.optString("description")
+                            val message = buildString {
+                                append(statusLabel)
+                                append("\n")
+                                append(item.optString("city"))
+                                append(" · ")
+                                append(SenegalCoverage.regionName(item.optString("region_code")))
+                                if (details.isNotBlank()) {
+                                    append("\n\n")
+                                    append(details)
+                                }
+                            }
+                            AlertDialog.Builder(this)
+                                .setTitle(item.optString("title", "Annonce"))
+                                .setMessage(message)
+                                .setPositiveButton("Fermer", null)
+                                .show()
+                        }
+                        .setPositiveButton("Nouvelle annonce") { _, _ -> showEmployerJobComposer() }
+                        .setNegativeButton("Fermer", null)
+                        .show()
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    Toast.makeText(this, error.message ?: "Impossible de charger vos annonces.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
     }
 
     private fun showEmployerDraftWorkspace() {
