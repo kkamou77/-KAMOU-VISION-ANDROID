@@ -2743,7 +2743,12 @@ class MainActivity : Activity() {
         rankedVisible.forEach { row ->
             val item = card()
             val heading = horizontalRow()
-            val initials = row.employer.trim().take(1).uppercase(Locale.ROOT).ifBlank { "E" }
+            val organizationLabel = if (row.publicationType == "EMPLOI") {
+                row.employer
+            } else {
+                row.sourceName.ifBlank { "Information officielle" }
+            }
+            val initials = organizationLabel.trim().take(1).uppercase(Locale.ROOT).ifBlank { "I" }
             heading.addView(text(initials, 18f, INK, true).apply {
                 gravity = Gravity.CENTER
                 background = android.graphics.drawable.GradientDrawable().apply {
@@ -2758,7 +2763,7 @@ class MainActivity : Activity() {
             titleBlock.addView(text(row.title, 16f, INK, true))
             val countryLine = horizontalRow().apply { gravity = Gravity.CENTER_VERTICAL }
             countryLine.addView(countryBadge(row.country), params(dp(30), dp(26)).apply { rightMargin = dp(7) })
-            countryLine.addView(text(row.employer, 14f, MUTED, true))
+            countryLine.addView(text(organizationLabel, 14f, MUTED, true))
             titleBlock.addView(countryLine)
             heading.addView(titleBlock, LinearLayout.LayoutParams(0, -2, 1f))
             item.addView(heading)
