@@ -33,6 +33,8 @@ def test_jobtech_probe_parses_public_search_results_without_importing_them():
             "id": "12345",
             "headline": "Murare till byggprojekt",
             "publication_date": "2026-12-23T09:00:00",
+            "webpage_url": "https://arbetsformedlingen.se/platsbanken/annonser/12345",
+            "application_details": {"url": "https://arbetsformedlingen.se/apply/12345"},
             "employer": {"name": "Bygg AB"},
             "workplace_address": {"city": "Stockholm"}
         }]
@@ -53,6 +55,8 @@ def test_jobtech_probe_parses_public_search_results_without_importing_them():
     assert report["parseable_items"] == 1
     assert report["samples"][0]["employer"] == "Bygg AB"
     assert report["samples"][0]["city"] == "Stockholm"
+    assert report["samples"][0]["webpage_url"].startswith("https://arbetsformedlingen.se/")
+    assert report["webpage_url_hosts"] == ["arbetsformedlingen.se"]
     assert fetcher.calls[0][1] == "se_arbetsformedlingen_jobsearch"
 
 
