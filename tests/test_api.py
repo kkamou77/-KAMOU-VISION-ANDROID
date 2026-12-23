@@ -382,3 +382,49 @@ def test_admin_can_review_pending_jobs_and_reject_without_publication(tmp_path, 
     assert client.get("/api/v1/admin/jobs/pending", headers=admin).json()["count"] == 0
     assert client.get("/api/v1/senegal/jobs").json()["count"] == 0
     assert client.post(f"/api/v1/admin/jobs/{job_id}/reject", headers=admin).status_code == 404
+
+
+def test_published_job_can_be_reported_and_admin_can_resolve_or_remove(tmp_path, monkeypatch):
+    monkeypatch.setenv("KAMOU_EMPLOYER_DATABASE", str(tmp_path / "employers.sqlite3"))
+    monkeypatch.setenv("KAMOU_EMPLOYER_TOKEN_SECRET", "test-secret-that-is-at-least-32-bytes-long")
+    monkeypatch.setenv("KAMOU_ADMIN_TOKEN", "admin-secret-that-is-at-least-32-bytes-long")
+    client = TestClient(api.app)
+    employer = _create_employer_for_test(client, "report@example.sn", "Entreprise Signalée")
+    created = client.post("/api/v1/employers/jobs", headers=employer, json={
+        "title": "Maçon coffreur", "region_code": "DK", "city": "Dakar",
+        "description": "Recherche maçon coffreur expérimenté pour chantier.",
+    })
+    job_id = created.json()["job_id"]
+    admin = {"X-Admin-Token": "admin-secret-that-is-at-least-32-bytes-long"}
+    assert client.post(f"/api/v1/admin/jobs/{job_id}/publish", headers=admin).status_code == 200
+    report = client.post(f"/api/v1/senegal/jobs/{job_id}/reports", json={
+        "reason": "FALSE_INFORMATION", "details": "Conditions annoncées inexactes."
+    })
+    assert report.status_code == 201
+    report_id = report.json()["report_id"]
+    assert client.get("/api/v1/admin/job-reports").status_code == 403
+    queue = client.get("/api/v1/admin/job-reports", headers=admin)
+    assert queue.status_code == 200 and queue.json()["count"] == 1
+    resolved = client.post(f"/api/v1/admin/job-reports/{report_id}/resolve", headers=admin)
+    assert resolved.status_code == 200 and resolved.json()["listing_removed"] is False
+    assert client.get("/api/v1/senegal/jobs").json()["count"] == 1
+    second = client.post(f"/api/v1/senegal/jobs/{job_id}/reports", json={
+        "reason": "SCAM", "details": "Demande de paiement suspecte."
+    })
+    removed = client.post(
+        f"/api/v1/admin/job-reports/{second.json()['report_id']}/resolve?remove_listing=true",
+        headers=admin,
+    )
+    assert removed.status_code == 200 and removed.json()["listing_removed"] is True
+    assert client.get("/api/v1/senegal/jobs").json()["count"] == 0
+
+
+def test_job_reports_reject_invalid_reasons_and_unpublished_jobs(tmp_path, monkeypatch):
+    monkeypatch.setenv("KAMOU_EMPLOYER_DATABASE", str(tmp_path / "employers.sqlite3"))
+    client = TestClient(api.app)
+    assert client.post("/api/v1/senegal/jobs/999/reports", json={
+        "reason": "UNKNOWN", "details": "Signalement"
+    }).status_code == 422
+    assert client.post("/api/v1/senegal/jobs/999/reports", json={
+        "reason": "SCAM", "details": "Signalement"
+    }).status_code == 404
