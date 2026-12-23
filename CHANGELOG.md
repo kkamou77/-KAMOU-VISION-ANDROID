@@ -1,3 +1,12 @@
+# KAMOU VISION 0.66.0 — traçabilité du répertoire géographique du Sénégal
+
+- Le sélecteur des villes et communes affiche désormais l'attribution du référentiel : ANSD, RGPH-5 2023, via 221, licence CC BY 4.0.
+- L'API KAMOU VISION conserve les métadonnées du fournisseur (source, licence, attribution, date de vérification et version) au lieu de les jeter.
+- Tests backend ajoutés pour vérifier la présence de la provenance et de la date de vérification.
+- La documentation distingue clairement les régions, villes et communes actuellement recherchables des quartiers, villages et hameaux qui ne sont pas encore intégrés.
+- La limite de quota de l'API géographique anonyme et les durées de cache sont documentées.
+- Version Android 0.66.0 / versionCode 66.
+
 # KAMOU VISION 0.59.0 — identité bleu nuit et or sur toute l’application
 
 - Application forcée sur une identité unique bleu nuit profond (#071426), surfaces bleu profond (#10243D), or (#D6AE55) et ivoire (#F5F3EC).
