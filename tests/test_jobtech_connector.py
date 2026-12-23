@@ -76,7 +76,7 @@ def test_jobtech_connector_collects_and_deduplicates_current_ads():
     assert item.item_id == "31897162"
     assert item.title == "Murare"
     assert item.employer == "Peab Sverige AB"
-    assert item.country == "Sverige"
+    assert item.country == "Suède"
     assert item.location == "Umeå, Västerbotten"
     assert item.verification_status == "A_VERIFIER"
     assert "Murare till byggprojekt." in item.summary
