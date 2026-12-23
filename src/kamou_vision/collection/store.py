@@ -60,6 +60,9 @@ class CollectionStore:
                     url TEXT NOT NULL,
                     summary TEXT NOT NULL,
                     published_at TEXT,
+                    employer TEXT NOT NULL DEFAULT '',
+                    country TEXT NOT NULL DEFAULT '',
+                    location TEXT NOT NULL DEFAULT '',
                     verification_status TEXT NOT NULL DEFAULT 'A_VERIFIER',
                     first_seen_at TEXT NOT NULL,
                     last_seen_at TEXT NOT NULL,
@@ -77,6 +80,9 @@ class CollectionStore:
                     url TEXT NOT NULL,
                     summary TEXT NOT NULL,
                     published_at TEXT,
+                    employer TEXT NOT NULL DEFAULT '',
+                    country TEXT NOT NULL DEFAULT '',
+                    location TEXT NOT NULL DEFAULT '',
                     change_detected INTEGER NOT NULL CHECK (change_detected IN (0,1))
                 );
                 CREATE INDEX IF NOT EXISTS idx_observations_item
@@ -97,6 +103,15 @@ class CollectionStore:
             columns = {row[1] for row in db.execute("PRAGMA table_info(feed_items)")}
             if "change_count" not in columns:
                 db.execute("ALTER TABLE feed_items ADD COLUMN change_count INTEGER NOT NULL DEFAULT 0")
+            for column in ("employer", "country", "location"):
+                if column not in columns:
+                    db.execute(f"ALTER TABLE feed_items ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
+            observation_columns = {
+                row[1] for row in db.execute("PRAGMA table_info(item_observations)")
+            }
+            for column in ("employer", "country", "location"):
+                if column not in observation_columns:
+                    db.execute(f"ALTER TABLE item_observations ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self._connect_target, timeout=10, uri=self._use_uri)
@@ -118,12 +133,16 @@ class CollectionStore:
         self.close()
 
     @staticmethod
-    def _item_content(item) -> tuple[str, str, str, str | None]:
+    def _item_content(item) -> tuple[str, str, str, str | None, str, str, str]:
         published = item.published_at.isoformat() if item.published_at else None
-        return item.title, item.url, item.summary, published
+        return (
+            item.title, item.url, item.summary, published,
+            getattr(item, "employer", ""), getattr(item, "country", ""),
+            getattr(item, "location", ""),
+        )
 
     @staticmethod
-    def _content_hash(content: tuple[str, str, str, str | None]) -> str:
+    def _content_hash(content: tuple[str, str, str, str | None, str, str, str]) -> str:
         raw = json.dumps(content, ensure_ascii=False, separators=(",", ":"))
         return sha256(raw.encode("utf-8")).hexdigest()
 
@@ -144,8 +163,9 @@ class CollectionStore:
                 digest = self._content_hash(content)
                 cur = db.execute("""
                     INSERT INTO feed_items(source_id,item_id,fingerprint,title,url,summary,published_at,
-                                           verification_status,first_seen_at,last_seen_at,change_count)
-                    VALUES(?,?,?,?,?,?,?,?,?,?,0)
+                                           employer,country,location,verification_status,
+                                           first_seen_at,last_seen_at,change_count)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0)
                     ON CONFLICT(source_id,fingerprint) DO NOTHING
                 """, (item.source_id, item.item_id, item.fingerprint, *content,
                       "A_VERIFIER", now, now))
@@ -156,17 +176,21 @@ class CollectionStore:
                     duplicates += 1
                 row = db.execute("SELECT * FROM feed_items WHERE source_id=? AND fingerprint=?",
                                  (item.source_id, item.fingerprint)).fetchone()
-                previous_content = (row["title"], row["url"], row["summary"], row["published_at"])
+                previous_content = (
+                    row["title"], row["url"], row["summary"], row["published_at"],
+                    row["employer"], row["country"], row["location"],
+                )
                 has_changed = not is_new and previous_content != content
                 if has_changed:
                     changed += 1
                     db.execute("""UPDATE feed_items SET title=?,url=?,summary=?,published_at=?,
-                        last_seen_at=?,change_count=change_count+1 WHERE id=?""",
-                        (*content, now, row["id"]))
+                        employer=?,country=?,location=?,last_seen_at=?,change_count=change_count+1
+                        WHERE id=?""", (*content, now, row["id"]))
                 elif not is_new:
                     db.execute("UPDATE feed_items SET last_seen_at=? WHERE id=?", (now, row["id"]))
                 db.execute("""INSERT INTO item_observations(feed_item_id,observed_at,content_hash,
-                    title,url,summary,published_at,change_detected) VALUES(?,?,?,?,?,?,?,?)""",
+                    title,url,summary,published_at,employer,country,location,change_detected)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
                     (row["id"], now, digest, *content, int(has_changed)))
             return StoreResult(run_id, stored, duplicates, changed)
 
@@ -178,7 +202,7 @@ class CollectionStore:
             if row is None:
                 return []
             return [dict(item) for item in db.execute("""SELECT observed_at,content_hash,title,url,
-                summary,published_at,change_detected FROM item_observations
+                summary,published_at,employer,country,location,change_detected FROM item_observations
                 WHERE feed_item_id=? ORDER BY id""", (row["id"],))]
 
     def changed_items(self, limit: int = 100) -> list[dict]:
@@ -186,7 +210,7 @@ class CollectionStore:
             raise ValueError("limit doit être compris entre 1 et 10000")
         with self._connect() as db:
             return [dict(row) for row in db.execute("""SELECT source_id,item_id,title,url,summary,
-                published_at,first_seen_at,last_seen_at,change_count,verification_status
+                published_at,employer,country,location,first_seen_at,last_seen_at,change_count,verification_status
                 FROM feed_items WHERE change_count>0 ORDER BY last_seen_at DESC LIMIT ?""", (limit,))]
 
 
