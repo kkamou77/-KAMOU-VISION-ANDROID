@@ -2696,8 +2696,15 @@ class MainActivity : Activity() {
             }
             results.addView(card().apply {
                 addView(text(message, 15f, MUTED))
-                val hasFilters = showTrackedOnly || showFavoritesOnly || selectedCountryFilter.isNotBlank() ||
-                    selectedContentCategory.isNotBlank() || selectedJobTerms.isNotEmpty() || query.isNotBlank()
+                val hasFilters = OpportunityRepository.hasActiveOpportunityFilters(
+                    showTrackedOnly = showTrackedOnly,
+                    showFavoritesOnly = showFavoritesOnly,
+                    selectedCountryFilter = selectedCountryFilter,
+                    selectedContentCategory = selectedContentCategory,
+                    selectedPublicationType = selectedPublicationType,
+                    selectedJobTerms = selectedJobTerms,
+                    query = query
+                )
                 if (hasFilters) addView(actionButton("Effacer les filtres et voir toutes les offres", {
                     showTrackedOnly = false
                     showFavoritesOnly = false
