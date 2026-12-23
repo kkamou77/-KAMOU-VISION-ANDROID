@@ -98,6 +98,21 @@ class OpportunityRepositoryTest {
     }
 
     @Test
+    fun publicationTypeFilterCountsAsActiveFilterAndShowsResetAction() {
+        assertTrue(
+            OpportunityRepository.hasActiveOpportunityFilters(
+                showTrackedOnly = false,
+                showFavoritesOnly = false,
+                selectedCountryFilter = "",
+                selectedContentCategory = "",
+                selectedPublicationType = "EMPLOI",
+                selectedJobTerms = emptyList(),
+                query = ""
+            )
+        )
+    }
+
+    @Test
     fun publicationDatesAreParsedAndMissingDatesSortLast() {
         val newest = OpportunityRepository.publicationInstant("2026-12-23T18:00:00+00:00")
         val older = OpportunityRepository.publicationInstant("2026-10-16T15:02:27+00:00")
