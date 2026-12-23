@@ -96,7 +96,8 @@ object Api {
         }
     }
 
-    fun get(base: String, path: String): JSONObject {
+    fun get(base: String, path: String, bearerToken: String? = null): JSONObject {
+        require(path.startsWith("/") && !path.startsWith("//")) { "Chemin API invalide" }
         val clean = normalizeBase(base)
         val conn = (URL(clean + path).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
@@ -104,6 +105,12 @@ object Api {
             readTimeout = 12000
             instanceFollowRedirects = false
             setRequestProperty("Accept", "application/json")
+            if (!bearerToken.isNullOrBlank()) {
+                require(bearerToken.length <= 4096 && !bearerToken.any { it.isWhitespace() }) {
+                    "Jeton d'authentification invalide"
+                }
+                setRequestProperty("Authorization", "Bearer $bearerToken")
+            }
         }
         try {
             val code = conn.responseCode
