@@ -7,6 +7,7 @@
 - `POST /api/v1/employers/jobs` : crée une annonce en statut `PENDING_REVIEW`. `latitude` et `longitude` peuvent être ajoutées ensemble pour géolocaliser le lieu de travail (coordonnées dans l'emprise du Sénégal).
 - `GET /api/v1/senegal/localities?q=...&level=commune,ville&limit=50` : recherche les villes et communes du référentiel ANSD RGPH-5 2023 via 221 (CC-BY 4.0), avec cache serveur de 6 heures.
 - `GET /api/v1/senegal/jobs` : recherche uniquement les annonces publiées. Filtres facultatifs : `region_code`, `city`, `q`; pour une recherche de proximité, envoyer `latitude`, `longitude` et `radius_km` (1 à 100 km). La réponse contient `distance_km` pour les annonces géolocalisées retenues.
+- `POST /api/v1/senegal/jobs/{job_id}/reports` : reçoit un signalement public d'une annonce publiée avec un motif `SCAM`, `FALSE_INFORMATION`, `DISCRIMINATION`, `EXPIRED` ou `OTHER` et des précisions facultatives (2 000 caractères maximum). Le signalement n'entraîne aucun retrait automatique.
 - `POST /api/v1/admin/jobs/{job_id}/publish` : publie une annonce après contrôle humain.
 
 ## Gestion employeur et modération
@@ -14,6 +15,8 @@
 - `GET /api/v1/employers/jobs` : liste uniquement les annonces du compte employeur connecté, avec leur statut.
 - `GET /api/v1/admin/jobs/pending` : file des annonces à examiner, protégée par `X-Admin-Token`.
 - `POST /api/v1/admin/jobs/{job_id}/reject` : refuse une annonce en attente; elle ne devient jamais publique.
+- `GET /api/v1/admin/job-reports` : liste les signalements ouverts, protégé par `X-Admin-Token`.
+- `POST /api/v1/admin/job-reports/{report_id}/resolve?remove_listing=true|false` : clôture un signalement; retrait explicite possible uniquement après examen humain.
 - La modération doit toujours publier ou refuser explicitement une annonce. Les annonces en attente ou refusées ne sont pas visibles dans la recherche publique.
 
 ## Variables serveur obligatoires
