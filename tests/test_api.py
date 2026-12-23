@@ -321,3 +321,64 @@ def test_senegal_localities_rejects_unsupported_levels():
         '/api/v1/senegal/localities', params={'q': 'Dakar', 'level': 'region'}
     )
     assert response.status_code == 422
+
+
+
+def _create_employer_for_test(client, email, company):
+    registered = client.post("/api/v1/employers/register", json={
+        "email": email,
+        "company_name": company,
+        "password": "mot-de-passe-solide-2026",
+    })
+    assert registered.status_code == 201
+    login = client.post("/api/v1/employers/login", json={
+        "email": email,
+        "password": "mot-de-passe-solide-2026",
+    })
+    assert login.status_code == 200
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+
+def test_employer_can_list_only_its_own_job_announcements(tmp_path, monkeypatch):
+    monkeypatch.setenv("KAMOU_EMPLOYER_DATABASE", str(tmp_path / "employers.sqlite3"))
+    monkeypatch.setenv("KAMOU_EMPLOYER_TOKEN_SECRET", "test-secret-that-is-at-least-32-bytes-long")
+    client = TestClient(api.app)
+    first = _create_employer_for_test(client, "one@example.sn", "Entreprise Une")
+    second = _create_employer_for_test(client, "two@example.sn", "Entreprise Deux")
+    payload = {
+        "title": "Maçon coffreur", "region_code": "DK", "city": "Dakar",
+        "description": "Recherche maçon coffreur expérimenté pour chantier.",
+    }
+    assert client.post("/api/v1/employers/jobs", headers=first, json=payload).status_code == 201
+    assert client.post("/api/v1/employers/jobs", headers=second, json={**payload, "title": "Ferrailleur"}).status_code == 201
+    own = client.get("/api/v1/employers/jobs", headers=first)
+    assert own.status_code == 200
+    assert own.json()["count"] == 1
+    assert own.json()["items"][0]["title"] == "Maçon coffreur"
+    assert own.json()["items"][0]["status"] == "PENDING_REVIEW"
+    assert client.get("/api/v1/employers/jobs").status_code == 401
+
+
+def test_admin_can_review_pending_jobs_and_reject_without_publication(tmp_path, monkeypatch):
+    monkeypatch.setenv("KAMOU_EMPLOYER_DATABASE", str(tmp_path / "employers.sqlite3"))
+    monkeypatch.setenv("KAMOU_EMPLOYER_TOKEN_SECRET", "test-secret-that-is-at-least-32-bytes-long")
+    monkeypatch.setenv("KAMOU_ADMIN_TOKEN", "admin-secret-that-is-at-least-32-bytes-long")
+    client = TestClient(api.app)
+    employer = _create_employer_for_test(client, "review@example.sn", "Entreprise À vérifier")
+    created = client.post("/api/v1/employers/jobs", headers=employer, json={
+        "title": "Coffreur bancheur", "region_code": "TH", "city": "Thiès",
+        "description": "Recherche coffreur bancheur expérimenté pour chantier.",
+    })
+    job_id = created.json()["job_id"]
+    assert client.get("/api/v1/admin/jobs/pending").status_code == 403
+    admin = {"X-Admin-Token": "admin-secret-that-is-at-least-32-bytes-long"}
+    queue = client.get("/api/v1/admin/jobs/pending", headers=admin)
+    assert queue.status_code == 200
+    assert queue.json()["count"] == 1
+    assert queue.json()["items"][0]["id"] == job_id
+    rejected = client.post(f"/api/v1/admin/jobs/{job_id}/reject", headers=admin)
+    assert rejected.status_code == 200
+    assert rejected.json()["status"] == "REJECTED"
+    assert client.get("/api/v1/admin/jobs/pending", headers=admin).json()["count"] == 0
+    assert client.get("/api/v1/senegal/jobs").json()["count"] == 0
+    assert client.post(f"/api/v1/admin/jobs/{job_id}/reject", headers=admin).status_code == 404

@@ -50,6 +50,11 @@ object SenegalCoverage {
         return regionCodes.getOrNull(index)
     }
 
+    fun regionName(code: String): String {
+        val index = regionCodes.indexOf(code.trim().uppercase(Locale.ROOT))
+        return regions.getOrNull(index) ?: code
+    }
+
     fun searchRegions(query: String): List<String> {
         val term = normalize(query)
         if (term.isBlank()) return regions
