@@ -3156,7 +3156,7 @@ class MainActivity : Activity() {
                 val item = drafts.optJSONObject(which) ?: return@setItems
                 val details = buildString {
                     append(item.optString("title"))
-                    append("\\n")
+                    append("\n")
                     append(item.optString("employer"))
                     append(" · ")
                     append(item.optString("location"))
@@ -3164,7 +3164,7 @@ class MainActivity : Activity() {
                     append(item.optString("country"))
                     val summary = item.optString("summary")
                     if (summary.isNotBlank()) {
-                        append("\\n\\n")
+                        append("\n\n")
                         append(summary)
                     }
                     append("\\n\\nEnregistrée sur ce téléphone. La candidature n'a pas été envoyée.")
