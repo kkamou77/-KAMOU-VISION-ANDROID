@@ -695,10 +695,16 @@ class MainActivity : Activity() {
                                             append("\n\n")
                                             append(item.optString("description"))
                                         }
+                                        val jobId = item.optLong("id", -1L)
                                         val detailDialog = AlertDialog.Builder(this)
                                             .setTitle(item.optString("title"))
                                             .setMessage(detailText)
                                             .setPositiveButton("Fermer", null)
+                                        if (jobId > 0L) {
+                                            detailDialog.setNegativeButton("Signaler cette annonce") { _, _ ->
+                                                showSenegalJobReportDialog(base, jobId)
+                                            }
+                                        }
                                         val latitude = item.optDouble("latitude", Double.NaN)
                                         val longitude = item.optDouble("longitude", Double.NaN)
                                         if (latitude.isFinite() && longitude.isFinite()) {
@@ -2879,6 +2885,71 @@ class MainActivity : Activity() {
             item.addView(controls)
             results.addView(item)
         }
+    }
+
+    private fun showSenegalJobReportDialog(base: String, jobId: Long) {
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(4))
+        }
+        val reasons = listOf(
+            "Arnaque ou demande d'argent" to "SCAM",
+            "Informations fausses" to "FALSE_INFORMATION",
+            "Discrimination" to "DISCRIMINATION",
+            "Annonce expirée" to "EXPIRED",
+            "Autre problème" to "OTHER"
+        )
+        val reasonPicker = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@MainActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                reasons.map { it.first }
+            )
+        }
+        val details = EditText(this).apply {
+            hint = "Précisions facultatives (2 000 caractères maximum)"
+            minLines = 3
+            maxLines = 5
+            setTextColor(INK)
+            setHintTextColor(MUTED)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+        }
+        layout.addView(text("Pourquoi signalez-vous cette annonce ?", 13f, GOLD, true))
+        layout.addView(reasonPicker, params())
+        layout.addView(details, params())
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Signaler une annonce")
+            .setMessage("Votre signalement sera examiné. L'annonce ne sera pas retirée automatiquement.")
+            .setView(layout)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Envoyer", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val reason = reasons.getOrNull(reasonPicker.selectedItemPosition)?.second ?: "OTHER"
+                val note = details.text?.toString()?.trim().orEmpty()
+                if (note.length > 2000) {
+                    details.error = "Maximum 2 000 caractères"
+                    return@setOnClickListener
+                }
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                Thread {
+                    try {
+                        Api.reportSenegalJob(base, jobId, reason, note)
+                        runOnUiThread {
+                            dialog.dismiss()
+                            Toast.makeText(this, "Signalement envoyé. Merci de contribuer à la fiabilité des annonces.", Toast.LENGTH_LONG).show()
+                        }
+                    } catch (error: Exception) {
+                        runOnUiThread {
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                            Toast.makeText(this, error.message ?: "Envoi du signalement impossible.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }.start()
+            }
+        }
+        dialog.show()
     }
 
     private fun shareOpportunity(title: String, employer: String, country: String, summary: String, url: String) {
