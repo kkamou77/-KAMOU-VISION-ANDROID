@@ -3167,8 +3167,8 @@ class MainActivity : Activity() {
                         append("\n\n")
                         append(summary)
                     }
-                    append("\\n\\nEnregistrée sur ce téléphone. La candidature n'a pas été envoyée.")
-                    append("\\nUne connexion Internet est nécessaire pour continuer sur le site officiel.")
+                    append("\n\nEnregistrée sur ce téléphone. La candidature n'a pas été envoyée.")
+                    append("\nUne connexion Internet est nécessaire pour continuer sur le site officiel.")
                 }
                 val url = item.optString("url")
                 val id = item.optString("id")
