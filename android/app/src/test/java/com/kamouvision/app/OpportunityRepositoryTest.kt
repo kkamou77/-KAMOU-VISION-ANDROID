@@ -80,6 +80,23 @@ class OpportunityRepositoryTest {
     }
 
     @Test
+    fun nullMetadataIsNormalizedAndCanadaIsInferredFromOfficialSource() {
+        val canadianItem = item().apply {
+            put("employer", JSONObject.NULL)
+            put("country", JSONObject.NULL)
+            put("last_verified_at", JSONObject.NULL)
+            put("publication_type", "IMMIGRATION")
+            put("source_name", "Canada - Immigration, Réfugiés et Citoyenneté Canada (IRCC)")
+            put("source_reference_url", "https://www.canada.ca/fr/immigration-refugies-citoyennete/nouvelles/rss.html")
+        }
+        val parsed = OpportunityRepository.parse(feed(canadianItem)).items.single()
+        assertEquals("Employeur non précisé", parsed.employer)
+        assertEquals("Canada", parsed.country)
+        assertEquals("", parsed.lastVerifiedAt)
+        assertEquals("IMMIGRATION", parsed.publicationType)
+    }
+
+    @Test
     fun rejectsUnsupportedSchemaVersion() {
         assertThrows(IllegalArgumentException::class.java) {
             OpportunityRepository.parse(feed(item(), version = 2))
