@@ -93,7 +93,7 @@ SPAIN_REGISTRY: tuple[RegistryEntry, ...] = tuple(
         publisher="SEPE / Sistema Nacional de Empleo - Espagne",
         official_domain="bnde.sistemanacionalempleo.es",
         reference_url=_SEPE_REFERENCE,
-        source_kind="job_board",
+        source_kind="job_board_api",
         documentary_status="DOMAINE_ET_REFERENCE_VERIFIES",
         checked_on="2026-12-03",
         can_support=("published_offer",),
@@ -214,11 +214,12 @@ SWEDEN_JOBTECH_REGISTRY: tuple[RegistryEntry, ...] = (
         access_policy=(
             "API publique officielle JobSearch de l'Agence suédoise pour l'emploi. La fiche "
             "Open Data indique une licence CC0, un accès public et aucune clé ni inscription. "
-            "Source candidate à tester; aucune collecte n'est activée avant validation réseau "
-            "et contrôle des résultats. Une annonce publiée ne prouve pas le recrutement hors UE."
+            "Test réseau réussi le 2026-12-23 sur huit recherches métiers; réponses JSON valides "
+            "et annonces récentes reçues. Les annonces restent A_VERIFIER : cela ne prouve pas "
+            "le recrutement hors UE ni l'obtention d'un permis de travail."
         ),
-        collection_enabled=False,
-        feed_url=None,
+        collection_enabled=True,
+        feed_url="https://jobsearch.api.jobtechdev.se/search",
         publisher_reference_url="https://data.jobtechdev.se/dataservice/jobsearch/",
     ),
 )
