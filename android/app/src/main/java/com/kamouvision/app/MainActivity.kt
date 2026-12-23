@@ -281,6 +281,7 @@ class MainActivity : Activity() {
                         selectedJobTerms = emptyList()
                         selectedCountryFilter = ""
                         selectedContentCategory = ""
+                        selectedPublicationType = ""
                         showFavoritesOnly = false
                         showTrackedOnly = false
                     }
