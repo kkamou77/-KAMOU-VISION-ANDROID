@@ -2,3 +2,10 @@
 **/build/
 local.properties
 .idea/
+
+# Local deployment secrets and persistent databases
+.env
+.env.*
+!.env.example
+*.sqlite3
+*.db

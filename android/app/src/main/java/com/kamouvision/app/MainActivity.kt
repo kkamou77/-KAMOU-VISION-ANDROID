@@ -59,6 +59,7 @@ class MainActivity : Activity() {
     private var followedCommunityGroupIds: Set<String> = emptySet()
     // Jeton employeur conservé uniquement en mémoire, jamais en clair dans SharedPreferences.
     private var employerAccessToken: String = ""
+    private var pendingLocationAction: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -85,6 +86,24 @@ class MainActivity : Activity() {
         restoreCachedFeed()
         refresh()
         requestNotificationPermission()
+    }
+
+    @Deprecated("Deprecated by Android")
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 714 || requestCode == 715) {
+            val action = pendingLocationAction
+            pendingLocationAction = null
+            if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
+                action?.invoke()
+            } else {
+                Toast.makeText(this, "La localisation est facultative. Vous pouvez continuer en choisissant une région et une ville.", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
@@ -359,6 +378,17 @@ class MainActivity : Activity() {
         profileCard.addView(actionButton("Modifier mon profil", ::showProfileEditor, true))
         content.addView(profileCard)
 
+        val discoverCard = card()
+        discoverCard.addView(text("DÉCOUVRIR ENSEMBLE · SÉNÉGAL", 12f, GOLD, true))
+        discoverCard.addView(text("Emplois, employeurs et chantiers dans les 14 régions, de Dakar à Ziguinchor.", 14f, INK, true).apply {
+            setPadding(0, dp(6), 0, dp(8))
+        })
+        discoverCard.addView(text("Choisissez une région et une ville, ou utilisez le GPS pour rechercher les annonces proches.", 12f, MUTED).apply {
+            setPadding(0, 0, 0, dp(9))
+        })
+        discoverCard.addView(actionButton("Découvrir les emplois au Sénégal", ::showDiscoverTogether, true))
+        content.addView(discoverCard, params().apply { topMargin = dp(12); bottomMargin = dp(12) })
+
         // Etat de synchronisation visible, sans prendre la place d'une grande carte.
         status = text("Connexion au serveur…", 12f, 0xFFF0D99A.toInt(), true).apply {
             setPadding(dp(12), dp(10), dp(12), dp(10))
@@ -433,6 +463,120 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this).setView(panel).setNegativeButton("Fermer", null).show()
     }
 
+    private fun chooseSenegalLocality(cityField: EditText, regionSpinner: Spinner? = null) {
+        val query = cityField.text.toString().trim()
+        if (query.length < 2) {
+            Toast.makeText(this, "Saisissez au moins deux lettres pour rechercher une ville ou une commune.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val encoded = java.net.URLEncoder.encode(query, "UTF-8")
+        Thread {
+            try {
+                // Référentiel géographique issu du RGPH-5 2023 de l'ANSD,
+                // diffusé par 221 sous licence CC-BY 4.0.
+                val cacheKey = "senegal_geo_search_" + SenegalCoverage.normalize(query)
+                val cacheTimeKey = "${cacheKey}_at"
+                val cachedJson = prefs.getString(cacheKey, null)
+                val cachedAt = prefs.getLong(cacheTimeKey, 0L)
+                val response = if (!cachedJson.isNullOrBlank() &&
+                    System.currentTimeMillis() - cachedAt < 30L * 24 * 60 * 60 * 1000) {
+                    org.json.JSONObject(cachedJson)
+                } else {
+                    val employerApi = prefs.getString("employer_api_base", "").orEmpty()
+                    val fresh = if (employerApi.isNotBlank()) {
+                        Api.get(employerApi, "/api/v1/senegal/localities?q=$encoded&level=commune,ville&limit=100")
+                    } else {
+                        val communeResults = Api.get("https://apps.orvlabs.com", "/v1/geographie?q=$encoded&level=commune&per_page=100")
+                        val cityResults = Api.get("https://apps.orvlabs.com", "/v1/geographie?q=$encoded&level=ville&per_page=100")
+                        org.json.JSONObject().put("items", org.json.JSONArray().apply {
+                            listOf(communeResults, cityResults).forEach { result ->
+                                val entries = result.optJSONArray("data") ?: org.json.JSONArray()
+                                for (index in 0 until entries.length()) put(entries.getJSONObject(index))
+                            }
+                        })
+                    }
+                    prefs.edit().putString(cacheKey, fresh.toString())
+                        .putLong(cacheTimeKey, System.currentTimeMillis()).apply()
+                    fresh
+                }
+                val data = response.optJSONArray("items")
+                    ?: response.optJSONArray("data")
+                    ?: org.json.JSONArray()
+                val matches = (0 until data.length()).mapNotNull { index ->
+                    data.optJSONObject(index)?.let { item ->
+                        val level = item.optString("level")
+                        if (level == "commune" || level == "ville") item else null
+                    }
+                }
+                runOnUiThread {
+                    if (matches.isEmpty()) {
+                        Toast.makeText(this, "Aucune commune ou ville trouvée. Vous pouvez saisir le nom manuellement.", Toast.LENGTH_LONG).show()
+                        return@runOnUiThread
+                    }
+                    val labels = matches.map { item ->
+                        val name = item.optString("name").ifBlank { item.optString("name_source") }
+                        val level = if (item.optString("level") == "ville") "Ville" else "Commune"
+                        "$name · $level"
+                    }.toTypedArray()
+                    AlertDialog.Builder(this)
+                        .setTitle("Villes et communes du Sénégal")
+                        .setItems(labels) { _, which ->
+                            val selected = matches[which]
+                            val name = selected.optString("name").ifBlank { selected.optString("name_source") }
+                            cityField.setText(name)
+                            val id = selected.optString("id")
+                            if (regionSpinner != null && id.isNotBlank()) {
+                                Thread {
+                                    try {
+                                        val detailKey = "senegal_geo_place_" + id
+                                        val detailTimeKey = "${detailKey}_at"
+                                        val cachedDetail = prefs.getString(detailKey, null)
+                                        val cachedDetailAt = prefs.getLong(detailTimeKey, 0L)
+                                        val detail = if (!cachedDetail.isNullOrBlank() &&
+                                            System.currentTimeMillis() - cachedDetailAt < 30L * 24 * 60 * 60 * 1000) {
+                                            org.json.JSONObject(cachedDetail)
+                                        } else {
+                                            Api.get("https://apps.orvlabs.com", "/v1/geographie/" + java.net.URLEncoder.encode(id, "UTF-8")).also { fresh ->
+                                                prefs.edit().putString(detailKey, fresh.toString())
+                                                    .putLong(detailTimeKey, System.currentTimeMillis()).apply()
+                                            }
+                                        }
+                                        val ancestors = detail.optJSONArray("ancestors") ?: org.json.JSONArray()
+                                        var regionName = ""
+                                        for (index in 0 until ancestors.length()) {
+                                            val ancestor = ancestors.optJSONObject(index) ?: continue
+                                            if (ancestor.optString("level") == "region") {
+                                                regionName = ancestor.optString("name").ifBlank { ancestor.optString("name_source") }
+                                                break
+                                            }
+                                        }
+                                        if (regionName.isNotBlank()) runOnUiThread {
+                                            val adapter = regionSpinner.adapter
+                                            for (index in 0 until (adapter?.count ?: 0)) {
+                                                if (SenegalCoverage.normalize(adapter?.getItem(index)?.toString().orEmpty()) ==
+                                                    SenegalCoverage.normalize(regionName)) {
+                                                    regionSpinner.setSelection(index)
+                                                    break
+                                                }
+                                            }
+                                        }
+                                    } catch (_: Exception) {
+                                        // La ville reste sélectionnée même si le rattachement régional est indisponible.
+                                    }
+                                }.start()
+                            }
+                        }
+                        .setNegativeButton("Fermer", null)
+                        .show()
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    Toast.makeText(this, error.message ?: "Répertoire géographique temporairement indisponible. Vous pouvez saisir la ville manuellement.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
+    }
+
     private fun showSenegalJobSearch() {
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -452,22 +596,46 @@ class MainActivity : Activity() {
         layout.addView(text("Région", 12f, GOLD, true))
         layout.addView(regions, params())
         layout.addView(city, params())
+        layout.addView(actionButton("Choisir une ville ou commune", { chooseSenegalLocality(city, regions) }))
+        layout.addView(text("Répertoire ANSD · RGPH-5 2023 · via 221 · licence CC-BY 4.0", 10f, MUTED))
         layout.addView(profession, params())
         layout.addView(actionButton("Utiliser ma position GPS", {
+            val locate = {
+                SenegalLocation.requestCurrent(this) { location ->
+                    if (location != null) {
+                        nearbyLatitude = location.latitude
+                        nearbyLongitude = location.longitude
+                        Toast.makeText(this, "Position actuelle obtenue. Recherche des offres géolocalisées dans un rayon de 25 km.", Toast.LENGTH_LONG).show()
+                    } else {
+                        Toast.makeText(this, "Position indisponible : choisissez une région et une ville.", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
             if (!SenegalLocation.hasPermission(this)) {
-                if (Build.VERSION.SDK_INT >= 23) requestPermissions(
+                pendingLocationAction = locate
+                requestPermissions(
                     arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), 714
                 )
-                Toast.makeText(this, "Autorisez la localisation, ou continuez avec la recherche par ville.", Toast.LENGTH_LONG).show()
+            } else locate()
+        }))
+        layout.addView(actionButton("Voir la ville ou ma position sur la carte", {
+            val query = if (nearbyLatitude != null && nearbyLongitude != null) {
+                "geo:${nearbyLatitude},${nearbyLongitude}?z=13"
             } else {
-                val location = SenegalLocation.lastKnown(this)
-                if (location != null) {
-                    nearbyLatitude = location.latitude
-                    nearbyLongitude = location.longitude
-                    Toast.makeText(this, "Dernière position récente disponible. Recherche des chantiers géolocalisés dans un rayon de 25 km (distance à vol d'oiseau).", Toast.LENGTH_LONG).show()
-                } else {
-                    Toast.makeText(this, "Position indisponible : choisissez une ville manuellement.", Toast.LENGTH_LONG).show()
+                val selectedRegion = regions.selectedItem?.toString().orEmpty()
+                val selectedCity = city.text.toString().trim()
+                if (selectedCity.isBlank() && selectedRegion == "Toutes les régions") {
+                    Toast.makeText(this, "Choisissez une région ou saisissez une ville.", Toast.LENGTH_SHORT).show()
+                    return@actionButton
                 }
+                val place = listOf(selectedCity, selectedRegion.takeUnless { it == "Toutes les régions" }, "Sénégal")
+                    .filterNotNull().filter { it.isNotBlank() }.joinToString(", ")
+                "geo:0,0?q=" + java.net.URLEncoder.encode(place, "UTF-8")
+            }
+            try {
+                startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, Uri.parse(query)), "Ouvrir la carte"))
+            } catch (_: Exception) {
+                Toast.makeText(this, "Aucune application de cartographie disponible.", Toast.LENGTH_LONG).show()
             }
         }))
         AlertDialog.Builder(this).setTitle("Emplois dans tout le Sénégal").setView(layout)
@@ -513,11 +681,37 @@ class MainActivity : Activity() {
                                     .setTitle("Annonces publiées : " + items.length())
                                     .setItems(labels) { _, which ->
                                         val item = items.optJSONObject(which) ?: return@setItems
-                                        AlertDialog.Builder(this)
+                                        val detailText = buildString {
+                                            append(item.optString("company_name", "Employeur"))
+                                            append("\n")
+                                            append(item.optString("city", ""))
+                                            append(" · région ")
+                                            append(item.optString("region_code", ""))
+                                            if (item.has("distance_km")) {
+                                                append("\nDistance : ")
+                                                append(item.optDouble("distance_km").toString())
+                                                append(" km à vol d'oiseau")
+                                            }
+                                            append("\n\n")
+                                            append(item.optString("description"))
+                                        }
+                                        val detailDialog = AlertDialog.Builder(this)
                                             .setTitle(item.optString("title"))
-                                            .setMessage(item.optString("description"))
+                                            .setMessage(detailText)
                                             .setPositiveButton("Fermer", null)
-                                            .show()
+                                        val latitude = item.optDouble("latitude", Double.NaN)
+                                        val longitude = item.optDouble("longitude", Double.NaN)
+                                        if (latitude.isFinite() && longitude.isFinite()) {
+                                            detailDialog.setNeutralButton("Voir le chantier sur la carte") { _, _ ->
+                                                val mapUri = Uri.parse("geo:$latitude,$longitude?q=$latitude,$longitude")
+                                                try {
+                                                    startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, mapUri), "Ouvrir la carte"))
+                                                } catch (_: Exception) {
+                                                    Toast.makeText(this, "Aucune application de cartographie disponible.", Toast.LENGTH_LONG).show()
+                                                }
+                                            }
+                                        }
+                                        detailDialog.show()
                                     }
                                     .setPositiveButton("Fermer", null)
                                     .show()
@@ -704,23 +898,26 @@ class MainActivity : Activity() {
         layout.addView(text("Région du lieu de travail", 12f, GOLD, true))
         layout.addView(region, params())
         layout.addView(city, params())
+        layout.addView(actionButton("Choisir une ville ou commune", { chooseSenegalLocality(city, region) }))
         layout.addView(details, params())
-        layout.addView(actionButton("Ajouter la position GPS actuelle (si vous êtes sur le chantier)", {
-            if (!SenegalLocation.hasPermission(this)) {
-                if (Build.VERSION.SDK_INT >= 23) requestPermissions(
-                    arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), 715
-                )
-                Toast.makeText(this, "Autorisez la localisation puis appuyez de nouveau sur ce bouton depuis le formulaire.", Toast.LENGTH_LONG).show()
-            } else {
-                val location = SenegalLocation.lastKnown(this)
-                if (location != null) {
-                    worksiteLatitude = location.latitude
-                    worksiteLongitude = location.longitude
-                    Toast.makeText(this, "Position GPS actuelle ajoutée comme lieu du chantier.", Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(this, "Position indisponible. Vous pouvez publier sans coordonnées GPS.", Toast.LENGTH_LONG).show()
+        layout.addView(actionButton("Ajouter la position GPS du chantier (facultatif)", {
+            val locateWorksite = {
+                SenegalLocation.requestCurrent(this) { location ->
+                    if (location != null) {
+                        worksiteLatitude = location.latitude
+                        worksiteLongitude = location.longitude
+                        Toast.makeText(this, "Position GPS ajoutée comme lieu de travail.", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(this, "Position indisponible. Vous pouvez saisir la ville sans GPS.", Toast.LENGTH_LONG).show()
+                    }
                 }
             }
+            if (!SenegalLocation.hasPermission(this)) {
+                pendingLocationAction = locateWorksite
+                requestPermissions(
+                    arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), 715
+                )
+            } else locateWorksite()
         }))
         val dialog = AlertDialog.Builder(this)
             .setTitle("Nouvelle annonce")
@@ -794,6 +991,7 @@ class MainActivity : Activity() {
         layout.addView(text("Région du lieu de travail", 12f, GOLD, true))
         layout.addView(region, params())
         layout.addView(city, params())
+        layout.addView(actionButton("Choisir une ville ou commune", { chooseSenegalLocality(city, region) }))
         layout.addView(details, params())
         val dialog = AlertDialog.Builder(this).setTitle("Préparer une annonce employeur").setView(layout)
             .setPositiveButton("Enregistrer le brouillon", null)
@@ -1213,22 +1411,23 @@ class MainActivity : Activity() {
     private fun showMainMenu(anchor: View) {
         val menu = PopupMenu(this, anchor)
         val labels = listOf(
-            "Emploi et opportunités", "Mes candidatures", "Mon profil",
+            "Découvrir ensemble — Sénégal", "Emploi et opportunités", "Mes candidatures", "Mon profil",
             "Mobilité et visas", "Formation et informations", "Plus…"
         )
         labels.forEachIndexed { index, label -> menu.menu.add(0, index, index, label) }
         menu.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                0 -> showGuidedSearch()
-                1 -> {
+                0 -> showDiscoverTogether()
+                1 -> showGuidedSearch()
+                2 -> {
                     showTrackedOnly = true; showFavoritesOnly = false
                     selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
                     searchField.setText(""); renderOpportunities(); scrollToOpportunityResults()
                 }
-                2 -> showProfileEditor()
-                3 -> showVisaGuides()
-                4 -> showLearningCenter()
-                5 -> showMoreMenu(anchor)
+                3 -> showProfileEditor()
+                4 -> showVisaGuides()
+                5 -> showLearningCenter()
+                6 -> showMoreMenu(anchor)
             }
             true
         }
