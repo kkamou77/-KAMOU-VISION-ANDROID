@@ -113,6 +113,18 @@ class OpportunityRepositoryTest {
     }
 
     @Test
+    fun countryIsNotInferredFromAnUnrelatedTitleMentioningCanada() {
+        val unrelatedItem = item().apply {
+            put("country", JSONObject.NULL)
+            put("title", "Emploi saisonnier en Europe : informations sur le Canada")
+            put("source_name", "Portail général de recrutement")
+            put("source_reference_url", "https://example.org/news")
+        }
+        val parsed = OpportunityRepository.parse(feed(unrelatedItem)).items.single()
+        assertEquals("Pays non précisé", parsed.country)
+    }
+
+    @Test
     fun publicationDatesAreParsedAndMissingDatesSortLast() {
         val newest = OpportunityRepository.publicationInstant("2026-12-23T18:00:00+00:00")
         val older = OpportunityRepository.publicationInstant("2026-10-16T15:02:27+00:00")
