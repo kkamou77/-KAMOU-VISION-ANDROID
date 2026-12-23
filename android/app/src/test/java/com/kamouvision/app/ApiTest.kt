@@ -45,8 +45,6 @@ class ApiTest {
             Api.normalizeBase("https://example.org:8443")
         }
     }
-}
-
 
     @Test
     fun buildsValidatedSenegalJobReportRequest() {
@@ -69,4 +67,4 @@ class ApiTest {
         assertThrows(IllegalArgumentException::class.java) {
             Api.buildJobReportRequest(42L, "OTHER", "x".repeat(2001))
         }
-    }
+}
