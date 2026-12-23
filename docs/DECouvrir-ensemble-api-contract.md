@@ -51,6 +51,9 @@ Les villes et communes doivent provenir d'un référentiel administratif fiable,
 - POST /api/v1/employers/register — créer un compte employeur.
 - POST /api/v1/employers/login — connexion et jeton Bearer.
 - POST /api/v1/employers/jobs — déposer une annonce authentifiée, initialement en attente de modération.
+- GET /api/v1/employers/jobs — consulter uniquement les annonces du compte employeur connecté.
+- GET /api/v1/admin/jobs/pending — file de modération protégée par le jeton administrateur.
+- POST /api/v1/admin/jobs/{job_id}/reject — refuser une annonce en attente sans la rendre publique.
 - GET /api/v1/senegal/jobs?region_code=...&city=...&q=... — rechercher les annonces publiées.
 - GET /api/v1/senegal/jobs?latitude=...&longitude=...&radius_km=... — recherche de proximité facultative.
 - POST /api/v1/admin/jobs/{job_id}/publish — publier après validation humaine avec jeton d'administration.
@@ -58,7 +61,6 @@ Les villes et communes doivent provenir d'un référentiel administratif fiable,
 ## Endpoints encore à développer
 
 - Modification, pause et clôture d'une annonce par son employeur.
-- Espace « mes annonces » pour l'employeur.
 - Candidature intégrée à une annonce locale.
 - Signalement d'une annonce et procédure de retrait.
 - Vérification d'identité et d'existence légale de l'entreprise.
@@ -86,7 +88,7 @@ Les villes et communes doivent provenir d'un référentiel administratif fiable,
 - Une annonce publiée par un employeur authentifié et modérée est visible sur les appareils des travailleurs via l'API.
 - Les erreurs réseau, absence de résultats et annonces expirées sont gérées clairement.
 
-## État actuel au 22 décembre 2026
+## État actuel au 23 décembre 2026
 
 ### Intégré dans le code
 
@@ -95,7 +97,9 @@ Les villes et communes doivent provenir d'un référentiel administratif fiable,
 - La recherche de villes et communes utilise le référentiel ANSD RGPH-5 2023 via 221 (CC-BY 4.0). L'API source distingue un seul niveau par requête ; le backend effectue les recherches « commune » et « ville » séparément.
 - Le candidat peut saisir la ville manuellement, utiliser le GPS après autorisation explicite, ouvrir la carte et rechercher les annonces publiées par région, ville, métier ou rayon kilométrique.
 - Un employeur peut créer un compte, se connecter, saisir le lieu du chantier et envoyer une annonce en modération.
-- Les annonces en attente ne sont pas visibles aux candidats. La recherche publique ne retourne que les annonces modérées et publiées.
+- L'application Android propose « Mes annonces » : l'employeur connecté consulte ses propres annonces et voit leur état (en vérification, publiée ou refusée).
+- L'API fournit une file de modération protégée par jeton administrateur, ainsi que l'action de refus d'une annonce en attente.
+- Les annonces en attente ou refusées ne sont pas visibles aux candidats. La recherche publique ne retourne que les annonces modérées et publiées.
 - Le backend dispose d'une base employeurs SQLite séparée, prévue sur un volume persistant. Le dépôt contient un paquet Docker Compose + Caddy pour HTTPS et stockage persistant.
 
 ### Ce qui empêche encore l'ouverture réelle au public
