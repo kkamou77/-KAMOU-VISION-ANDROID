@@ -107,3 +107,15 @@ def test_feed_connector_dispatches_api_job_board_sources():
     assert result.fetched is True
     assert result.items[0].employer == "Peab Sverige AB"
     assert len(fetcher.calls) == 8
+
+
+
+def test_jobtech_connector_filters_semantically_unrelated_results():
+    unrelated = job_ad()
+    unrelated["headline"] = "Verkstadsarbetare/montör"
+    unrelated["description"] = {"text": "Arbete i verkstad med montering."}
+    unrelated["occupation"] = {"label": "Montör"}
+    fetcher = FakeFetcher(api_result({"hits": [unrelated]}))
+    result = JobTechConnector(fetcher, terms=("murare",)).collect(ENDPOINT, SOURCE)
+    assert result.fetched is True
+    assert result.item_count == 0
