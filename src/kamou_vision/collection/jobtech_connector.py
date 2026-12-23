@@ -139,6 +139,10 @@ class JobTechConnector:
                     summary_parts.append(description_text[:2500])
                 if application_url:
                     summary_parts.append(f"Lien de candidature indiqué par l'annonce : {application_url}")
+                summary_parts.append(
+                    "Candidature depuis le Sénégal et permis de travail : non confirmés. "
+                    "Contacter l'employeur avant toute démarche."
+                )
                 fingerprint = sha256(
                     f"{source.source_id}:{item_id}".encode("utf-8")
                 ).hexdigest()
