@@ -6,9 +6,10 @@ from kamou_vision.collection.feeds import FeedItem
 from kamou_vision.collection.store import CollectionStore
 
 
-def item(fingerprint="abc"):
+def item(fingerprint="abc", employer="", country="", location=""):
     return FeedItem("jobs", "Maçon coffreur", "https://jobs.example/1", "Annonce",
-                    datetime(2026, 11, 26, tzinfo=timezone.utc), "1", fingerprint)
+                    datetime(2026, 11, 26, tzinfo=timezone.utc), "1", fingerprint,
+                    employer=employer, country=country, location=location)
 
 
 def collection(items=(item(),), fetched=True, error=None):
@@ -99,6 +100,7 @@ def test_existing_database_is_migrated_without_losing_items(tmp_path):
         columns = {row[1] for row in db.execute("PRAGMA table_info(feed_items)")}
         saved = db.execute("SELECT title,change_count FROM feed_items WHERE fingerprint='legacy'").fetchone()
     assert "change_count" in columns
+    assert {"employer", "country", "location"}.issubset(columns)
     assert saved == ("Ancienne annonce", 0)
     assert store.item_history("jobs", "legacy") == []
 
@@ -115,3 +117,19 @@ def test_in_memory_store_close_is_idempotent():
     store = CollectionStore(":memory:")
     store.close()
     store.close()
+
+
+
+def test_store_persists_and_tracks_changes_to_employer_and_location(tmp_path):
+    store = CollectionStore(tmp_path / "metadata.sqlite3")
+    original = item(employer="Peab Sverige AB", country="Suède", location="Umeå")
+    changed = item(employer="Peab Sverige AB", country="Suède", location="Stockholm")
+    first = store.record(collection((original,)))
+    second = store.record(collection((changed,)))
+    assert first.stored_count == 1
+    assert second.changed_count == 1
+    history = store.item_history("jobs", "abc")
+    assert history[0]["employer"] == "Peab Sverige AB"
+    assert history[0]["country"] == "Suède"
+    assert history[0]["location"] == "Umeå"
+    assert history[1]["location"] == "Stockholm"
