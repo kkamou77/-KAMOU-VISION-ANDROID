@@ -120,7 +120,8 @@ class JobTechConnector:
                 employer = str(employer_data.get("name") or "").strip()
                 city = str(workplace.get("city") or workplace.get("municipality") or "").strip()
                 region = str(workplace.get("region") or "").strip()
-                country = str(workplace.get("country") or "Suède").strip()
+                raw_country = str(workplace.get("country") or "").strip()
+                country = "Suède" if raw_country.casefold() in {"sverige", "sweden"} else (raw_country or "Suède")
                 location = ", ".join(value for value in (city, region) if value)
                 description_text = str(
                     description.get("text") or description.get("needs")
