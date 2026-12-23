@@ -14,7 +14,7 @@ from export_public_api import export_items, load_curated_opportunities, load_cur
 def test_iefp_curated_offers_are_included_and_not_marked_confirmed():
     offers = load_curated_opportunities(
         REPO_ROOT / "data/curated_opportunities.json",
-        today=date(2026, 12, 22),
+        today=date(2026, 12, 23),
     )
     assert len(offers) == 6
     assert {offer["id"] for offer in offers} == {
@@ -71,13 +71,13 @@ def test_public_export_merges_curated_offers(tmp_path: Path):
     items = export_items(
         tmp_path / "collection.sqlite3",
         REPO_ROOT / "data/curated_opportunities.json",
-        today=date(2026, 12, 22),
+        today=date(2026, 12, 23),
     )
     assert len(items) == 7
     offer = next(item for item in items if item["id"] == "pt-iefp-1331843")
     assert offer["country"] == "Portugal"
-    assert offer["last_verified_at"] == "2026-12-22"
-    assert offer["review_due_at"] == "2026-12-23"
+    assert offer["last_verified_at"] == "2026-12-23"
+    assert offer["review_due_at"] == "2026-12-24"
     assert offer.get("collected_at") is None
     assert offer.get("first_seen_at") is None
     program = next(item for item in items if item["id"] == "it-decreto-flussi-2027")
@@ -317,3 +317,49 @@ def test_eures_official_news_feed_keeps_only_recent_dated_items():
     ]
     result = _filter_public_feed_items(items, date(2026, 12, 5))
     assert {item["id"] for item in result} == {"recent", "unfiltered-source"}
+
+
+
+def test_public_api_exports_collected_employer_country_and_location(tmp_path: Path):
+    from datetime import datetime, timezone
+    from kamou_vision.collection.feed_connector import FeedCollection
+    from kamou_vision.collection.feeds import FeedItem
+    from kamou_vision.collection.store import CollectionStore
+
+    db_path = tmp_path / "collection.sqlite3"
+    feed_item = FeedItem(
+        "se_arbetsformedlingen_jobsearch",
+        "Murare",
+        "https://arbetsformedlingen.se/platsbanken/annonser/31897162",
+        "Employeur : Peab Sverige AB",
+        datetime(2026, 12, 23, 11, 22, tzinfo=timezone.utc),
+        "31897162",
+        "sweden-31897162",
+        employer="Peab Sverige AB",
+        country="Suède",
+        location="Umeå",
+    )
+    collection = FeedCollection(
+        "se_arbetsformedlingen_jobsearch",
+        "https://jobsearch.api.jobtechdev.se/search",
+        True,
+        datetime(2026, 12, 23, tzinfo=timezone.utc),
+        200,
+        "application/json",
+        1,
+        (feed_item,),
+    )
+    with CollectionStore(db_path) as store:
+        store.record(collection)
+    items = export_items(
+        db_path,
+        tmp_path / "no-curated-offers.json",
+        today=date(2026, 12, 23),
+        announcements_path=tmp_path / "no-announcements.json",
+    )
+    result = next(item for item in items if item["source_id"] == "se_arbetsformedlingen_jobsearch")
+    assert result["publication_type"] == "EMPLOI"
+    assert result["employer"] == "Peab Sverige AB"
+    assert result["country"] == "Suède"
+    assert result["location"] == "Umeå"
+    assert result["status"] == "A_VERIFIER"

@@ -45,8 +45,11 @@ jobs:
       - name: Run one safe collection cycle
         run: kamou-scheduler --db data/collection.sqlite3 --limit 10 --force
       - name: Probe candidate public RSS feeds (diagnostic only)
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event_name == 'pull_request'
         run: python scripts/probe_candidate_feeds.py --output data/candidate_feed_probe.json
+      - name: Probe Sweden public JobSearch API (diagnostic only)
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+        run: python scripts/probe_jobtech_api.py --output data/jobtech_api_probe.json
       - name: Validate persistent SQLite database
         run: python scripts/validate_collection_db.py --db data/collection.sqlite3
       - name: Export Android JSON API

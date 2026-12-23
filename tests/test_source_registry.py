@@ -76,10 +76,10 @@ def test_portugal_iefp_portal_is_for_nonresident_third_country_candidates():
     assert source.feed_url is None
 
 
-def test_multicountry_registry_only_enables_the_validated_eures_news_feed():
+def test_multicountry_registry_enables_only_live_validated_sources():
     enabled = {item.source_id for item in ALL_REGISTRY if item.collection_enabled}
-    assert enabled == {"eu_eures_news"}
-    assert len(ALL_REGISTRY) == 17
+    assert enabled == {"eu_eures_news", "se_arbetsformedlingen_jobsearch"}
+    assert len(ALL_REGISTRY) == 18
     assert validate_registry(ALL_REGISTRY) == ()
 
 
@@ -102,10 +102,11 @@ def test_eures_news_is_enabled_and_events_remain_disabled_information_feeds():
 def test_complete_registry_includes_eu_institutional_sources_without_duplicates():
     entries = complete_registry()
     ids = {item.source_id for item in entries}
-    assert len(entries) == 32
+    assert len(entries) == 33
     assert "eu_immigration_portal_routes" in ids
     assert "eu_seasonal_workers_rules" in ids
     assert "eu_eures_news" in ids
+    assert "se_arbetsformedlingen_jobsearch" in ids
     assert "fr_service_public_work_authorisation" in ids
     assert "de_make_it_in_germany_work_visa" in ids
     assert "ie_dete_employment_permits" in ids
@@ -125,16 +126,19 @@ def test_complete_registry_includes_eu_institutional_sources_without_duplicates(
     assert canada_news.feed_url.startswith("https://api.io.canada.ca/")
     assert canada_news.collection_enabled is False
     assert len(ids) == len(entries)
-    assert [item.source_id for item in entries if item.collection_enabled] == [
-        "eu_eures_news", "ca_ircc_news_rss_fr"
-    ]
+    assert {item.source_id for item in entries if item.collection_enabled} == {
+        "eu_eures_news", "ca_ircc_news_rss_fr", "se_arbetsformedlingen_jobsearch"
+    }
+    sweden = next(item for item in entries if item.source_id == "se_arbetsformedlingen_jobsearch")
+    assert sweden.collection_enabled is True
+    assert sweden.feed_url == "https://jobsearch.api.jobtechdev.se/search"
     assert validate_registry(entries) == ()
 
 
-def test_complete_registry_report_counts_only_the_two_validated_live_feeds():
+def test_complete_registry_report_counts_only_the_three_validated_live_sources():
     report = registry_report(complete_registry())
     assert report["collection_globally_enabled"] is True
-    assert report["enabled_count"] == 2
+    assert report["enabled_count"] == 3
     assert report["registry_errors"] == []
 
 
@@ -147,3 +151,14 @@ def test_eures_news_is_activated_only_after_successful_live_feed_probe():
     assert news.source_kind == "government_news"
     assert events.collection_enabled is False
     assert validate_registry(EURES_NEWS_REGISTRY) == ()
+
+
+
+def test_sweden_jobtech_api_is_enabled_only_after_live_probe_validation():
+    source = next(item for item in complete_registry()
+                  if item.source_id == "se_arbetsformedlingen_jobsearch")
+    assert source.source_kind == "job_board_api"
+    assert source.collection_enabled is True
+    assert source.feed_url == "https://jobsearch.api.jobtechdev.se/search"
+    assert "acceptation_des_candidats_hors_ue" in source.cannot_support
+    assert validate_registry((source,)) == ()

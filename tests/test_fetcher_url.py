@@ -1,7 +1,9 @@
 import socket
 from urllib.parse import urlsplit
 
-from kamou_vision.collection.fetcher import SafeFetcher
+import json
+
+from kamou_vision.collection.fetcher import SafeFetcher, extract_text
 from kamou_vision.collection.sources import Source
 
 
@@ -61,3 +63,11 @@ def test_fetcher_percent_encodes_non_ascii_query_parameters():
     assert target.isascii()
     assert "R%C3%A9fugi%C3%A9s" in target
     assert "Citoyennet%C3%A9" in target
+
+
+
+def test_fetcher_does_not_truncate_large_json_responses_at_100kb():
+    payload = json.dumps({"hits": [{"headline": "A" * 150_000}]})
+    extracted = extract_text(payload.encode("utf-8"), "application/json")
+    assert len(extracted) == len(payload)
+    assert json.loads(extracted)["hits"][0]["headline"] == "A" * 150_000

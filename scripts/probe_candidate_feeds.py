@@ -84,11 +84,11 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default="data/candidate_feed_probe.json")
     args = parser.parse_args()
-    fetcher = SafeFetcher(timeout=6, max_bytes=1_000_000)
+    fetcher = SafeFetcher(timeout=20, max_bytes=1_000_000)
     candidates = candidate_entries()
     # Plusieurs flux peuvent être indisponibles; les tester en parallèle évite
     # qu'un délai réseau par source bloque toute la publication pendant des minutes.
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(lambda entry: probe(entry, fetcher), candidates))
     report = {
         "checked_at": datetime.now(timezone.utc).isoformat(),

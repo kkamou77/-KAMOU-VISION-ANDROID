@@ -25,11 +25,20 @@ object OpportunityRepository {
     fun fetchAndCache(context: Context, base: String): OpportunityFeed {
         val payload = Api.get(base, Api.OPPORTUNITIES_PATH)
         val feed = parse(payload)
-        context.applicationContext
+        val prefs = context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putString(CACHE_KEY, payload.toString())
-            .apply()
+
+        // Deux actualisations peuvent se terminer dans le désordre. Ne jamais
+        // remplacer un cache plus récent par une réponse plus ancienne du CDN.
+        synchronized(prefs) {
+            val cachedPayload = prefs.getString(CACHE_KEY, null)
+                ?.let { runCatching { JSONObject(it) }.getOrNull() }
+            val cachedDate = cachedPayload?.optString("generated_at").orEmpty()
+            if (cachedPayload != null && !isIncomingFeedNotOlder(cachedDate, feed.generatedAt)) {
+                return parse(cachedPayload)
+            }
+            prefs.edit().putString(CACHE_KEY, payload.toString()).apply()
+        }
         return feed
     }
 
@@ -70,6 +79,38 @@ object OpportunityRepository {
             // Un cache invalide est supprimé sans bloquer la récupération réseau.
             prefs.edit().remove(CACHE_KEY).apply()
             null
+        }
+    }
+
+    /**
+     * Compare les dates de génération du flux, pas les dates de publication des offres.
+     * Une date entrante illisible ne peut pas écraser un cache dont la date est valide.
+     */
+    internal fun isIncomingFeedNotOlder(cachedGeneratedAt: String, incomingGeneratedAt: String): Boolean {
+        val cached = parseFeedInstant(cachedGeneratedAt)
+        val incoming = parseFeedInstant(incomingGeneratedAt)
+        return when {
+            cached != null && incoming != null -> !incoming.isBefore(cached)
+            cached != null -> false
+            incoming != null -> true
+            else -> true
+        }
+    }
+
+    private fun parseFeedInstant(value: String): java.time.Instant? {
+        if (value.isBlank()) return null
+        return try {
+            java.time.OffsetDateTime.parse(value).toInstant()
+        } catch (_: Exception) {
+            try {
+                java.time.Instant.parse(value)
+            } catch (_: Exception) {
+                try {
+                    java.time.LocalDate.parse(value).atStartOfDay(java.time.ZoneOffset.UTC).toInstant()
+                } catch (_: Exception) {
+                    null
+                }
+            }
         }
     }
 

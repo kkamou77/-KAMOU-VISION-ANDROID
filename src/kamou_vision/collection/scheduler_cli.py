@@ -23,6 +23,8 @@ def build_scheduled_sources(entries: tuple[RegistryEntry, ...] | None = None) ->
         allowed_hosts = {host, f"www.{host}"}
         if entry.feed_url and urlsplit(entry.feed_url).hostname:
             allowed_hosts.add(urlsplit(entry.feed_url).hostname)
+        if entry.source_id == "se_arbetsformedlingen_jobsearch":
+            allowed_hosts.update({"arbetsformedlingen.se", "www.arbetsformedlingen.se"})
         source = Source(entry.source_id, entry.publisher,
                         f"https://{host}/", frozenset(allowed_hosts), entry.source_kind)
         scheduled.append(ScheduledSource(entry, source, SchedulePolicy()))

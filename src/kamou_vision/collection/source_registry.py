@@ -93,7 +93,7 @@ SPAIN_REGISTRY: tuple[RegistryEntry, ...] = tuple(
         publisher="SEPE / Sistema Nacional de Empleo - Espagne",
         official_domain="bnde.sistemanacionalempleo.es",
         reference_url=_SEPE_REFERENCE,
-        source_kind="job_board",
+        source_kind="job_board_api",
         documentary_status="DOMAINE_ET_REFERENCE_VERIFIES",
         checked_on="2026-12-03",
         can_support=("published_offer",),
@@ -196,10 +196,39 @@ EURES_NEWS_REGISTRY: tuple[RegistryEntry, ...] = (
     ),
 )
 
+# JobSearch officiel suédois : API publique sans clé ni inscription, licence CC0.
+# La disponibilité d'une annonce ne prouve pas que l'employeur accepte un candidat
+# résidant au Sénégal ni qu'un permis de travail sera accordé.
+SWEDEN_JOBTECH_REGISTRY: tuple[RegistryEntry, ...] = (
+    RegistryEntry(
+        source_id="se_arbetsformedlingen_jobsearch",
+        publisher="Suède - Arbetsförmedlingen / JobTech JobSearch",
+        official_domain="jobsearch.api.jobtechdev.se",
+        reference_url="https://jobsearch.api.jobtechdev.se/",
+        source_kind="job_board_api",
+        documentary_status="DOMAINE_ET_REFERENCE_VERIFIES",
+        checked_on="2026-12-23",
+        can_support=("published_offer", "publication_date", "employer_and_workplace_if_present"),
+        cannot_support=("recrutement_depuis_le_senegal", "visa_ou_permis_individuel",
+                        "engagement_d_un_employeur", "acceptation_des_candidats_hors_ue"),
+        access_policy=(
+            "API publique officielle JobSearch de l'Agence suédoise pour l'emploi. La fiche "
+            "Open Data indique une licence CC0, un accès public et aucune clé ni inscription. "
+            "Test réseau réussi le 2026-12-23 sur huit recherches métiers; réponses JSON valides "
+            "et annonces récentes reçues. Les annonces restent A_VERIFIER : cela ne prouve pas "
+            "le recrutement hors UE ni l'obtention d'un permis de travail."
+        ),
+        collection_enabled=True,
+        feed_url="https://jobsearch.api.jobtechdev.se/search",
+        publisher_reference_url="https://data.jobtechdev.se/dataservice/jobsearch/",
+    ),
+)
+
+
 # Registre historique des sources opérationnelles (Europe + portails nationaux).
 # Le catalogue européen central est ajouté par complete_registry() afin d'éviter
 # une dépendance circulaire avec europe_catalog.py.
-ALL_REGISTRY: tuple[RegistryEntry, ...] = ITALY_REGISTRY + SPAIN_REGISTRY + PORTUGAL_REGISTRY + EURES_NEWS_REGISTRY
+ALL_REGISTRY: tuple[RegistryEntry, ...] = ITALY_REGISTRY + SPAIN_REGISTRY + PORTUGAL_REGISTRY + EURES_NEWS_REGISTRY + SWEDEN_JOBTECH_REGISTRY
 
 
 def complete_registry() -> tuple[RegistryEntry, ...]:

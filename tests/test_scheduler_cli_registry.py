@@ -9,6 +9,7 @@ def test_scheduler_cli_uses_complete_multicountry_registry():
     assert "ca_ircc_news_rss" in by_id
     assert "fr_service_public_work_authorisation" in by_id
     assert "de_make_it_in_germany_work_visa" in by_id
+    assert "se_arbetsformedlingen_jobsearch" in by_id
 
     french_ircc = by_id["ca_ircc_news_rss_fr"]
     assert french_ircc.registry.collection_enabled is True
@@ -19,8 +20,14 @@ def test_scheduler_cli_uses_complete_multicountry_registry():
     )
     assert "api.io.canada.ca" in french_ircc.source.allowed_hosts
 
+    sweden = by_id["se_arbetsformedlingen_jobsearch"]
+    assert sweden.registry.collection_enabled is True
+    assert sweden.registry.source_kind == "job_board_api"
+    assert sweden.source.permits(sweden.registry.feed_url)
+    assert sweden.source.permits("https://arbetsformedlingen.se/platsbanken/annonser/12345")
 
-def test_scheduler_cli_activates_only_the_two_validated_public_feeds():
+
+def test_scheduler_cli_activates_only_the_validated_public_sources():
     sources = build_scheduled_sources()
     enabled = {item.registry.source_id for item in sources if item.registry.collection_enabled}
-    assert enabled == {"eu_eures_news", "ca_ircc_news_rss_fr"}
+    assert enabled == {"eu_eures_news", "ca_ircc_news_rss_fr", "se_arbetsformedlingen_jobsearch"}
