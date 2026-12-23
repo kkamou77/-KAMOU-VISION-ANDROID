@@ -37,7 +37,6 @@ class SenegalCoverageTest {
         assertEquals("ZG", SenegalCoverage.regionCode("Ziguinchor"))
         assertEquals(null, SenegalCoverage.regionCode("Région inconnue"))
     }
-}
 
     @Test
     fun locationUsesEveryEnabledProvider() {
