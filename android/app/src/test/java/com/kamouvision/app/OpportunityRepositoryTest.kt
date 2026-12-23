@@ -97,6 +97,15 @@ class OpportunityRepositoryTest {
     }
 
     @Test
+    fun publicationDatesAreParsedAndMissingDatesSortLast() {
+        val newest = OpportunityRepository.publicationInstant("2026-12-23T18:00:00+00:00")
+        val older = OpportunityRepository.publicationInstant("2026-10-16T15:02:27+00:00")
+        val missing = OpportunityRepository.publicationInstant("null")
+        assertTrue(newest.isAfter(older))
+        assertTrue(older.isAfter(missing))
+    }
+
+    @Test
     fun rejectsUnsupportedSchemaVersion() {
         assertThrows(IllegalArgumentException::class.java) {
             OpportunityRepository.parse(feed(item(), version = 2))
