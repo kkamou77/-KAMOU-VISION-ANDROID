@@ -79,7 +79,7 @@ def test_portugal_iefp_portal_is_for_nonresident_third_country_candidates():
 def test_multicountry_registry_only_enables_the_validated_eures_news_feed():
     enabled = {item.source_id for item in ALL_REGISTRY if item.collection_enabled}
     assert enabled == {"eu_eures_news"}
-    assert len(ALL_REGISTRY) == 17
+    assert len(ALL_REGISTRY) == 18
     assert validate_registry(ALL_REGISTRY) == ()
 
 
@@ -102,10 +102,11 @@ def test_eures_news_is_enabled_and_events_remain_disabled_information_feeds():
 def test_complete_registry_includes_eu_institutional_sources_without_duplicates():
     entries = complete_registry()
     ids = {item.source_id for item in entries}
-    assert len(entries) == 32
+    assert len(entries) == 33
     assert "eu_immigration_portal_routes" in ids
     assert "eu_seasonal_workers_rules" in ids
     assert "eu_eures_news" in ids
+    assert "se_arbetsformedlingen_jobsearch" in ids
     assert "fr_service_public_work_authorisation" in ids
     assert "de_make_it_in_germany_work_visa" in ids
     assert "ie_dete_employment_permits" in ids
@@ -128,6 +129,9 @@ def test_complete_registry_includes_eu_institutional_sources_without_duplicates(
     assert [item.source_id for item in entries if item.collection_enabled] == [
         "eu_eures_news", "ca_ircc_news_rss_fr"
     ]
+    sweden = next(item for item in entries if item.source_id == "se_arbetsformedlingen_jobsearch")
+    assert sweden.collection_enabled is False
+    assert sweden.feed_url is None
     assert validate_registry(entries) == ()
 
 
