@@ -9,6 +9,13 @@
 - `GET /api/v1/senegal/jobs` : recherche uniquement les annonces publiées. Filtres facultatifs : `region_code`, `city`, `q`; pour une recherche de proximité, envoyer `latitude`, `longitude` et `radius_km` (1 à 100 km). La réponse contient `distance_km` pour les annonces géolocalisées retenues.
 - `POST /api/v1/admin/jobs/{job_id}/publish` : publie une annonce après contrôle humain.
 
+## Gestion employeur et modération
+
+- `GET /api/v1/employers/jobs` : liste uniquement les annonces du compte employeur connecté, avec leur statut.
+- `GET /api/v1/admin/jobs/pending` : file des annonces à examiner, protégée par `X-Admin-Token`.
+- `POST /api/v1/admin/jobs/{job_id}/reject` : refuse une annonce en attente; elle ne devient jamais publique.
+- La modération doit toujours publier ou refuser explicitement une annonce. Les annonces en attente ou refusées ne sont pas visibles dans la recherche publique.
+
 ## Variables serveur obligatoires
 
 - `KAMOU_EMPLOYER_DATABASE` : chemin vers la base employeurs persistante (dans Docker : `/data/employers.sqlite3`).
