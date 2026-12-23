@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_id": "pt_iefp_nonresident",
-  "note": "Relevé manuel du portail officiel IEFP le 2026-12-22. Le filtre « Vagas para não residentes / Países Terceiros » affichait 6 offres à cette date. Chaque fiche ci-dessous a été ouverte et contrôlée. Revalidation nécessaire au 2026-12-23 : les offres peuvent être retirées ou modifiées sans préavis. L'IEFP confirme que les candidats de pays tiers non résidents peuvent consulter et candidater; cela ne garantit ni sélection ni visa.",
+  "note": "Relevé manuel du portail officiel IEFP le 2026-12-23. Le filtre « Vagas para não residentes / Países Terceiros » affichait toujours 6 offres. Les six fiches ont été contrôlées individuellement le 2026-12-23. Revalidation nécessaire au plus tard le 2026-12-24 : les offres peuvent être retirées ou modifiées sans préavis. L’IEFP confirme que les candidats de pays tiers non résidents peuvent consulter et candidater; cela ne garantit ni sélection ni visa.",
   "items": [
     {
       "id": "pt-iefp-1332142",
@@ -12,8 +12,8 @@
       "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1332142&nav=true&posAbs=1",
       "summary": "1 poste · Contrat à durée incertaine, temps complet · 1 400 EUR brut/mois + 6 EUR/jour de repas et aide au logement annoncée de 500 EUR · français très bon et anglais bon exigés · permis de conduire requis. Fonctions de planification des véhicules et chauffeurs, suivi de flotte et livraisons. Profil transport/logistique, pas maçonnerie.",
       "source_id": "pt_iefp_nonresident",
-      "last_verified_at": "2026-12-22",
-      "review_due_at": "2026-12-23"
+      "last_verified_at": "2026-12-23",
+      "review_due_at": "2026-12-24"
     },
     {
       "id": "pt-iefp-1331419",
@@ -24,8 +24,8 @@
       "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1331419&nav=true&posAbs=2",
       "summary": "1 poste · CDI, temps complet · 1 100 EUR brut/mois · début prévu le 01/03/2027 · arabe parlé et écrit de bon niveau exigé pour coordonner chauffeurs et partenaires · permis de conduire non exigé. Profil logistique/transport.",
       "source_id": "pt_iefp_nonresident",
-      "last_verified_at": "2026-12-22",
-      "review_due_at": "2026-12-23"
+      "last_verified_at": "2026-12-23",
+      "review_due_at": "2026-12-24"
     },
     {
       "id": "pt-iefp-1331748",
@@ -36,8 +36,8 @@
       "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1331748&nav=true&posAbs=3",
       "summary": "3 postes · CDI, temps complet · 1 650 EUR brut/mois + 6 EUR/jour de repas · expérience de construction exigée (minimum 12 mois) · formation et certification professionnelle en construction requises · mandarin de bon niveau exigé · permis de conduire non exigé. Offre du secteur construction, mais condition linguistique très spécifique.",
       "source_id": "pt_iefp_nonresident",
-      "last_verified_at": "2026-12-22",
-      "review_due_at": "2026-12-23"
+      "last_verified_at": "2026-12-23",
+      "review_due_at": "2026-12-24"
     },
     {
       "id": "pt-iefp-1330915",
@@ -48,8 +48,8 @@
       "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1330915&nav=true&posAbs=4",
       "summary": "1 poste · CDI, temps complet · 1 350 EUR brut/mois, repas inclus · licence universitaire en ingénierie exigée · 6 mois d'expérience minimum · anglais bon à l'oral et très bon en lecture · début prévu le 01/12/2027. Profil ingénieur, pas poste d'exécution BTP.",
       "source_id": "pt_iefp_nonresident",
-      "last_verified_at": "2026-12-22",
-      "review_due_at": "2026-12-23"
+      "last_verified_at": "2026-12-23",
+      "review_due_at": "2026-12-24"
     },
     {
       "id": "pt-iefp-1331199",
@@ -60,8 +60,8 @@
       "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1331199&nav=true&posAbs=5",
       "summary": "1 poste · CDI, temps complet · 920 EUR brut/mois · poste logé avec repas inclus · 12 mois d'expérience minimum dans l'entretien domestique et l'accompagnement d'enfants · permis de conduire non exigé. Travail résident au domicile d'une famille.",
       "source_id": "pt_iefp_nonresident",
-      "last_verified_at": "2026-12-22",
-      "review_due_at": "2026-12-23"
+      "last_verified_at": "2026-12-23",
+      "review_due_at": "2026-12-24"
     },
     {
       "id": "pt-iefp-1331843",
@@ -72,8 +72,8 @@
       "url": "https://iefponline.iefp.pt/IEFP/pesquisas/IEFP/pesquisas/detalheOfertas2.do?idRegOferta=1331843&nav=true&posAbs=6",
       "summary": "1 poste · Contrat à durée déterminée de 12 mois, temps complet · 920 EUR brut/mois + 8,50 EUR/jour de repas · activité indiquée : revêtement des sols et murs · permis de conduire requis. Offre de construction actuellement affichée dans le filtre officiel des candidats non résidents.",
       "source_id": "pt_iefp_nonresident",
-      "last_verified_at": "2026-12-22",
-      "review_due_at": "2026-12-23"
+      "last_verified_at": "2026-12-23",
+      "review_due_at": "2026-12-24"
     }
   ]
 }
