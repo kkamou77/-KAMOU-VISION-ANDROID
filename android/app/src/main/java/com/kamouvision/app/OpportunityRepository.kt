@@ -138,6 +138,22 @@ object OpportunityRepository {
         }
     }
 
+    internal fun hasActiveOpportunityFilters(
+        showTrackedOnly: Boolean,
+        showFavoritesOnly: Boolean,
+        selectedCountryFilter: String,
+        selectedContentCategory: String,
+        selectedPublicationType: String,
+        selectedJobTerms: List<String>,
+        query: String
+    ): Boolean =
+        showTrackedOnly || showFavoritesOnly ||
+            selectedCountryFilter.isNotBlank() ||
+            selectedContentCategory.isNotBlank() ||
+            selectedPublicationType.isNotBlank() ||
+            selectedJobTerms.isNotEmpty() ||
+            query.isNotBlank()
+
     fun publicationInstant(value: String): java.time.Instant {
         val raw = value.trim()
         if (raw.isBlank() || raw.equals("null", ignoreCase = true)) return java.time.Instant.EPOCH
