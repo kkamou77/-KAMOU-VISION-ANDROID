@@ -1434,19 +1434,6 @@ class MainActivity : Activity() {
             addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
         }
 
-    private fun opportunityPublicationInstant(row: Opportunity): java.time.Instant {
-        val raw = row.publishedAt.trim()
-        if (raw.isBlank() || raw.equals("null", ignoreCase = true)) return java.time.Instant.EPOCH
-        return try { java.time.OffsetDateTime.parse(raw).toInstant() }
-        catch (_: Exception) {
-            try { java.time.Instant.parse(raw) }
-            catch (_: Exception) {
-                try { java.time.LocalDate.parse(raw).atStartOfDay(java.time.ZoneOffset.UTC).toInstant() }
-                catch (_: Exception) { java.time.Instant.EPOCH }
-            }
-        }
-    }
-
     private fun updateDashboardStats() {
         if (dashboardValues.size < 5) return
         dashboardValues[0].text = opportunities.count { it.publicationType == "EMPLOI" }.toString()
@@ -2727,7 +2714,7 @@ class MainActivity : Activity() {
         val hasMatchingProfile = prefs.getString("profile_profession", "").orEmpty().isNotBlank() ||
             prefs.getString("profile_skills", "").orEmpty().isNotBlank()
         val rankedVisible = visible.sortedWith(
-            compareByDescending<Opportunity> { opportunityPublicationInstant(it) }
+            compareByDescending<Opportunity> { OpportunityRepository.publicationInstant(it.publishedAt) }
                 .thenByDescending { if (hasMatchingProfile) opportunityMatchScore(it) ?: -1 else 0 }
         )
         if (rankedVisible.isNotEmpty()) {
