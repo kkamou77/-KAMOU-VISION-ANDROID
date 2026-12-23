@@ -17,6 +17,24 @@ SEARCH_TERMS = (
     "anläggningsarbetare", "lagerarbetare", "städare", "restaurangbiträde",
 )
 _SWEDISH_TZ = ZoneInfo("Europe/Stockholm")
+_TERM_KEYWORDS = {
+    "murare": ("murare", "murar", "murverk"),
+    "betongarbetare": ("betong", "betongarbetare", "betonggjut"),
+    "armerare": ("armer", "armerare", "armering", "betong"),
+    "byggnadsarbetare": ("byggarbetare", "byggnadsarbetare", "byggprojekt",
+                         "byggbransch", "murare", "betong"),
+    "anläggningsarbetare": ("anläggning", "anläggningsarbetare", "asfalt", "markarbetare"),
+    "lagerarbetare": ("lager", "lagerarbetare", "terminalarbetare", "terminal"),
+    "städare": ("städ", "städare", "lokalvård"),
+    "restaurangbiträde": ("restaurang", "restaurangbiträde", "köksbiträde",
+                          "kök", "servering"),
+}
+
+
+def _is_relevant(term: str, title: str, description: str, occupation: str) -> bool:
+    keywords = _TERM_KEYWORDS.get(term, (term,))
+    haystack = " ".join((title, description, occupation)).casefold()
+    return any(keyword in haystack for keyword in keywords)
 
 
 def _published_at(value: str | None) -> datetime | None:
@@ -112,21 +130,24 @@ class JobTechConnector:
                 item_id = str(hit.get("id") or "").strip()
                 title = str(hit.get("headline") or "").strip()
                 url = _safe_https_url(hit.get("webpage_url"))
-                if not item_id or not title or not url or not source.permits(url):
+                description = hit.get("description") or {}
+                description_text = str(
+                    description.get("text") or description.get("needs")
+                    or description.get("requirements") or ""
+                ).strip()
+                occupation_data = hit.get("occupation") or {}
+                occupation = str(occupation_data.get("label") or "").strip()
+                if (not item_id or not title or not url or not source.permits(url)
+                        or not _is_relevant(term, title, description_text, occupation)):
                     continue
                 employer_data = hit.get("employer") or {}
                 workplace = hit.get("workplace_address") or {}
-                description = hit.get("description") or {}
                 employer = str(employer_data.get("name") or "").strip()
                 city = str(workplace.get("city") or workplace.get("municipality") or "").strip()
                 region = str(workplace.get("region") or "").strip()
                 raw_country = str(workplace.get("country") or "").strip()
                 country = "Suède" if raw_country.casefold() in {"sverige", "sweden"} else (raw_country or "Suède")
                 location = ", ".join(value for value in (city, region) if value)
-                description_text = str(
-                    description.get("text") or description.get("needs")
-                    or description.get("requirements") or ""
-                ).strip()
                 application_url = _safe_https_url(
                     (hit.get("application_details") or {}).get("url")
                 )
