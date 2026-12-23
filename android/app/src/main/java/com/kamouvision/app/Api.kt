@@ -96,6 +96,26 @@ object Api {
         }
     }
 
+    /** Build a validated report request for a published Senegal employer listing. */
+    fun buildJobReportRequest(jobId: Long, reason: String, details: String): Pair<String, JSONObject> {
+        require(jobId > 0) { "Identifiant d'annonce invalide" }
+        val normalizedReason = reason.trim().uppercase(java.util.Locale.ROOT)
+        require(normalizedReason in setOf("SCAM", "FALSE_INFORMATION", "DISCRIMINATION", "EXPIRED", "OTHER")) {
+            "Motif de signalement non reconnu"
+        }
+        val cleanDetails = details.trim()
+        require(cleanDetails.length <= 2000) { "Le signalement est trop long" }
+        return "/api/v1/senegal/jobs/$jobId/reports" to JSONObject().apply {
+            put("reason", normalizedReason)
+            put("details", cleanDetails)
+        }
+    }
+
+    fun reportSenegalJob(base: String, jobId: Long, reason: String, details: String): JSONObject {
+        val (path, payload) = buildJobReportRequest(jobId, reason, details)
+        return postJson(base, path, payload)
+    }
+
     fun get(base: String, path: String, bearerToken: String? = null): JSONObject {
         require(path.startsWith("/") && !path.startsWith("//")) { "Chemin API invalide" }
         val clean = normalizeBase(base)
