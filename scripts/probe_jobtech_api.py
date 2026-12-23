@@ -63,13 +63,15 @@ def probe_term(term: str, fetcher: SafeFetcher, source: Source, published_after:
     }
     if not fetched.fetched:
         return result
+    result["response_length"] = len(fetched.text)
     if (fetched.content_type or "").split(";")[0].strip().lower() != "application/json":
         result["error"] = "Type MIME JSON inattendu"
         return result
     try:
         payload = json.loads(fetched.text)
-    except (TypeError, ValueError):
-        result["error"] = "Réponse JSON invalide"
+    except (TypeError, ValueError) as exc:
+        result["error"] = f"Réponse JSON invalide: {type(exc).__name__}"
+        result["response_preview"] = fetched.text[:500]
         return result
     hits = payload.get("hits")
     if not isinstance(hits, list):
