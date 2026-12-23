@@ -437,3 +437,49 @@ def publish_employer_job(job_id: int, x_admin_token: str | None = Header(default
         if cursor.rowcount != 1:
             raise HTTPException(status_code=404, detail="Annonce introuvable ou déjà traitée")
     return {"job_id": job_id, "status": "PUBLISHED"}
+
+
+@app.get("/api/v1/employers/jobs")
+def list_employer_jobs(employer_id: int = Depends(_current_employer)):
+    """Liste uniquement les annonces appartenant à l'employeur connecté."""
+    with employer_connect() as db:
+        rows = db.execute(
+            """SELECT id,title,region_code,city,description,created_at,status,reviewed_at,latitude,longitude
+               FROM employer_jobs WHERE employer_id=? ORDER BY created_at DESC,id DESC""",
+            (employer_id,),
+        ).fetchall()
+    return {"items": [dict(row) for row in rows], "count": len(rows)}
+
+
+def _require_admin_token(x_admin_token: str | None) -> None:
+    admin_token = os.environ.get("KAMOU_ADMIN_TOKEN", "")
+    if len(admin_token) < 32 or not x_admin_token or not hmac.compare_digest(admin_token, x_admin_token):
+        raise HTTPException(status_code=403, detail="Action réservée à la modération")
+
+
+@app.get("/api/v1/admin/jobs/pending")
+def list_pending_employer_jobs(x_admin_token: str | None = Header(default=None)):
+    """File de modération; les coordonnées sont celles du chantier, si fournies."""
+    _require_admin_token(x_admin_token)
+    with employer_connect() as db:
+        rows = db.execute(
+            """SELECT j.id,j.title,j.region_code,j.city,j.description,j.created_at,
+                      j.latitude,j.longitude,e.company_name,e.email
+               FROM employer_jobs j JOIN employers e ON e.id=j.employer_id
+               WHERE j.status='PENDING_REVIEW' ORDER BY j.created_at ASC,j.id ASC"""
+        ).fetchall()
+    return {"items": [dict(row) for row in rows], "count": len(rows)}
+
+
+@app.post("/api/v1/admin/jobs/{job_id}/reject")
+def reject_employer_job(job_id: int, x_admin_token: str | None = Header(default=None)):
+    """Refuse une annonce en attente sans la rendre visible publiquement."""
+    _require_admin_token(x_admin_token)
+    with employer_connect() as db:
+        cursor = db.execute(
+            "UPDATE employer_jobs SET status='REJECTED', reviewed_at=? WHERE id=? AND status='PENDING_REVIEW'",
+            (int(time.time()), job_id),
+        )
+        if cursor.rowcount != 1:
+            raise HTTPException(status_code=404, detail="Annonce introuvable ou déjà traitée")
+    return {"job_id": job_id, "status": "REJECTED"}
