@@ -85,11 +85,18 @@ def probe_term(term: str, fetcher: SafeFetcher, source: Source, published_after:
         if isinstance(item, dict) and item.get("id") and item.get("headline")
     ]
     result["parseable_items"] = len(usable)
+    from urllib.parse import urlsplit
+    result["webpage_url_hosts"] = sorted({
+        urlsplit(str(item.get("webpage_url") or "")).hostname or ""
+        for item in usable if item.get("webpage_url")
+    })
     result["samples"] = [
         {
             "id": item.get("id"),
             "headline": item.get("headline"),
             "publication_date": item.get("publication_date"),
+            "webpage_url": item.get("webpage_url"),
+            "application_url": (item.get("application_details") or {}).get("url"),
             "employer": (item.get("employer") or {}).get("name"),
             "city": (item.get("workplace_address") or {}).get("city"),
         }
