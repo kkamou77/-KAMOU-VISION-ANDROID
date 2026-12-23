@@ -30,6 +30,9 @@ class FeedItem:
     item_id: str
     fingerprint: str
     verification_status: str = "A_VERIFIER"
+    employer: str = ""
+    country: str = ""
+    location: str = ""
 
 
 def _text(parent: ET.Element, paths: tuple[str, ...]) -> str:
