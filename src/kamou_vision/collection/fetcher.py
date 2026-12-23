@@ -71,7 +71,10 @@ def extract_text(body: bytes, content_type: str) -> str:
         parser = _TextExtractor()
         parser.feed(decoded)
         return " ".join(parser.parts)[:100_000]
-    return decoded.strip()[:100_000]
+    # Les réponses structurées (JSON, XML, RSS/Atom) doivent rester complètes :
+    # tronquer à 100 Ko rend les gros résultats JSON invalides même si la limite
+    # réseau max_bytes autorise explicitement leur téléchargement.
+    return decoded.strip()[:2_000_000]
 
 
 class _PinnedHTTPSConnection(http.client.HTTPSConnection):
