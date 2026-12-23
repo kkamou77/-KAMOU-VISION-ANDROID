@@ -138,6 +138,19 @@ object OpportunityRepository {
         }
     }
 
+    fun publicationInstant(value: String): java.time.Instant {
+        val raw = value.trim()
+        if (raw.isBlank() || raw.equals("null", ignoreCase = true)) return java.time.Instant.EPOCH
+        return try { java.time.OffsetDateTime.parse(raw).toInstant() }
+        catch (_: Exception) {
+            try { java.time.Instant.parse(raw) }
+            catch (_: Exception) {
+                try { java.time.LocalDate.parse(raw).atStartOfDay(java.time.ZoneOffset.UTC).toInstant() }
+                catch (_: Exception) { java.time.Instant.EPOCH }
+            }
+        }
+    }
+
     fun parse(payload: JSONObject): OpportunityFeed {
         require(payload.optInt("schema_version", -1) == 1) {
             "Version du format API non prise en charge"
