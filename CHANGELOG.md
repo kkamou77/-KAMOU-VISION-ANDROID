@@ -1,4 +1,12 @@
-# KAMOU VISION 0.67.0 — fiabilité des fiches, GPS et actualités
+# KAMOU VISION 0.68.0 — filtres fiables et classification officielle des pays
+
+- Le bouton « Effacer les filtres » reconnaît désormais le filtre de type de publication (Offres / Actualités), même lorsque celui-ci ne renvoie aucun résultat.
+- L'inférence du pays Canada ne se déclenche plus à partir d'une simple mention dans le titre ou le résumé : elle exige un indice provenant du nom de source ou d'une URL officielle IRCC / Canada.ca.
+- Ajout de tests de non-régression pour le filtre de type de publication et pour éviter les faux positifs « Canada ».
+- Les cinq corrections précédentes (GPS, date de vérification, pays Canada officiel, compteurs séparés et tri chronologique) sont conservées.
+- Version Android 0.68.0 / versionCode 68.
+- Validation CI et nouvel APK en attente; ne pas installer la version 0.67.0 en pensant qu'elle contient ces deux correctifs additionnels.
+
 
 - Les champs JSON réellement nuls sont normalisés; la fiche affiche « Dernière vérification de la fiche : Pas encore vérifiée » si aucun contrôle humain n'est enregistré.
 - Le bouton GPS affiche un état de recherche immédiat, puis le résultat de localisation ou le refus d'autorisation.
