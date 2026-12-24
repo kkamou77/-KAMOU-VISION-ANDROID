@@ -235,15 +235,7 @@ class MainActivity : Activity() {
         // En-tête de marque inspiré de l’identité institutionnelle KAMOU VISION.
         content.addView(buildBrandHeader(), params().apply { bottomMargin = dp(12) })
 
-        // Initialise le carrousel avant son démarrage en fin de construction de l’écran.
-        content.addView(buildHomeBannerCarousel(), params().apply { bottomMargin = dp(12) })
-        content.addView(buildSocialStories(), params().apply { bottomMargin = dp(12) })
-        content.addView(buildSocialComposer(), params().apply { bottomMargin = dp(14) })
-        content.addView(text("FIL D’ACTUALITÉ KAMOU VISION", 15f, INK, true).apply {
-            setPadding(dp(2), dp(2), 0, dp(9))
-        })
-
-        // Recherche placée tôt dans le parcours, avec recherche vocale conservée.
+        // Le fil d'offres est volontairement placé juste après la recherche, comme dans la vidéo de référence.\n        // Recherche placée tôt dans le parcours, avec recherche vocale conservée.
         content.addView(text("QUE RECHERCHEZ-VOUS ?", 12f, 0xFFD4AF37.toInt(), true).apply {
             setPadding(dp(2), dp(5), 0, dp(8))
         })
@@ -293,103 +285,6 @@ class MainActivity : Activity() {
         }, params(dp(54), dp(54)).apply { leftMargin = dp(8) })
         content.addView(searchRow, params().apply { bottomMargin = dp(16) })
 
-        // Indicateurs regroupés sur une seule ligne au lieu de multiplier les panneaux.
-        content.addView(text("MON ESPACE", 16f, INK, true).apply {
-            setPadding(dp(2), dp(13), 0, dp(9))
-        })
-        val dashboardRow = horizontalRow()
-        listOf("Offres", "Favoris", "Suivis", "À vérifier").forEachIndexed { index, label ->
-            val tile = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                setPadding(dp(3), dp(11), dp(3), dp(10))
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(SURFACE)
-                    cornerRadius = dp(15).toFloat()
-                    setStroke(dp(1), BORDER)
-                }
-            }
-            val statIcons = listOf(
-                R.drawable.ic_stat_offers,
-                R.drawable.ic_nav_favorites,
-                R.drawable.ic_nav_tracking,
-                R.drawable.ic_stat_review
-            )
-            tile.addView(ImageView(this).apply {
-                setImageResource(statIcons[index])
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                contentDescription = null
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, LinearLayout.LayoutParams(dp(18), dp(18)).apply { bottomMargin = dp(1) })
-            val value = text("0", 19f, 0xFFD4AF37.toInt(), true)
-            dashboardValues.add(value)
-            tile.addView(value)
-            tile.addView(text(label, 9.5f, MUTED, true).apply { gravity = Gravity.CENTER })
-            tile.isClickable = true
-            tile.isFocusable = true
-            tile.contentDescription = "$label. Ouvrir cette rubrique."
-            tile.setOnClickListener {
-                when (index) {
-                    0 -> {
-                        showFavoritesOnly = false; showTrackedOnly = false
-                        selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
-                        searchField.setText("")
-                        renderOpportunities()
-                    }
-                    1 -> {
-                        showFavoritesOnly = true; showTrackedOnly = false
-                        selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
-                        searchField.setText("")
-                        renderOpportunities()
-                    }
-                    2 -> {
-                        showTrackedOnly = true; showFavoritesOnly = false
-                        selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
-                        searchField.setText("")
-                        renderOpportunities()
-                    }
-                    3 -> showVerificationHelp()
-                }
-                if (index != 3) scrollToOpportunityResults()
-            }
-            dashboardRow.addView(tile, LinearLayout.LayoutParams(0, dp(76), 1f).apply {
-                if (index > 0) leftMargin = dp(6)
-            })
-        }
-        content.addView(dashboardRow, params().apply { bottomMargin = dp(14) })
-
-        val profileCard = card()
-        profileCard.addView(text("MON PROJET PROFESSIONNEL", 12f, 0xFFD4AF37.toInt(), true))
-        val completion = profileCompletionPercent()
-        profileCard.addView(text(
-            if (completion == 0) "Commencez votre projet professionnel" else "Votre profil : $completion % complété",
-            17f, INK, true
-        ).apply { setPadding(0, dp(6), 0, dp(5)) })
-        profileCard.addView(text(
-            if (completion == 0) "Indiquez votre métier, votre expérience et le pays où vous souhaitez travailler pour recevoir des offres mieux ciblées."
-            else "Complétez vos compétences et vos langues pour affiner les résultats.",
-            12f, MUTED
-        ).apply { setPadding(0, 0, 0, dp(8)) })
-        profileCard.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 100
-            progress = profileCompletionPercent()
-            progressTintList = android.content.res.ColorStateList.valueOf(0xFFD4AF37.toInt())
-            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(BORDER)
-        }, params().apply { bottomMargin = dp(10) })
-        profileCard.addView(actionButton("Modifier mon profil", ::showProfileEditor, true))
-        content.addView(profileCard)
-
-        val discoverCard = card()
-        discoverCard.addView(text("DÉCOUVRIR ENSEMBLE · SÉNÉGAL", 12f, GOLD, true))
-        discoverCard.addView(text("Emplois, employeurs et chantiers dans les 14 régions, de Dakar à Ziguinchor.", 14f, INK, true).apply {
-            setPadding(0, dp(6), 0, dp(8))
-        })
-        discoverCard.addView(text("Choisissez une région et une ville, ou utilisez le GPS pour rechercher les annonces proches.", 12f, MUTED).apply {
-            setPadding(0, 0, 0, dp(9))
-        })
-        discoverCard.addView(actionButton("Découvrir les emplois au Sénégal", ::showDiscoverTogether, true))
-        content.addView(discoverCard, params().apply { topMargin = dp(12); bottomMargin = dp(12) })
-
         // Etat de synchronisation visible, sans prendre la place d'une grande carte.
         status = text("Connexion au serveur…", 12f, 0xFFF0D99A.toInt(), true).apply {
             setPadding(dp(12), dp(10), dp(12), dp(10))
@@ -415,39 +310,13 @@ class MainActivity : Activity() {
             setPadding(dp(2), dp(10), dp(2), dp(18))
         })
 
-        val alerts = card()
-        alerts.addView(text("CENTRE D’ALERTES", 12f, 0xFFD4AF37.toInt(), true))
-        alerts.addView(text("Retrouvez les rappels de candidatures et les notifications importantes.", 13f, INK).apply {
-            setPadding(0, dp(6), 0, dp(10))
-        })
-        alerts.addView(actionButton("Consulter mes notifications", ::showNotificationCenter))
-        content.addView(alerts, params().apply { bottomMargin = dp(14) })
-
-        content.addView(buildSocialDestination(
-            "ESPACE VIDÉOS",
-            "Vidéos et témoignages",
-            "Un espace pour découvrir des conseils métiers, des témoignages de travailleurs, des présentations de formations et des informations utiles. Les vidéos seront publiées ici après connexion du service média.",
-            "Comprendre l'espace vidéos"
-        ) {
-            showSocialModule("Espace vidéos", "Cet espace est préparé. La lecture, l'envoi et l'hébergement des vidéos nécessitent encore le service média.")
-        }, params().apply { bottomMargin = dp(12) })
-
-        content.addView(buildSocialDestination(
-            "GROUPES COMMUNAUTAIRES",
-            "Groupes et entraide",
-            "Des communautés seront organisées par métier, pays, formation et projet professionnel pour faciliter les échanges entre membres.",
-            "Découvrir les groupes"
-        ) {
-            showCommunityGroupsDialog()
-        }, params().apply { bottomMargin = dp(16) })
-
         scroll.addView(content)
         root.addView(buildTopBar(), params())
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(buildBottomNavigation(), params())
         setContentView(root)
         root.requestApplyInsets()
-        homeBannerFlipper.startFlipping()
+        if (::homeBannerFlipper.isInitialized) homeBannerFlipper.startFlipping()
     }
 
     private fun showDiscoverTogether() {
