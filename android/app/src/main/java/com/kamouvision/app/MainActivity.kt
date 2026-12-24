@@ -286,7 +286,7 @@ class MainActivity : Activity() {
         content.addView(searchRow, params().apply { bottomMargin = dp(16) })
 
         // Etat de synchronisation visible, sans prendre la place d'une grande carte.
-        status = text("Connexion au serveur…", 12f, 0xFFF0D99A.toInt(), true).apply {
+        status = text("Mise à jour des offres…", 12f, 0xFFF0D99A.toInt(), true).apply {
             setPadding(dp(12), dp(10), dp(12), dp(10))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(BG)
@@ -2595,40 +2595,32 @@ class MainActivity : Activity() {
     private fun restoreCachedFeed() {
         val feed = OpportunityRepository.readCached(this) ?: return
         opportunities = uniqueOpportunities(feed.items)
-        val generatedAt = feed.generatedAt
-            .replace("T", " ").take(19).ifBlank { "date inconnue" }
         status.text = "Offres enregistrées sur cet appareil"
         renderOpportunities()
     }
 
     private fun refresh() {
         val base = (prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
-        status.text = "Connexion au serveur…"
+        status.text = "Mise à jour des offres…"
         Thread {
             try {
                 val fetchResult = OpportunityRepository.fetchAndCacheWithFallback(this, base, DEFAULT_API_BASE)
                 val feed = fetchResult.feed
                 runOnUiThread {
                     opportunities = uniqueOpportunities(feed.items)
-                    val generatedAt = feed.generatedAt
-                        .replace("T", " ").take(19).ifBlank { "date inconnue" }
-                    val updatedLabel = generatedAt.takeIf { it != "date inconnue" }?.let { " · $it UTC" }.orEmpty()
                     status.text = when {
-                        fetchResult.fallbackUsed -> "Flux public chargé · ${feed.items.size} publications$updatedLabel"
-                        feed.items.isEmpty() -> "Aucune publication dans le flux$updatedLabel"
-                        else -> "Connexion Internet OK · ${feed.items.size} publications chargées$updatedLabel"
+                        fetchResult.fallbackUsed -> "${feed.items.size} offres disponibles"
+                        feed.items.isEmpty() -> "Aucune offre publiée pour le moment"
+                        else -> "${feed.items.size} offres disponibles"
                     }
                     renderOpportunities()
                 }
             } catch (e: Exception) {
-                val reason = (e.localizedMessage ?: e.javaClass.simpleName)
-                    .replace("\\s+".toRegex(), " ")
-                    .take(140)
                 runOnUiThread {
                     status.text = if (opportunities.isEmpty()) {
-                        "Connexion impossible : $reason"
+                        "Impossible de charger les offres. Vérifiez votre connexion puis réessayez."
                     } else {
-                        "Actualisation impossible : $reason · anciennes données conservées"
+                        "Mise à jour impossible. Vos offres enregistrées restent disponibles."
                     }
                     renderOpportunities()
                 }
