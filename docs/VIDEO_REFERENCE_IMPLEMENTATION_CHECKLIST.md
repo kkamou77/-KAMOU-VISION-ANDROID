@@ -45,21 +45,21 @@ Avant toute modification, vérifier les fonctions existantes et les rattacher à
 - profil professionnel, préférences, synchronisation et notifications ;
 - espaces communautaires et vidéos, qui restent accessibles sans encombrer les cinq destinations principales.
 
-## 5. Écarts à traiter dans l'application Android
+## 5. État d'implémentation dans l'application Android
 
-- Remplacer la page unique trop longue par une navigation réelle à cinq destinations, en réutilisant les fonctions existantes.
-- Garder la barre inférieure fixe, visible et distincte de la barre système Android sur les tailles d'écran et modes de navigation pris en charge.
-- Mettre le flux d'offres au premier plan ; ne pas faire précéder les offres par plusieurs grands panneaux sociaux ou tableaux de bord.
-- Donner à « Régions » son propre écran de découverte territoriale, sans perdre la recherche manuelle par ville ni l'option GPS.
-- Donner à « Hors-ligne » son écran de favoris et de préparations locales, avec état vide explicite.
-- Donner à « Suivi » son écran de candidatures, avec statuts et dates lisibles.
-- Regrouper les paramètres et contrôles du compte dans « Profil ».
+- [x] Ajouter une navigation à cinq destinations et des vues dédiées Offres, Régions, Hors-ligne, Suivi et Profil, en réutilisant les fonctions existantes.
+- [x] Garder la barre inférieure fixe, visible et distincte de la barre système Android dans la structure de l'activité ; validation multi-tailles encore à effectuer.
+- [x] Mettre le flux d'offres au premier plan et retirer de l'accueil les grands panneaux qui repoussaient les annonces.
+- [x] Donner à « Régions » son propre écran avec les 14 régions et l'accès à la recherche manuelle par ville et au GPS.
+- [x] Donner à « Hors-ligne » son écran de favoris et de préparations locales, avec état vide explicite.
+- [x] Donner à « Suivi » son écran de candidatures, avec statuts et dates lisibles.
+- [x] Regrouper le profil professionnel, la synchronisation, les notifications et la sauvegarde dans « Profil ».
 - Conserver les statuts « confirmé / à vérifier » sans promouvoir une annonce non contrôlée.
 - Réduire les contenus des cartes à une présentation compacte et développer les détails à la demande.
 
 ## 6. Critères d'acceptation avant livraison
 
-- Les cinq destinations sont accessibles par la barre fixe et indiquent clairement l'onglet actif.
+- [x] Les cinq destinations sont accessibles par la barre fixe et indiquent clairement l'onglet actif au niveau du code.\n- [ ] Confirmer l'affichage et l'interaction des cinq destinations sur émulateur et appareils physiques.
 - Aucun contenu ne recouvre la barre inférieure ; aucun libellé n'est tronqué sur les tailles d'écran cibles.
 - Les actions de recherche, filtre, favori, préparation hors ligne et mise à jour de candidature fonctionnent après navigation entre les écrans.
 - Les données locales persistent après fermeture/réouverture de l'application.
