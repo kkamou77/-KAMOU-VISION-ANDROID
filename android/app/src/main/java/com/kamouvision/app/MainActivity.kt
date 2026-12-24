@@ -235,7 +235,8 @@ class MainActivity : Activity() {
         // En-tête de marque inspiré de l’identité institutionnelle KAMOU VISION.
         content.addView(buildBrandHeader(), params().apply { bottomMargin = dp(12) })
 
-        // Le fil d'offres est volontairement placé juste après la recherche, comme dans la vidéo de référence.\n        // Recherche placée tôt dans le parcours, avec recherche vocale conservée.
+        // Le fil d'offres est volontairement placé juste après la recherche, comme dans la vidéo de référence.
+        // Recherche placée tôt dans le parcours, avec recherche vocale conservée.
         content.addView(text("QUE RECHERCHEZ-VOUS ?", 12f, 0xFFD4AF37.toInt(), true).apply {
             setPadding(dp(2), dp(5), 0, dp(8))
         })
