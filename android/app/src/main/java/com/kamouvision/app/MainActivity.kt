@@ -1866,8 +1866,10 @@ class MainActivity : Activity() {
         })
         content.addView(card().apply {
             addView(text("MES DONNÉES", 12f, GOLD, true))
+            addView(text("Conservez une copie de vos informations et restaurez-la lorsque nécessaire.", 12f, MUTED).apply {
+                setPadding(0, dp(5), 0, dp(8))
+            })
             addView(actionButton("Exporter / importer mes données", ::showBackupOptions))
-            addView(actionButton("Centre de notifications", ::showNotificationCenter))
         })
     }
 
