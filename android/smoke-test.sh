@@ -65,7 +65,8 @@ fi
 # La vérification porte sur l'écran, les cibles tactiles et le service planifié.
 # Tester les cinq zones tactiles de la barre inférieure à partir de leurs
 # limites réelles exposées par l'arbre d'accessibilité Android.
-for label in "Accueil" "Vidéos" "Groupes" "Alertes" "Menu"; do
+while IFS='|' read -r label target expected; do
+  [ -n "$label" ] || continue
   # Chaque onglet est testé depuis un écran d'accueil propre. Ne pas envoyer
   # BACK après le clic : sur Accueil, BACK quitte normalement l'application.
   adb shell am force-stop com.kamouvision.app
@@ -78,11 +79,11 @@ for label in "Accueil" "Vidéos" "Groupes" "Alertes" "Menu"; do
     exit 1
   fi
   dump_ui
-  BOUNDS=$(python - "$WINDOW_XML" "$label" <<'PY'
+  BOUNDS=$(python - "$WINDOW_XML" "$target" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
 root = ET.parse(sys.argv[1]).getroot()
-target = "Navigation: " + sys.argv[2]
+target = sys.argv[2]
 for node in root.iter("node"):
     if node.attrib.get("content-desc") == target:
         print(node.attrib.get("bounds", ""))
@@ -111,7 +112,19 @@ PY
     dump_diagnostics
     exit 1
   fi
-done
+  dump_ui
+  if ! grep -q "$expected" "$WINDOW_XML"; then
+    echo "L'écran attendu n'a pas été affiché après le bouton $label."
+    dump_diagnostics
+    exit 1
+  fi
+done <<'DESTINATIONS'
+Offres|Offres et recherche d'emploi|FIL INTERNATIONAL
+Régions|Découvrir les régions du Sénégal et l'international|14 RÉGIONS
+Hors-ligne|Favoris et contenus conservés hors connexion|MES FAVORIS
+Suivi|Suivre mes candidatures|SUIVI PERSONNEL
+Profil|Mon profil et mes paramètres|MON PROFIL PROFESSIONNEL
+DESTINATIONS
 
 adb shell input keyevent KEYCODE_HOME
 sleep 2
@@ -129,4 +142,4 @@ if grep -E "FATAL EXCEPTION|ANR in com\\.kamouvision\\.app|Process: com\\.kamouv
   exit 1
 fi
 
-echo "Smoke test réussi : installation, écran principal, cinq zones tactiles de navigation, WorkManager et absence de crash/ANR."
+echo "Smoke test réussi : installation, écran principal, cinq écrans dédiés et leurs zones tactiles, WorkManager et absence de crash/ANR."
