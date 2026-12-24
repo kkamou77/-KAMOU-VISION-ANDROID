@@ -49,6 +49,7 @@ class MainActivity : Activity() {
     private var likedOpportunityIds: Set<String> = emptySet()
     private var showFavoritesOnly = false
     private var showTrackedOnly = false
+    private var currentDestination: String = "Offres"
     private var selectedJobTerms: List<String> = emptyList()
     private var selectedCountryFilter: String = ""
     private var selectedContentCategory: String = ""
@@ -1749,38 +1750,113 @@ class MainActivity : Activity() {
     private fun buildBottomNavigation(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
-        setPadding(dp(5), dp(3), dp(5), dp(3))
+        setPadding(dp(5), dp(4), dp(5), dp(4))
         setBackgroundColor(NAVY)
-        addView(navButton(R.drawable.ic_nav_home, "Accueil") {
-            showFavoritesOnly = false; showTrackedOnly = false
-            selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
-            searchField.setText("")
-            content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) }
-        }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton(R.drawable.ic_nav_video, "Vidéos") {
-            scrollToSocialDestination("ESPACE VIDÉOS")
-        }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton(R.drawable.ic_nav_groups, "Groupes") {
-            scrollToSocialDestination("GROUPES COMMUNAUTAIRES")
-        }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton(R.drawable.ic_nav_bell, "Alertes") {
-            showNotificationCenter()
-        }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        addView(navButton(R.drawable.ic_nav_menu, "Menu") {
-            showMainMenu(this)
-        }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        val destinations = listOf(
+            Triple("Offres", R.drawable.ic_stat_offers, "Offres et recherche d'emploi"),
+            Triple("Régions", R.drawable.ic_nav_search, "Découvrir les régions du Sénégal et l'international"),
+            Triple("Hors-ligne", R.drawable.ic_nav_favorites, "Favoris et contenus conservés hors connexion"),
+            Triple("Suivi", R.drawable.ic_nav_tracking, "Suivre mes candidatures"),
+            Triple("Profil", R.drawable.ic_nav_profile, "Mon profil et mes paramètres")
+        )
+        destinations.forEach { (label, icon, description) ->
+            addView(navButton(icon, label, currentDestination == label, description) {
+                selectDestination(label)
+            }, LinearLayout.LayoutParams(0, dp(58), 1f))
+        }
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        contentDescription = "Navigation principale KAMOU VISION"
     }
 
-    private fun navButton(icon: Int, label: String, action: () -> Unit): LinearLayout =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            isClickable = true; isFocusable = true; contentDescription = "Navigation: $label"; setOnClickListener { action() }
-            addView(ImageView(this@MainActivity).apply {
-                setImageResource(icon); scaleType = ImageView.ScaleType.FIT_CENTER
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, LinearLayout.LayoutParams(dp(22), dp(22)))
-            addView(text(label, 9.5f, GOLD, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(1), 0, 0); contentDescription = "Navigation: $label" })
+    private fun navButton(
+        icon: Int,
+        label: String,
+        selected: Boolean,
+        description: String,
+        action: () -> Unit
+    ): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        isClickable = true
+        isFocusable = true
+        contentDescription = description
+        setBackgroundResource(android.R.drawable.list_selector_background)
+        setOnClickListener { action() }
+        val tint = if (selected) GOLD else MUTED
+        addView(ImageView(this@MainActivity).apply {
+            setImageResource(icon)
+            setColorFilter(tint)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(dp(20), dp(20)))
+        addView(text(label, 9.5f, tint, selected).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(3), 0, 0)
+            maxLines = 1
+            contentDescription = null
+        })
+        if (selected) {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF1A3A62.toInt())
+                cornerRadius = dp(11).toFloat()
+                setStroke(dp(1), GOLD)
+            }
         }
+    }
+
+    private fun selectDestination(destination: String) {
+        currentDestination = destination
+        when (destination) {
+            "Offres" -> {
+                showFavoritesOnly = false
+                showTrackedOnly = false
+                selectedJobTerms = emptyList()
+                selectedCountryFilter = ""
+                selectedContentCategory = ""
+                if (::searchField.isInitialized) searchField.setText("")
+                renderOpportunities()
+                if (::content.isInitialized) (content.parent as? ScrollView)?.smoothScrollTo(0, 0)
+            }
+            "Régions" -> showSenegalJobSearch()
+            "Hors-ligne" -> {
+                showFavoritesOnly = true
+                showTrackedOnly = false
+                selectedJobTerms = emptyList()
+                selectedCountryFilter = ""
+                selectedContentCategory = ""
+                if (::searchField.isInitialized) searchField.setText("")
+                renderOpportunities()
+                scrollToOpportunityResults()
+                Toast.makeText(this, "Vos favoris sont affichés. Les préparations hors ligne restent accessibles depuis le menu Plus.", Toast.LENGTH_LONG).show()
+            }
+            "Suivi" -> {
+                showTrackedOnly = true
+                showFavoritesOnly = false
+                selectedJobTerms = emptyList()
+                selectedCountryFilter = ""
+                selectedContentCategory = ""
+                if (::searchField.isInitialized) searchField.setText("")
+                renderOpportunities()
+                scrollToOpportunityResults()
+            }
+            "Profil" -> showProfileEditor()
+        }
+        // Met à jour l'état visuel de l'onglet sélectionné sans reconstruire le flux.
+        val nav = root.getChildAt(root.childCount - 1) as? LinearLayout ?: return
+        nav.removeAllViews()
+        val destinations = listOf(
+            Triple("Offres", R.drawable.ic_stat_offers, "Offres et recherche d'emploi"),
+            Triple("Régions", R.drawable.ic_nav_search, "Découvrir les régions du Sénégal et l'international"),
+            Triple("Hors-ligne", R.drawable.ic_nav_favorites, "Favoris et contenus conservés hors connexion"),
+            Triple("Suivi", R.drawable.ic_nav_tracking, "Suivre mes candidatures"),
+            Triple("Profil", R.drawable.ic_nav_profile, "Mon profil et mes paramètres")
+        )
+        destinations.forEach { (label, icon, description) ->
+            nav.addView(navButton(icon, label, currentDestination == label, description) {
+                selectDestination(label)
+            }, LinearLayout.LayoutParams(0, dp(58), 1f))
+        }
+    }
 
     private fun profileCompletionPercent(): Int {
         val required = listOf("full_name", "profession", "experience", "skills", "languages", "nationality", "country")
