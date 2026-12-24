@@ -1732,11 +1732,33 @@ class MainActivity : Activity() {
     }
 
     private fun showSocialModule(title: String, detail: String) {
-        AlertDialog.Builder(this)
-            .setTitle(title)
-            .setMessage(detail)
-            .setPositiveButton("D'accord", null)
-            .show()
+        // Dialogues sociaux : conserver l'identité visuelle KAMOU VISION,
+        // sans le panneau gris standard du thème Android.
+        val dialog = android.app.Dialog(this)
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(20), dp(22), dp(18))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(BG)
+                cornerRadius = dp(22).toFloat()
+                setStroke(dp(1), GOLD)
+            }
+        }
+        panel.addView(text(title.uppercase(), 13f, GOLD, true))
+        panel.addView(text(detail, 15f, INK, true).apply {
+            setPadding(0, dp(12), 0, dp(18))
+        })
+        panel.addView(actionButton("Fermer", { dialog.dismiss() }, true))
+        dialog.setContentView(panel)
+        dialog.setOnCancelListener { dialog.dismiss() }
+        dialog.show()
+        dialog.window?.setBackgroundDrawable(
+            android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
+        )
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.88f).toInt(),
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+        )
     }
 
     private fun horizontalRow() = LinearLayout(this).apply {
