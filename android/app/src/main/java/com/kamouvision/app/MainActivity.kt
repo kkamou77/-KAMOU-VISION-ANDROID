@@ -577,7 +577,7 @@ class MainActivity : Activity() {
         }.start()
     }
 
-    private fun showSenegalJobSearch() {
+    private fun showSenegalJobSearch(initialRegion: String = "Toutes les régions") {
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(10), dp(18), dp(4))
@@ -590,6 +590,7 @@ class MainActivity : Activity() {
                 android.R.layout.simple_spinner_dropdown_item,
                 listOf("Toutes les régions") + SenegalCoverage.regions
             )
+            setSelection((listOf("Toutes les régions") + SenegalCoverage.regions).indexOf(initialRegion).coerceAtLeast(0))
         }
         val city = EditText(this).apply { hint = "Ville ou commune"; setSingleLine(true) }
         val profession = EditText(this).apply { hint = "Métier recherché"; setSingleLine(true) }
@@ -1804,44 +1805,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun selectDestination(destination: String) {
-        currentDestination = destination
-        when (destination) {
-            "Offres" -> {
-                showFavoritesOnly = false
-                showTrackedOnly = false
-                selectedJobTerms = emptyList()
-                selectedCountryFilter = ""
-                selectedContentCategory = ""
-                if (::searchField.isInitialized) searchField.setText("")
-                renderOpportunities()
-                if (::content.isInitialized) (content.parent as? ScrollView)?.smoothScrollTo(0, 0)
-            }
-            "Régions" -> showSenegalJobSearch()
-            "Hors-ligne" -> {
-                showFavoritesOnly = true
-                showTrackedOnly = false
-                selectedJobTerms = emptyList()
-                selectedCountryFilter = ""
-                selectedContentCategory = ""
-                if (::searchField.isInitialized) searchField.setText("")
-                renderOpportunities()
-                scrollToOpportunityResults()
-                Toast.makeText(this, "Vos favoris sont affichés. Les préparations hors ligne restent accessibles depuis le menu Plus.", Toast.LENGTH_LONG).show()
-            }
-            "Suivi" -> {
-                showTrackedOnly = true
-                showFavoritesOnly = false
-                selectedJobTerms = emptyList()
-                selectedCountryFilter = ""
-                selectedContentCategory = ""
-                if (::searchField.isInitialized) searchField.setText("")
-                renderOpportunities()
-                scrollToOpportunityResults()
-            }
-            "Profil" -> showProfileEditor()
-        }
-        // Met à jour l'état visuel de l'onglet sélectionné sans reconstruire le flux.
+    private fun refreshBottomNavigation() {
         val nav = root.getChildAt(root.childCount - 1) as? LinearLayout ?: return
         nav.removeAllViews()
         val destinations = listOf(
@@ -1856,6 +1820,208 @@ class MainActivity : Activity() {
                 selectDestination(label)
             }, LinearLayout.LayoutParams(0, dp(58), 1f))
         }
+    }
+
+    private fun renderDestinationShell(title: String, subtitle: String) {
+        content.removeAllViews()
+        content.addView(buildBrandHeader(), params().apply { bottomMargin = dp(18) })
+        content.addView(text(title, 22f, INK, true).apply { setPadding(0, 0, 0, dp(5)) })
+        content.addView(text(subtitle, 13f, MUTED).apply { setPadding(0, 0, 0, dp(18)) })
+    }
+
+    private fun renderRegionsPage() {
+        renderDestinationShell(
+            "Territoires du Sénégal & International",
+            "Explorez les opportunités par région, ville ou pays. Le GPS reste facultatif."
+        )
+        content.addView(card().apply {
+            addView(text("SÉNÉGAL · 14 RÉGIONS", 12f, GOLD, true))
+            addView(text("Choisissez une région pour préciser votre recherche d'emploi, d'employeurs et de chantiers.", 13f, MUTED).apply {
+                setPadding(0, dp(6), 0, dp(10))
+            })
+            addView(actionButton("Toutes les régions", { showSenegalJobSearch() }, true))
+            addView(actionButton("Recherche par ville et GPS", { showSenegalJobSearch() }))
+        })
+        SenegalCoverage.regions.forEach { region ->
+            content.addView(card().apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(text(region, 15f, INK, true))
+                    addView(text("Sénégal · Recherche locale", 11f, MUTED))
+                }, LinearLayout.LayoutParams(0, -2, 1f))
+                addView(actionButton("Explorer", { showSenegalJobSearch(region) }, true), params(dp(108), dp(46)))
+            })
+        }
+        content.addView(card().apply {
+            addView(text("INTERNATIONAL", 12f, GOLD, true))
+            addView(text("Cherchez aussi des offres et des programmes légaux dans d'autres pays.", 13f, MUTED).apply {
+                setPadding(0, dp(5), 0, dp(8))
+            })
+            addView(actionButton("Choisir un métier et un pays", ::showGuidedSearch, true))
+        })
+    }
+
+    private fun renderOfflinePage() {
+        renderDestinationShell(
+            "Favoris & Hors-ligne",
+            "Retrouvez les offres enregistrées et les candidatures préparées sur ce téléphone."
+        )
+        val favoriteRows = opportunities.filter { favoriteIds.contains(it.id) }
+        val drafts = try {
+            org.json.JSONArray(prefs.getString("offline_application_drafts", "[]") ?: "[]")
+        } catch (_: Exception) {
+            org.json.JSONArray()
+        }
+        content.addView(card().apply {
+            addView(text("MES FAVORIS", 12f, GOLD, true))
+            addView(text("${favoriteRows.size} offre(s) enregistrée(s)", 17f, INK, true).apply {
+                setPadding(0, dp(5), 0, dp(4))
+            })
+            addView(text("Les favoris sont conservés localement sur cet appareil.", 12f, MUTED))
+        })
+        if (favoriteRows.isEmpty()) {
+            content.addView(card().apply {
+                addView(text("Aucun favori pour le moment.", 14f, MUTED, true))
+                addView(text("Depuis une offre, touchez « Favoris » pour la retrouver ici.", 12f, MUTED).apply {
+                    setPadding(0, dp(5), 0, dp(8))
+                })
+                addView(actionButton("Revenir aux offres", { selectDestination("Offres") }, true))
+            })
+        } else favoriteRows.forEach { row ->
+            content.addView(card().apply {
+                addView(text(row.title, 15f, INK, true))
+                addView(text("${row.employer} · ${row.country}", 12f, MUTED).apply { setPadding(0, dp(4), 0, dp(8)) })
+                addView(actionButton("Retirer des favoris", {
+                    favoriteIds = favoriteIds - row.id
+                    prefs.edit().putStringSet("favorite_ids", favoriteIds).apply()
+                    renderOfflinePage()
+                }))
+            })
+        }
+        content.addView(card().apply {
+            addView(text("PRÉPARATIONS HORS CONNEXION", 12f, GOLD, true))
+            addView(text("${drafts.length()} candidature(s) préparée(s)", 17f, INK, true).apply {
+                setPadding(0, dp(5), 0, dp(4))
+            })
+            addView(text("Les informations sont enregistrées sur le téléphone. Une connexion reste nécessaire pour candidater sur le site officiel.", 12f, MUTED))
+            addView(actionButton("Consulter mes préparations", ::showOfflineApplicationDrafts, true).apply {
+                layoutParams = params().apply { topMargin = dp(10) }
+            })
+        })
+        for (index in 0 until drafts.length()) {
+            val draft = drafts.optJSONObject(index) ?: continue
+            content.addView(card().apply {
+                addView(text(draft.optString("title", "Candidature"), 14f, INK, true))
+                addView(text("${draft.optString("employer")} · ${draft.optString("country")}", 12f, MUTED).apply {
+                    setPadding(0, dp(4), 0, dp(4))
+                })
+                addView(text("Enregistrée sur ce téléphone", 11f, GOLD, true))
+            })
+        }
+        content.addView(actionButton("Actualiser les offres", {
+            selectDestination("Offres")
+            scheduleSync()
+        }))
+    }
+
+    private fun renderTrackingPage() {
+        renderDestinationShell(
+            "Mes candidatures",
+            "Suivez les démarches que vous avez enregistrées et mettez leur statut à jour."
+        )
+        val tracked = applicationStatuses.entries.sortedByDescending { applicationUpdatedAt[it.key] ?: 0L }
+        content.addView(card().apply {
+            addView(text("SUIVI PERSONNEL", 12f, GOLD, true))
+            addView(text("${tracked.size} candidature(s) suivie(s)", 18f, INK, true).apply {
+                setPadding(0, dp(5), 0, dp(4))
+            })
+            addView(text("Les statuts sont enregistrés localement. Ils ne signifient pas qu'un employeur a confirmé une réponse.", 12f, MUTED))
+        })
+        if (tracked.isEmpty()) {
+            content.addView(card().apply {
+                addView(text("Vous ne suivez aucune candidature pour le moment.", 14f, MUTED, true))
+                addView(text("Ouvrez une offre puis utilisez le bouton « Suivi » pour commencer.", 12f, MUTED).apply {
+                    setPadding(0, dp(5), 0, dp(8))
+                })
+                addView(actionButton("Découvrir les offres", { selectDestination("Offres") }, true))
+            })
+        } else tracked.forEach { (id, stage) ->
+            val row = opportunities.firstOrNull { it.id == id }
+            content.addView(card().apply {
+                addView(text(row?.title ?: "Offre enregistrée", 15f, INK, true))
+                addView(text(row?.let { "${it.employer} · ${it.country}" } ?: "Publication non disponible dans le flux actuel", 12f, MUTED).apply {
+                    setPadding(0, dp(4), 0, dp(5))
+                })
+                addView(text("Statut : $stage", 13f, GOLD, true))
+                val updated = applicationUpdatedAt[id]?.let {
+                    java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.FRANCE).format(java.util.Date(it))
+                } ?: "Date non renseignée"
+                addView(text("Dernière mise à jour : $updated", 11f, MUTED).apply { setPadding(0, dp(3), 0, dp(8)) })
+                addView(actionButton("Modifier le statut", { chooseApplicationStatus(id) }, true))
+            })
+        }
+    }
+
+    private fun renderProfilePage() {
+        renderDestinationShell(
+            "Profil & Paramètres",
+            "Gérez votre profil professionnel, vos préférences et vos données."
+        )
+        val name = prefs.getString("profile_full_name", "").orEmpty()
+        val profession = prefs.getString("profile_profession", "").orEmpty()
+        val experience = prefs.getString("profile_experience", "").orEmpty()
+        content.addView(card().apply {
+            addView(text("MON PROFIL PROFESSIONNEL", 12f, GOLD, true))
+            addView(text(name.ifBlank { "Votre profil professionnel" }, 18f, INK, true).apply {
+                setPadding(0, dp(5), 0, dp(3))
+            })
+            addView(text(
+                listOf(profession, experience.takeIf { it.isNotBlank() }?.let { "$it ans d'expérience" })
+                    .filterNotNull().filter { it.isNotBlank() }.joinToString(" · ")
+                    .ifBlank { "Ajoutez votre métier et votre expérience pour mieux cibler les offres." },
+                12f, MUTED
+            ).apply { setPadding(0, 0, 0, dp(10)) })
+            addView(actionButton("Créer / modifier mon profil", ::showProfileEditor, true))
+            addView(actionButton("Voir mon profil enregistré", ::showProfileSummary))
+        })
+        content.addView(card().apply {
+            addView(text("SYNCHRONISATION & ALERTES", 12f, GOLD, true))
+            addView(text("La synchronisation des offres fonctionne lorsque le réseau est disponible.", 12f, MUTED).apply {
+                setPadding(0, dp(5), 0, dp(8))
+            })
+            addView(actionButton("Synchroniser maintenant", ::scheduleSync, true))
+            addView(actionButton("Centre de notifications", ::showNotificationCenter))
+        })
+        content.addView(card().apply {
+            addView(text("MES DONNÉES", 12f, GOLD, true))
+            addView(actionButton("Exporter / importer mes données", ::showBackupTools))
+            addView(actionButton("À propos de KAMOU VISION", ::showAbout))
+        })
+    }
+
+    private fun selectDestination(destination: String) {
+        currentDestination = destination
+        when (destination) {
+            "Offres" -> {
+                showFavoritesOnly = false
+                showTrackedOnly = false
+                selectedJobTerms = emptyList()
+                selectedCountryFilter = ""
+                selectedContentCategory = ""
+                if (::searchField.isInitialized) searchField.setText("")
+                if (::content.isInitialized) {
+                    buildUi()
+                }
+            }
+            "Régions" -> renderRegionsPage()
+            "Hors-ligne" -> renderOfflinePage()
+            "Suivi" -> renderTrackingPage()
+            "Profil" -> renderProfilePage()
+        }
+        if (::root.isInitialized) refreshBottomNavigation()
+        if (::content.isInitialized) (content.parent as? ScrollView)?.post { (content.parent as? ScrollView)?.scrollTo(0, 0) }
     }
 
     private fun profileCompletionPercent(): Int {
