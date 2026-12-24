@@ -545,7 +545,7 @@ class MainActivity : Activity() {
                                 val labels = Array(items.length()) { index ->
                                     val item = items.optJSONObject(index) ?: org.json.JSONObject()
                                     item.optString("title", "Poste") + " — " +
-                                        item.optString("company_name", "Employeur") + "\\n" +
+                                        item.optString("company_name", "Employeur") + "\n" +
                                         item.optString("city", "") + " (" + item.optString("region_code", "") + ")" +
                                         if (item.has("distance_km")) " · " + item.optDouble("distance_km").toString() + " km" else ""
                                 }
