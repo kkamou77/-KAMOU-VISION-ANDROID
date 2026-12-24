@@ -208,6 +208,7 @@ class MainActivity : Activity() {
     }
 
     fun buildUi() {
+        if (::homeBannerFlipper.isInitialized) homeBannerFlipper.stopFlipping()
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(BG)
