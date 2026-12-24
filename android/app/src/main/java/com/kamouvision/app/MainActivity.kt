@@ -18,7 +18,6 @@ import android.widget.*
 import androidx.work.*
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import java.util.Locale
-import java.text.Normalizer
 import java.util.concurrent.TimeUnit
 
 class MainActivity : Activity() {
