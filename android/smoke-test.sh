@@ -8,8 +8,10 @@ LOG_FILE="${RUNNER_TEMP:-/tmp}/kamou-logcat.txt"
 ACTIVITY_FILE="${RUNNER_TEMP:-/tmp}/kamou-activity.txt"
 
 dump_ui() {
-  adb shell uiautomator dump /sdcard/kamou-window.xml >/dev/null 2>&1
-  adb pull /sdcard/kamou-window.xml "$WINDOW_XML" >/dev/null 2>&1
+  # Ne jamais laisser une lecture UI bloquée suspendre tout le workflow CI.
+  timeout 25s adb shell uiautomator dump /sdcard/kamou-window.xml >/dev/null 2>&1
+  timeout 15s adb pull /sdcard/kamou-window.xml "$WINDOW_XML" >/dev/null 2>&1
+  test -s "$WINDOW_XML"
 }
 
 dump_diagnostics() {
