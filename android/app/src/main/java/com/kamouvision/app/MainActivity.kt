@@ -1312,7 +1312,7 @@ class MainActivity : Activity() {
             setPadding(dp(5), dp(5), dp(5), dp(5))
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(0xFF07090D.toInt())
+                setColor(SURFACE)
                 setStroke(dp(1), GOLD)
             }
             contentDescription = "Logo rond KAMOU VISION — communauté et progression"
