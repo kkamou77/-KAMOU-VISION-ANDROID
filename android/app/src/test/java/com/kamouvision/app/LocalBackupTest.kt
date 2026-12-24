@@ -89,4 +89,16 @@ class LocalBackupTest {
             LocalBackup.import(untouchedPreferences, root.toString())
         }
     }
+
+    @Test
+    fun rejectsIncompleteDraftBeforeWriting() {
+        val root = JSONObject(document())
+        val draft = JSONObject()
+            .put("id", "job-1")
+            .put("saved_at", 1L)
+        root.getJSONObject("data").put("offline_application_drafts", JSONArray().put(draft))
+        assertThrows(IllegalArgumentException::class.java) {
+            LocalBackup.import(untouchedPreferences, root.toString())
+        }
+    }
 }
