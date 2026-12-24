@@ -75,8 +75,16 @@ class OpportunityMatcherTest {
 
     @Test
     fun keepsDifferentEmployersWithSameJobTitle() {
-        val first = opportunity(id = "first", employer = "Entreprise A")
-        val second = opportunity(id = "second", employer = "Entreprise B")
+        val first = opportunity(
+            id = "first",
+            employer = "Entreprise A",
+            url = "https://example.org/jobs/employer-a"
+        )
+        val second = opportunity(
+            id = "second",
+            employer = "Entreprise B",
+            url = "https://example.org/jobs/employer-b"
+        )
         assertEquals(2, OpportunityMatcher.unique(listOf(first, second)).size)
     }
 }
