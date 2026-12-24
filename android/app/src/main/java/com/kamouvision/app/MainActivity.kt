@@ -1169,7 +1169,7 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(15), dp(16), dp(15))
             background = android.graphics.drawable.GradientDrawable().apply {
                 orientation = android.graphics.drawable.GradientDrawable.Orientation.TL_BR
-                colors = intArrayOf(0xFF101722.toInt(), 0xFF07090D.toInt())
+                colors = intArrayOf(BG, SURFACE)
                 cornerRadius = dp(20).toFloat()
                 setStroke(dp(1), 0xFFD4AF37.toInt())
             }
@@ -1187,7 +1187,7 @@ class MainActivity : Activity() {
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setPadding(0, dp(6), 0, dp(4))
             })
-            copy.addView(text(detail, 12f, 0xFFD4D0C6.toInt()).apply {
+            copy.addView(text(detail, 12f, MUTED).apply {
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
             })
@@ -1897,12 +1897,6 @@ class MainActivity : Activity() {
         if (::content.isInitialized) (content.parent as? ScrollView)?.post { (content.parent as? ScrollView)?.scrollTo(0, 0) }
     }
 
-    private fun profileCompletionPercent(): Int {
-        val required = listOf("full_name", "profession", "experience", "skills", "languages", "nationality", "country")
-        val completed = required.count { !prefs.getString("profile_$it", "").isNullOrBlank() }
-        return (completed * 100) / required.size
-    }
-
     private fun showNotificationCenter() {
         val notices = mutableListOf<String>()
         applicationStatuses.forEach { (id, stage) ->
@@ -1914,8 +1908,15 @@ class MainActivity : Activity() {
             it.lastVerifiedAt.isBlank() }.take(10).forEach { row ->
             notices.add("Vérification requise — ${row.title}\n${row.employer} · ${row.country}")
         }
-        val profilePercent = profileCompletionPercent()
-        if (profilePercent < 100) notices.add("Profil à compléter — votre profil est rempli à $profilePercent %. Ajoutez les informations manquantes.")
+        val missingProfileFields = listOf(
+            "profession" to "votre métier recherché",
+            "experience" to "votre expérience",
+            "country" to "votre pays de résidence"
+        ).filter { (key, _) -> prefs.getString("profile_$key", "").isNullOrBlank() }
+            .map { it.second }
+        if (missingProfileFields.isNotEmpty()) {
+            notices.add("Pour mieux cibler les offres — Ajoutez " + missingProfileFields.joinToString(", ") + ".")
+        }
         val body = if (notices.isEmpty()) {
             "Vous n'avez pas encore de notification. Enregistrez une candidature, complétez votre profil ou consultez les offres à vérifier."
         } else notices.distinct().joinToString("\n\n")
