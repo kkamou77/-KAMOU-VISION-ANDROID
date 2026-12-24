@@ -1996,8 +1996,8 @@ class MainActivity : Activity() {
         })
         content.addView(card().apply {
             addView(text("MES DONNÉES", 12f, GOLD, true))
-            addView(actionButton("Exporter / importer mes données", ::showBackupTools))
-            addView(actionButton("À propos de KAMOU VISION", ::showAbout))
+            addView(actionButton("Exporter / importer mes données", ::showBackupOptions))
+            addView(actionButton("Centre de notifications", ::showNotificationCenter))
         })
     }
 
