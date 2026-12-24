@@ -81,13 +81,17 @@ object LocalBackup {
         val drafts = data.optJSONArray("offline_application_drafts") ?: JSONArray()
         require(drafts.length() <= 5000) { "Trop de candidatures préparées hors ligne." }
         val validatedDrafts = JSONArray()
+        val seenDraftIds = mutableSetOf<String>()
         val draftFields = setOf("id", "title", "employer", "country", "location", "url", "summary", "saved_at", "status")
         for (i in 0 until drafts.length()) {
             val draft = drafts.optJSONObject(i) ?: throw IllegalArgumentException("Candidature hors ligne invalide.")
             val unknownFields = draft.keys().asSequence().filter { it !in draftFields }.toList()
             require(unknownFields.isEmpty()) { "La candidature hors ligne contient des champs inconnus." }
+            require(draftFields.all { draft.has(it) }) { "La candidature hors ligne est incomplète." }
             val id = draft.optString("id", "")
-            require(id.isNotBlank() && id.length <= 512) { "Identifiant de candidature hors ligne invalide." }
+            require(id.isNotBlank() && id.length <= 512 && seenDraftIds.add(id)) {
+                "Identifiant de candidature hors ligne invalide ou dupliqué."
+            }
             for (field in draftFields - setOf("saved_at")) {
                 val value = draft.optString(field, "")
                 val maxLength = if (field == "summary") 10000 else if (field == "url") 2048 else 1000
