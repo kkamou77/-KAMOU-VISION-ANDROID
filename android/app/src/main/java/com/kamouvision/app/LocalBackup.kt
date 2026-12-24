@@ -14,7 +14,7 @@ object LocalBackup {
     const val MAX_BYTES = 2 * 1024 * 1024
     private val allowedDataKeys = setOf(
         "favorite_ids", "application_statuses", "application_updated_at",
-        "assistant_destination"
+        "offline_application_drafts", "assistant_destination"
     )
 
     fun export(prefs: SharedPreferences): String {
@@ -26,6 +26,9 @@ object LocalBackup {
         data.put("favorite_ids", favoriteArray)
         data.put("application_statuses", JSONObject(prefs.getString("application_statuses", "{}") ?: "{}"))
         data.put("application_updated_at", JSONObject(prefs.getString("application_updated_at", "{}") ?: "{}"))
+        val drafts = JSONArray(prefs.getString("offline_application_drafts", "[]") ?: "[]")
+        require(drafts.length() <= 5000) { "Trop de candidatures préparées hors ligne." }
+        data.put("offline_application_drafts", drafts)
         val profile = JSONObject()
         prefs.all.entries
             .filter { it.key.startsWith("profile_") && it.value is String }
@@ -75,6 +78,26 @@ object LocalBackup {
         val statuses = data.optJSONObject("application_statuses") ?: JSONObject()
         val dates = data.optJSONObject("application_updated_at") ?: JSONObject()
         require(statuses.length() <= 5000 && dates.length() <= 5000) { "Trop d'éléments dans le suivi." }
+        val drafts = data.optJSONArray("offline_application_drafts") ?: JSONArray()
+        require(drafts.length() <= 5000) { "Trop de candidatures préparées hors ligne." }
+        val validatedDrafts = JSONArray()
+        val draftFields = setOf("id", "title", "employer", "country", "location", "url", "summary", "saved_at", "status")
+        for (i in 0 until drafts.length()) {
+            val draft = drafts.optJSONObject(i) ?: throw IllegalArgumentException("Candidature hors ligne invalide.")
+            val unknownFields = draft.keys().asSequence().filter { it !in draftFields }.toList()
+            require(unknownFields.isEmpty()) { "La candidature hors ligne contient des champs inconnus." }
+            val id = draft.optString("id", "")
+            require(id.isNotBlank() && id.length <= 512) { "Identifiant de candidature hors ligne invalide." }
+            for (field in draftFields - setOf("saved_at")) {
+                val value = draft.optString(field, "")
+                val maxLength = if (field == "summary") 10000 else if (field == "url") 2048 else 1000
+                require(value.length <= maxLength) { "Champ de candidature hors ligne trop volumineux." }
+            }
+            val url = draft.optString("url", "")
+            require(url.isBlank() || Api.isSafeHttpsUrl(url)) { "Adresse de candidature non sécurisée." }
+            require(draft.optLong("saved_at", -1) > 0) { "Date de candidature hors ligne invalide." }
+            validatedDrafts.put(JSONObject(draft.toString()))
+        }
         val statusMap = linkedMapOf<String, String>()
         val statusKeys = statuses.keys()
         while (statusKeys.hasNext()) {
@@ -113,11 +136,12 @@ object LocalBackup {
             .putStringSet("favorite_ids", favorites)
             .putString("application_statuses", JSONObject(statusMap).toString())
             .putString("application_updated_at", JSONObject(dateMap).toString())
+            .putString("offline_application_drafts", validatedDrafts.toString())
         prefs.all.keys.filter { it.startsWith("profile_") }.forEach { editor.remove(it) }
         profileValues.forEach { (key, value) -> editor.putString(key, value) }
         if (data.has("assistant_destination")) editor.putString("assistant_destination", destination)
         else editor.remove("assistant_destination")
         require(editor.commit()) { "Impossible d'enregistrer la sauvegarde sur cet appareil." }
-        return "${favorites.size} favoris, ${statusMap.size} candidatures et ${profileValues.size} champs de profil restaurés."
+        return "${favorites.size} favoris, ${statusMap.size} candidatures suivies, ${validatedDrafts.length()} préparations hors ligne et ${profileValues.size} champs de profil restaurés."
     }
 }
