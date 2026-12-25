@@ -500,7 +500,8 @@ class MainActivity : Activity() {
                     if (location != null) {
                         nearbyLatitude = location.latitude
                         nearbyLongitude = location.longitude
-                        gpsStatus.text = "Position obtenue · rayon de recherche : 25 km"
+                        val precision = if (location.hasAccuracy()) " · précision ±${location.accuracy.toInt()} m" else ""
+                        gpsStatus.text = "Position GPS obtenue$precision · rayon : 25 km"
                         gpsStatus.setTextColor(dialogInk)
                     } else {
                         gpsStatus.text = "Position indisponible : choisissez une région et une ville."
