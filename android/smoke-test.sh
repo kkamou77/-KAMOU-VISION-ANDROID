@@ -155,12 +155,20 @@ PY
   # L'écran Offres est une page longue : son titre FIL INTERNATIONAL se trouve
   # sous les bannières et raccourcis. Le faire défiler avant l'inspection UI,
   # sinon uiautomator omet les vues hors écran même si elles sont bien présentes.
-  if [ "$label" = "Offres" ]; then
-    adb shell input swipe 540 1450 540 400 500
+  FOUND=false
+  for attempt in 1 2 3 4 5 6 7 8; do
+    dump_ui
+    if grep -Fq "$expected" "$WINDOW_XML"; then
+      FOUND=true
+      break
+    fi
+    # Défilement progressif : ne pas dépasser le titre recherché.
+    if [ "$label" = "Offres" ]; then
+      adb shell input swipe 540 1250 540 950 400
+    fi
     sleep 1
-  fi
-  dump_ui
-  if ! grep -q "$expected" "$WINDOW_XML"; then
+  done
+  if [ "$FOUND" != "true" ]; then
     echo "L'écran attendu n'a pas été affiché après le bouton $label."
     dump_diagnostics
     exit 1
