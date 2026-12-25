@@ -97,6 +97,12 @@ object SenegalLocation {
         return age in 0..maxAgeMs
     }
 
+    internal fun selectProviders(enabledProviders: List<String>, finePermission: Boolean): List<String> =
+        enabledProviders
+            .filter { it == LocationManager.NETWORK_PROVIDER || (finePermission && it == LocationManager.GPS_PROVIDER) }
+            .distinct()
+            .sortedBy { if (it == LocationManager.GPS_PROVIDER) 0 else 1 }
+
     private fun isBetter(candidate: Location, current: Location?): Boolean {
         if (current == null) return true
         val timeDelta = candidate.time - current.time
@@ -137,11 +143,11 @@ object SenegalLocation {
         val settleFix = Runnable { finish(bestFix ?: lastKnown(context)) }
         val timeout = Runnable { finish(bestFix ?: lastKnown(context)) }
 
+        val finePermission = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
         val providers = try {
-            manager.getProviders(true)
-                .filter { it == LocationManager.GPS_PROVIDER || it == LocationManager.NETWORK_PROVIDER }
-                .distinct()
-                .sortedBy { if (it == LocationManager.GPS_PROVIDER) 0 else 1 }
+            selectProviders(manager.getProviders(true), finePermission)
         } catch (_: SecurityException) {
             emptyList()
         } catch (_: Exception) {
