@@ -114,6 +114,57 @@ object OpportunityRepository {
         }
     }
 
+    private fun cleanText(item: JSONObject, key: String, fallback: String = ""): String {
+        val value = item.optString(key, "").trim()
+        return if (value.isBlank() || value.equals("null", ignoreCase = true)) fallback else value
+    }
+
+    private fun inferCountry(item: JSONObject): String {
+        val explicit = cleanText(item, "country")
+        if (explicit.isNotBlank()) return explicit
+        val officialSourceEvidence = listOf(
+            cleanText(item, "source_name"),
+            cleanText(item, "source_id"),
+            cleanText(item, "source_reference_url"),
+            cleanText(item, "url")
+        ).joinToString(" ").lowercase(java.util.Locale.ROOT)
+        return when {
+            "canada.ca" in officialSourceEvidence ||
+                Regex("\\bircc\\b").containsMatchIn(officialSourceEvidence) ||
+                "immigration, réfugiés et citoyenneté canada" in officialSourceEvidence -> "Canada"
+            else -> "Pays non précisé"
+        }
+    }
+
+    internal fun hasActiveOpportunityFilters(
+        showTrackedOnly: Boolean,
+        showFavoritesOnly: Boolean,
+        selectedCountryFilter: String,
+        selectedContentCategory: String,
+        selectedPublicationType: String,
+        selectedJobTerms: List<String>,
+        query: String
+    ): Boolean =
+        showTrackedOnly || showFavoritesOnly ||
+            selectedCountryFilter.isNotBlank() ||
+            selectedContentCategory.isNotBlank() ||
+            selectedPublicationType.isNotBlank() ||
+            selectedJobTerms.isNotEmpty() ||
+            query.isNotBlank()
+
+    fun publicationInstant(value: String): java.time.Instant {
+        val raw = value.trim()
+        if (raw.isBlank() || raw.equals("null", ignoreCase = true)) return java.time.Instant.EPOCH
+        return try { java.time.OffsetDateTime.parse(raw).toInstant() }
+        catch (_: Exception) {
+            try { java.time.Instant.parse(raw) }
+            catch (_: Exception) {
+                try { java.time.LocalDate.parse(raw).atStartOfDay(java.time.ZoneOffset.UTC).toInstant() }
+                catch (_: Exception) { java.time.Instant.EPOCH }
+            }
+        }
+    }
+
     fun parse(payload: JSONObject): OpportunityFeed {
         require(payload.optInt("schema_version", -1) == 1) {
             "Version du format API non prise en charge"
@@ -142,21 +193,21 @@ object OpportunityRepository {
                 Opportunity(
                     id,
                     title,
-                    item.optString("employer").ifBlank { "Employeur non précisé" },
-                    item.optString("country").ifBlank { "Pays non précisé" },
-                    item.optString("status", "À vérifier"),
+                    cleanText(item, "employer", "Employeur non précisé"),
+                    inferCountry(item),
+                    cleanText(item, "status", "À vérifier"),
                     url,
-                    item.optString("summary", ""),
-                    item.optString("location", ""),
-                    item.optString("last_verified_at", ""),
-                    item.optString("review_due_at", ""),
-                    item.optString("publication_type", "INFORMATION"),
-                    item.optString("category", "Informations"),
-                    item.optString("source_name", "Source non précisée"),
+                    cleanText(item, "summary"),
+                    cleanText(item, "location"),
+                    cleanText(item, "last_verified_at"),
+                    cleanText(item, "review_due_at"),
+                    cleanText(item, "publication_type", "INFORMATION"),
+                    cleanText(item, "category", "Informations"),
+                    cleanText(item, "source_name", "Source non précisée"),
                     sourceReferenceUrl,
-                    item.optString("published_at", ""),
-                    item.optString("collected_at", item.optString("last_seen_at", "")),
-                    item.optString("deadline", "")
+                    cleanText(item, "published_at"),
+                    cleanText(item, "collected_at", cleanText(item, "last_seen_at")),
+                    cleanText(item, "deadline")
                 )
             )
         }

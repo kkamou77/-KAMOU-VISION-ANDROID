@@ -53,6 +53,7 @@ class MainActivity : Activity() {
     private var selectedJobTerms: List<String> = emptyList()
     private var selectedCountryFilter: String = ""
     private var selectedContentCategory: String = ""
+    private var selectedPublicationType: String = ""
     private var applicationStatuses: MutableMap<String, String> = mutableMapOf()
     private val applicationUpdatedAt = mutableMapOf<String, Long>()
     private val prefs by lazy { getSharedPreferences("kamou", Context.MODE_PRIVATE) }
@@ -60,6 +61,7 @@ class MainActivity : Activity() {
     // Jeton employeur conservé uniquement en mémoire, jamais en clair dans SharedPreferences.
     private var employerAccessToken: String = ""
     private var pendingLocationAction: (() -> Unit)? = null
+    private var gpsStatusView: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -101,6 +103,7 @@ class MainActivity : Activity() {
             if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
                 action?.invoke()
             } else {
+                gpsStatusView?.text = "Autorisation refusée. Choisissez une région et une ville."
                 Toast.makeText(this, "La localisation est facultative. Vous pouvez continuer en choisissant une région et une ville.", Toast.LENGTH_LONG).show()
             }
         }
@@ -278,6 +281,7 @@ class MainActivity : Activity() {
                         selectedJobTerms = emptyList()
                         selectedCountryFilter = ""
                         selectedContentCategory = ""
+                        selectedPublicationType = ""
                         showFavoritesOnly = false
                         showTrackedOnly = false
                     }
@@ -297,7 +301,7 @@ class MainActivity : Activity() {
             setPadding(dp(2), dp(13), 0, dp(9))
         })
         val dashboardRow = horizontalRow()
-        listOf("Offres", "Favoris", "Suivis", "À vérifier").forEachIndexed { index, label ->
+        listOf("Offres", "Actualités", "Favoris", "Suivis", "À vérifier").forEachIndexed { index, label ->
             val tile = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
@@ -310,6 +314,7 @@ class MainActivity : Activity() {
             }
             val statIcons = listOf(
                 R.drawable.ic_stat_offers,
+                R.drawable.ic_nav_bell,
                 R.drawable.ic_nav_favorites,
                 R.drawable.ic_nav_tracking,
                 R.drawable.ic_stat_review
@@ -329,30 +334,33 @@ class MainActivity : Activity() {
             tile.contentDescription = "$label. Ouvrir cette rubrique."
             tile.setOnClickListener {
                 when (index) {
-                    0 -> {
+                    0, 1 -> {
                         showFavoritesOnly = false; showTrackedOnly = false
                         selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
+                        selectedPublicationType = if (index == 0) "EMPLOI" else "INFORMATIONS"
                         searchField.setText("")
                         renderOpportunities()
                     }
-                    1 -> {
+                    2 -> {
+                        selectedPublicationType = ""
                         showFavoritesOnly = true; showTrackedOnly = false
                         selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
                         searchField.setText("")
                         renderOpportunities()
                     }
-                    2 -> {
+                    3 -> {
+                        selectedPublicationType = ""
                         showTrackedOnly = true; showFavoritesOnly = false
                         selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
                         searchField.setText("")
                         renderOpportunities()
                     }
-                    3 -> showVerificationHelp()
+                    4 -> showVerificationHelp()
                 }
-                if (index != 3) scrollToOpportunityResults()
+                if (index != 4) scrollToOpportunityResults()
             }
             dashboardRow.addView(tile, LinearLayout.LayoutParams(0, dp(76), 1f).apply {
-                if (index > 0) leftMargin = dp(6)
+                if (index > 0) leftMargin = dp(4)
             })
         }
         content.addView(dashboardRow, params().apply { bottomMargin = dp(14) })
@@ -599,14 +607,19 @@ class MainActivity : Activity() {
         layout.addView(actionButton("Choisir une ville ou commune", { chooseSenegalLocality(city, regions) }))
         layout.addView(text("Répertoire ANSD · RGPH-5 2023 · via 221 · licence CC-BY 4.0", 10f, MUTED))
         layout.addView(profession, params())
+        gpsStatusView = text("Position non recherchée", 11f, MUTED)
         layout.addView(actionButton("Utiliser ma position GPS", {
+            gpsStatusView?.text = "Recherche de votre position…"
             val locate = {
+                gpsStatusView?.text = "Recherche de votre position…"
                 SenegalLocation.requestCurrent(this) { location ->
                     if (location != null) {
                         nearbyLatitude = location.latitude
                         nearbyLongitude = location.longitude
-                        Toast.makeText(this, "Position actuelle obtenue. Recherche des offres géolocalisées dans un rayon de 25 km.", Toast.LENGTH_LONG).show()
+                        gpsStatusView?.text = "Position trouvée. Appuyez sur Rechercher pour voir les offres dans un rayon de 25 km."
+                        Toast.makeText(this, "Position obtenue. Appuyez sur Rechercher pour afficher les offres dans un rayon de 25 km.", Toast.LENGTH_LONG).show()
                     } else {
+                        gpsStatusView?.text = "Position indisponible. Vérifiez le GPS ou choisissez une région et une ville."
                         Toast.makeText(this, "Position indisponible : choisissez une région et une ville.", Toast.LENGTH_LONG).show()
                     }
                 }
@@ -618,6 +631,7 @@ class MainActivity : Activity() {
                 )
             } else locate()
         }))
+        layout.addView(gpsStatusView, params().apply { topMargin = dp(5); bottomMargin = dp(8) })
         layout.addView(actionButton("Voir la ville ou ma position sur la carte", {
             val query = if (nearbyLatitude != null && nearbyLongitude != null) {
                 "geo:${nearbyLatitude},${nearbyLongitude}?z=13"
@@ -646,7 +660,7 @@ class MainActivity : Activity() {
                 val base = prefs.getString("employer_api_base", "").orEmpty()
                 val regionCode = if (selectedRegion == "Toutes les régions") null else SenegalCoverage.regionCode(selectedRegion)
                 if (base.isBlank() || (selectedRegion != "Toutes les régions" && regionCode == null)) {
-                    Toast.makeText(this, "Le service d'annonces du Sénégal n'est pas encore connecté. La recherche manuelle reste disponible dès que le serveur sera hébergé.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Le service d'annonces du Sénégal n'est pas connecté. La recherche par région, ville et GPS sera disponible après le déploiement du serveur employeurs. Aucun résultat local ne peut être confirmé pour le moment.", Toast.LENGTH_LONG).show()
                     return@setPositiveButton
                 }
                 val queryParts = mutableListOf<String>()
@@ -1421,11 +1435,12 @@ class MainActivity : Activity() {
         }
 
     private fun updateDashboardStats() {
-        if (dashboardValues.size < 4) return
-        dashboardValues[0].text = opportunities.size.toString()
-        dashboardValues[1].text = favoriteIds.size.toString()
-        dashboardValues[2].text = applicationStatuses.size.toString()
-        dashboardValues[3].text = opportunities.count { it.status.contains("verif", ignoreCase = true) || it.status.contains("vérif", ignoreCase = true) || it.lastVerifiedAt.isBlank() }.toString()
+        if (dashboardValues.size < 5) return
+        dashboardValues[0].text = opportunities.count { it.publicationType == "EMPLOI" }.toString()
+        dashboardValues[1].text = opportunities.count { it.publicationType != "EMPLOI" }.toString()
+        dashboardValues[2].text = favoriteIds.size.toString()
+        dashboardValues[3].text = applicationStatuses.size.toString()
+        dashboardValues[4].text = opportunities.count { it.status.contains("verif", ignoreCase = true) || it.status.contains("vérif", ignoreCase = true) || it.lastVerifiedAt.isBlank() }.toString()
         updateHomeBanners()
     }
 
@@ -2653,6 +2668,9 @@ class MainActivity : Activity() {
 
         val visible = opportunities.filter { row ->
             (selectedContentCategory.isBlank() || row.category == selectedContentCategory) &&
+                (selectedPublicationType.isBlank() ||
+                    if (selectedPublicationType == "INFORMATIONS") row.publicationType != "EMPLOI"
+                    else row.publicationType == selectedPublicationType) &&
                 (!showFavoritesOnly || favoriteIds.contains(row.id)) &&
                 (!showTrackedOnly || applicationStatuses.containsKey(row.id)) &&
                 (selectedCountryFilter.isBlank() || selectedCountryFilter.split("|").any { country -> row.country.contains(country, ignoreCase = true) }) &&
@@ -2678,13 +2696,21 @@ class MainActivity : Activity() {
             }
             results.addView(card().apply {
                 addView(text(message, 15f, MUTED))
-                val hasFilters = showTrackedOnly || showFavoritesOnly || selectedCountryFilter.isNotBlank() ||
-                    selectedContentCategory.isNotBlank() || selectedJobTerms.isNotEmpty() || query.isNotBlank()
+                val hasFilters = OpportunityRepository.hasActiveOpportunityFilters(
+                    showTrackedOnly = showTrackedOnly,
+                    showFavoritesOnly = showFavoritesOnly,
+                    selectedCountryFilter = selectedCountryFilter,
+                    selectedContentCategory = selectedContentCategory,
+                    selectedPublicationType = selectedPublicationType,
+                    selectedJobTerms = selectedJobTerms,
+                    query = query
+                )
                 if (hasFilters) addView(actionButton("Effacer les filtres et voir toutes les offres", {
                     showTrackedOnly = false
                     showFavoritesOnly = false
                     selectedCountryFilter = ""
                     selectedContentCategory = ""
+                    selectedPublicationType = ""
                     selectedJobTerms = emptyList()
                     searchField.setText("")
                     renderOpportunities()
@@ -2694,23 +2720,31 @@ class MainActivity : Activity() {
         }
         val hasMatchingProfile = prefs.getString("profile_profession", "").orEmpty().isNotBlank() ||
             prefs.getString("profile_skills", "").orEmpty().isNotBlank()
-        val rankedVisible = if (hasMatchingProfile) {
-            visible.sortedByDescending { opportunityMatchScore(it) ?: -1 }
-        } else visible
-        if (hasMatchingProfile && rankedVisible.isNotEmpty()) {
+        val rankedVisible = visible.sortedWith(
+            compareByDescending<Opportunity> { OpportunityRepository.publicationInstant(it.publishedAt) }
+                .thenByDescending { if (hasMatchingProfile) opportunityMatchScore(it) ?: -1 else 0 }
+        )
+        if (rankedVisible.isNotEmpty()) {
             results.addView(text(
-                "CLASSEMENT PAR COMPATIBILITÉ",
+                "LES PUBLICATIONS LES PLUS RÉCENTES",
                 12f, GOLD, true
             ).apply { setPadding(dp(2), dp(2), 0, dp(9)) })
-            results.addView(text(
-                "Les offres avec le meilleur score apparaissent en premier. Ce classement évalue uniquement le métier et les compétences, pas l'éligibilité au visa.",
-                12f, MUTED
-            ).apply { setPadding(dp(2), 0, 0, dp(12)) })
+            if (hasMatchingProfile) {
+                results.addView(text(
+                    "Triées par date de publication, de la plus récente à la plus ancienne. Le score de compatibilité départage uniquement les publications ayant la même date. Il n'évalue pas l'éligibilité au visa.",
+                    12f, MUTED
+                ).apply { setPadding(dp(2), 0, 0, dp(12)) })
+            }
         }
         rankedVisible.forEach { row ->
             val item = card()
             val heading = horizontalRow()
-            val initials = row.employer.trim().take(1).uppercase(Locale.ROOT).ifBlank { "E" }
+            val organizationLabel = if (row.publicationType == "EMPLOI") {
+                row.employer
+            } else {
+                row.sourceName.ifBlank { "Information officielle" }
+            }
+            val initials = organizationLabel.trim().take(1).uppercase(Locale.ROOT).ifBlank { "I" }
             heading.addView(text(initials, 18f, INK, true).apply {
                 gravity = Gravity.CENTER
                 background = android.graphics.drawable.GradientDrawable().apply {
@@ -2725,7 +2759,7 @@ class MainActivity : Activity() {
             titleBlock.addView(text(row.title, 16f, INK, true))
             val countryLine = horizontalRow().apply { gravity = Gravity.CENTER_VERTICAL }
             countryLine.addView(countryBadge(row.country), params(dp(30), dp(26)).apply { rightMargin = dp(7) })
-            countryLine.addView(text(row.employer, 14f, MUTED, true))
+            countryLine.addView(text(organizationLabel, 14f, MUTED, true))
             titleBlock.addView(countryLine)
             heading.addView(titleBlock, LinearLayout.LayoutParams(0, -2, 1f))
             item.addView(heading)
@@ -2802,7 +2836,7 @@ class MainActivity : Activity() {
                 ).apply { setPadding(0, dp(5), 0, 0) })
             } else {
                 item.addView(text(
-                    "Contrôle humain de cette publication : non effectué",
+                    "Dernière vérification de la fiche : Pas encore vérifiée",
                     12f, 0xFFD4AF37.toInt(), true
                 ).apply { setPadding(0, dp(5), 0, 0) })
             }
