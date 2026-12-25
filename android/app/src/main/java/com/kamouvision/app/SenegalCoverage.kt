@@ -14,8 +14,9 @@ import java.util.Locale
 
 /**
  * Base nationale de navigation administrative pour « Découvrir ensemble ».
- * La liste des communes/villes sera chargée depuis une source officielle distante
- * afin d'éviter de présenter une liste locale partielle comme exhaustive.
+ * Les 14 régions sont codées localement; villes et communes sont recherchées
+ * via le référentiel ANSD RGPH-5 2023 diffusé par 221 (CC BY 4.0).
+ * Les quartiers, villages et hameaux ne sont pas encore chargés dans ce sélecteur.
  */
 object SenegalCoverage {
     val regions: List<String> = listOf(

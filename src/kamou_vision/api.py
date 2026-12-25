@@ -96,6 +96,7 @@ def senegal_localities(
     if cached and now - cached[0] < _LOCALITY_CACHE_TTL:
         return cached[1]
     items_by_id: dict[str, dict] = {}
+    source_meta: dict[str, str] = {}
     request = None
     try:
         for requested_level in sorted(requested_levels):
@@ -113,6 +114,13 @@ def senegal_localities(
                 payload = json.loads(response.read(2 * 1024 * 1024).decode("utf-8"))
             if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
                 raise ValueError("Schéma de réponse géographique inattendu")
+            upstream_meta = payload.get("meta")
+            if isinstance(upstream_meta, dict) and not source_meta:
+                source_meta = {
+                    key: str(upstream_meta[key]).strip()
+                    for key in ("attribution", "source", "licence", "verified_on", "version")
+                    if upstream_meta.get(key) not in (None, "")
+                }
             for item in payload["data"]:
                 if isinstance(item, dict) and item.get("level") == requested_level:
                     key = str(item.get("id") or (requested_level + ":" + str(item.get("search_key") or item.get("name_source"))))
@@ -122,6 +130,8 @@ def senegal_localities(
             "country_code": "SN",
             "source": "ANSD, RGPH-5 2023, via 221",
             "license": "CC-BY-4.0",
+            "attribution": source_meta.get("attribution") or "ANSD, RGPH-5 2023, via 221",
+            "source_metadata": source_meta,
             "items": items,
             "count": len(items),
         }

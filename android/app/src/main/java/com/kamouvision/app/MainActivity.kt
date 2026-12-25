@@ -520,6 +520,7 @@ class MainActivity : Activity() {
                     }.toTypedArray()
                     AlertDialog.Builder(this)
                         .setTitle("Villes et communes du Sénégal")
+                        .setMessage("Source : ANSD, RGPH-5 2023, via 221 · Licence CC BY 4.0.")
                         .setItems(labels) { _, which ->
                             val selected = matches[which]
                             val name = selected.optString("name").ifBlank { selected.optString("name_source") }

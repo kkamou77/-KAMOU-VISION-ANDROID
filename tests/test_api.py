@@ -293,6 +293,13 @@ def test_senegal_localities_proxy_returns_only_requested_administrative_levels(m
 
         def read(self, size=-1):
             return json.dumps({
+                'meta': {
+                    'attribution': 'ANSD, RGPH-5 2023, via 221',
+                    'source': 'ANSD, RGPH-5 2023',
+                    'licence': 'CC-BY-4.0',
+                    'verified_on': '2026-09-28',
+                    'version': '1.0.0',
+                },
                 'data': [
                     {'id': 'com-1', 'name': 'Grand Yoff', 'level': 'commune'},
                     {'id': 'vil-1', 'name': 'Dakar', 'level': 'ville'},
@@ -312,6 +319,9 @@ def test_senegal_localities_proxy_returns_only_requested_administrative_levels(m
     payload = response.json()
     assert payload['source'] == 'ANSD, RGPH-5 2023, via 221'
     assert payload['license'] == 'CC-BY-4.0'
+    assert payload['attribution'] == 'ANSD, RGPH-5 2023, via 221'
+    assert payload['source_metadata']['verified_on'] == '2026-09-28'
+    assert payload['source_metadata']['version'] == '1.0.0'
     assert {item['level'] for item in payload['items']} == {'commune', 'ville'}
     assert payload['count'] == 2
 
