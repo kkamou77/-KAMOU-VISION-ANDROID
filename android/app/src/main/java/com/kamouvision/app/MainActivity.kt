@@ -292,6 +292,11 @@ class MainActivity : Activity() {
         }, params(dp(54), dp(54)).apply { leftMargin = dp(8) })
         content.addView(searchRow, params().apply { bottomMargin = dp(16) })
 
+        // Accueil final : contenus mis en avant et accès directs réellement visibles.
+        // Le carrousel se met à jour avec le flux après synchronisation.
+        content.addView(buildHomeBannerCarousel(), params())
+        content.addView(homeShortcutGrid(), params())
+
         // Etat de synchronisation visible, sans prendre la place d'une grande carte.
         status = text("Mise à jour des offres…", 12f, 0xFFF0D99A.toInt(), true).apply {
             setPadding(dp(12), dp(10), dp(12), dp(10))
