@@ -42,6 +42,17 @@ def _publication_metadata(source_id: str) -> dict:
 
 
 
+def _source_country(source_id: str) -> str:
+    """Retourne le pays explicitement identifié par une source nationale."""
+    # Les flux d'actualités IRCC sont publiés par l'administration fédérale canadienne.
+    # Ils n'ont pas de lieu d'emploi : le pays sert à situer l'information, pas à
+    # suggérer qu'une offre ou un recrutement est disponible.
+    return {
+        "ca_ircc_news_rss": "Canada",
+        "ca_ircc_news_rss_fr": "Canada",
+    }.get(source_id, "")
+
+
 def _normalized_title(value: str) -> str:
     value = unicodedata.normalize("NFKD", value.casefold())
     value = "".join(char for char in value if not unicodedata.combining(char))
@@ -226,7 +237,8 @@ def export_items(db_path: str | Path, curated_path: str | Path,
                 **_publication_metadata(row["source_id"]),
                 "id": f"{row['source_id']}:{row['item_id']}",
                 "title": row["title"], "employer": row["employer"],
-                "country": row["country"], "location": row["location"],
+                "country": row["country"] or _source_country(row["source_id"]),
+                "location": row["location"],
                 "status": row["verification_status"], "url": row["url"],
                 "summary": row["summary"], "published_at": row["published_at"],
                 "first_seen_at": row["first_seen_at"], "last_seen_at": row["last_seen_at"],
