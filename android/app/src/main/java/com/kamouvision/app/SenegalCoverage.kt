@@ -76,6 +76,7 @@ object SenegalCoverage {
 object SenegalLocation {
     private const val LOCATION_TIMEOUT_MS = 20_000L
     private const val FIX_SETTLE_MS = 1_000L
+    private const val NETWORK_FALLBACK_DELAY_MS = 8_000L
     private const val MAX_LAST_KNOWN_AGE_MS = 30L * 60L * 1000L
 
     fun hasPermission(context: Context): Boolean {
@@ -141,6 +142,7 @@ object SenegalLocation {
         }
 
         val settleFix = Runnable { finish(bestFix ?: lastKnown(context)) }
+        val networkFallback = Runnable { finish(bestFix ?: lastKnown(context)) }
         val timeout = Runnable { finish(bestFix ?: lastKnown(context)) }
 
         val finePermission = ContextCompat.checkSelfPermission(
@@ -160,14 +162,27 @@ object SenegalLocation {
         }
 
         mainHandler.postDelayed(timeout, LOCATION_TIMEOUT_MS)
+        val gpsProviderAvailable = LocationManager.GPS_PROVIDER in providers
 
-        fun acceptFix(location: Location?) {
+        fun acceptFix(provider: String, location: Location?) {
             if (completed.get() || location == null) return
             if (isBetter(location, bestFix)) bestFix = location
-            mainHandler.removeCallbacks(settleFix)
-            // Laisse une seconde au second fournisseur pour fournir une position
-            // plus précise, sans faire attendre l'utilisateur indéfiniment.
-            mainHandler.postDelayed(settleFix, FIX_SETTLE_MS)
+            if (provider == LocationManager.GPS_PROVIDER) {
+                // Le GPS matériel est prioritaire : laisse une seconde pour
+                // comparer le fix reçu avec celui du réseau.
+                mainHandler.removeCallbacks(networkFallback)
+                mainHandler.removeCallbacks(settleFix)
+                mainHandler.postDelayed(settleFix, FIX_SETTLE_MS)
+            } else if (!gpsProviderAvailable) {
+                // Aucun GPS matériel activé : le réseau est le seul recours.
+                mainHandler.removeCallbacks(settleFix)
+                mainHandler.postDelayed(settleFix, FIX_SETTLE_MS)
+            } else {
+                // Le réseau sert de secours, mais on laisse jusqu'à 8 s au
+                // GPS matériel pour obtenir une position plus précise.
+                mainHandler.removeCallbacks(networkFallback)
+                mainHandler.postDelayed(networkFallback, NETWORK_FALLBACK_DELAY_MS)
+            }
         }
 
         var requestedAnyProvider = false
@@ -177,11 +192,11 @@ object SenegalLocation {
                     val cancellation = android.os.CancellationSignal()
                     cancellationSignals += cancellation
                     manager.getCurrentLocation(provider, cancellation, context.mainExecutor) { location ->
-                        acceptFix(location)
+                        acceptFix(provider, location)
                     }
                 } else {
                     val listener = object : LocationListener {
-                        override fun onLocationChanged(location: Location) = acceptFix(location)
+                        override fun onLocationChanged(location: Location) = acceptFix(provider, location)
                         @Deprecated("Deprecated by Android")
                         override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
                         override fun onProviderEnabled(provider: String) {}
