@@ -63,6 +63,13 @@ if ! grep -q "KAMOU VISION" "$WINDOW_XML"; then
   exit 1
 fi
 
+# Vérifier que le bandeau défilant est bien présent, pas seulement le titre du logo.
+if ! grep -q "Informations défilantes KAMOU VISION" "$WINDOW_XML"; then
+  echo "Le bandeau d'informations défilantes n'est pas accessible sur l'accueil."
+  dump_diagnostics
+  exit 1
+fi
+
 # La ligne technique de synchronisation est volontairement masquée sur l'accueil.
 # La vérification porte sur l'écran, les cibles tactiles et le service planifié.
 # Tester les cinq zones tactiles de la barre inférieure à partir de leurs
