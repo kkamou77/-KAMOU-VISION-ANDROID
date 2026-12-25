@@ -20,12 +20,6 @@ on:
       - 'pyproject.toml'
       - '.github/workflows/android-apk.yml'
 
-# Un seul build Android par branche, même si push et pull_request
-# déclenchent le workflow presque simultanément.
-concurrency:
-  group: kamou-vision-android-${{ github.event.pull_request.head.ref || github.ref_name }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
 
