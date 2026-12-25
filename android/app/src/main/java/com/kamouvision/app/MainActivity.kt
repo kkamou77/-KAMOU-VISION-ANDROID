@@ -453,6 +453,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(10), dp(18), dp(4))
         }
+        val gpsStatus = text("Position non utilisée", 12f, MUTED)
         var nearbyLatitude: Double? = null
         var nearbyLongitude: Double? = null
         val regions = Spinner(this).apply {
@@ -465,11 +466,16 @@ class MainActivity : Activity() {
         }
         val city = EditText(this).apply { hint = "Ville ou commune"; setSingleLine(true) }
         val profession = EditText(this).apply { hint = "Métier recherché"; setSingleLine(true) }
+        city.setTextColor(INK)
+        city.setHintTextColor(MUTED)
+        profession.setTextColor(INK)
+        profession.setHintTextColor(MUTED)
         layout.addView(text("Région", 12f, GOLD, true))
         layout.addView(regions, params())
         layout.addView(city, params())
         layout.addView(actionButton("Choisir une ville ou commune", { chooseSenegalLocality(city, regions) }))
         layout.addView(text("Répertoire ANSD · RGPH-5 2023 · via 221 · licence CC-BY 4.0", 10f, MUTED))
+        layout.addView(text("Métier", 12f, GOLD, true))
         layout.addView(profession, params())
         layout.addView(actionButton("Utiliser ma position GPS", {
             val locate = {
@@ -477,9 +483,11 @@ class MainActivity : Activity() {
                     if (location != null) {
                         nearbyLatitude = location.latitude
                         nearbyLongitude = location.longitude
-                        Toast.makeText(this, "Position actuelle obtenue. Recherche des offres géolocalisées dans un rayon de 25 km.", Toast.LENGTH_LONG).show()
+                        gpsStatus.text = "Position obtenue · rayon de recherche : 25 km"
+                        gpsStatus.setTextColor(GOLD)
                     } else {
-                        Toast.makeText(this, "Position indisponible : choisissez une région et une ville.", Toast.LENGTH_LONG).show()
+                        gpsStatus.text = "Position indisponible : choisissez une région et une ville."
+                        gpsStatus.setTextColor(MUTED)
                     }
                 }
             }
@@ -490,6 +498,7 @@ class MainActivity : Activity() {
                 )
             } else locate()
         }))
+        layout.addView(gpsStatus, params().apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
         layout.addView(actionButton("Voir la ville ou ma position sur la carte", {
             val query = if (nearbyLatitude != null && nearbyLongitude != null) {
                 "geo:${nearbyLatitude},${nearbyLongitude}?z=13"
@@ -510,7 +519,7 @@ class MainActivity : Activity() {
                 Toast.makeText(this, "Aucune application de cartographie disponible.", Toast.LENGTH_LONG).show()
             }
         }))
-        AlertDialog.Builder(this).setTitle("Emplois dans tout le Sénégal").setView(layout)
+        AlertDialog.Builder(this).setTitle("Emplois dans tout le Sénégal").setView(ScrollView(this).apply { addView(layout) })
             .setPositiveButton("Rechercher") { _, _ ->
                 val selectedRegion = regions.selectedItem?.toString().orEmpty()
                 val selectedCity = city.text.toString().trim()
