@@ -511,20 +511,20 @@ class MainActivity : Activity() {
                         }
                         .setNegativeButton("Plus tard", null)
                         .show()
-                    return@actionButton
-                }
-                gpsStatus.text = "Recherche de votre position…"
+                } else {
+                    gpsStatus.text = "Recherche de votre position…"
                 gpsStatus.setTextColor(dialogMuted)
-                SenegalLocation.requestCurrent(this) { location ->
-                    if (location != null) {
-                        nearbyLatitude = location.latitude
-                        nearbyLongitude = location.longitude
-                        val precision = if (location.hasAccuracy()) " · précision ±${location.accuracy.toInt()} m" else ""
-                        gpsStatus.text = "Position GPS obtenue$precision · rayon : 25 km"
-                        gpsStatus.setTextColor(dialogInk)
-                    } else {
-                        gpsStatus.text = "Position introuvable. Vérifiez le GPS, sortez à l'air libre et réessayez, ou choisissez une ville."
-                        gpsStatus.setTextColor(dialogMuted)
+                    SenegalLocation.requestCurrent(this) { location ->
+                        if (location != null) {
+                            nearbyLatitude = location.latitude
+                            nearbyLongitude = location.longitude
+                            val precision = if (location.hasAccuracy()) " · précision ±${location.accuracy.toInt()} m" else ""
+                            gpsStatus.text = "Position GPS obtenue$precision · rayon : 25 km"
+                            gpsStatus.setTextColor(dialogInk)
+                        } else {
+                            gpsStatus.text = "Position introuvable. Vérifiez le GPS, sortez à l'air libre et réessayez, ou choisissez une ville."
+                            gpsStatus.setTextColor(dialogMuted)
+                        }
                     }
                 }
             }
