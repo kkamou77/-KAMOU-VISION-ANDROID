@@ -177,7 +177,8 @@ DESTINATIONS
 # demande depuis l'écran de recherche et confirmation visible dans l'interface.
 adb shell pm grant com.kamouvision.app android.permission.ACCESS_COARSE_LOCATION
 adb shell pm grant com.kamouvision.app android.permission.ACCESS_FINE_LOCATION
-adb shell cmd location set-location-enabled true >/dev/null 2>&1 || adb shell settings put secure location_mode 3
+# Vérifie d'abord le cas fréquent où le service de localisation Android est désactivé.
+adb shell cmd location set-location-enabled false >/dev/null 2>&1 || adb shell settings put secure location_mode 0
 adb shell am force-stop com.kamouvision.app
 adb shell am start -W -n com.kamouvision.app/.MainActivity
 sleep 4
@@ -185,6 +186,17 @@ adb shell input swipe 520 1450 520 650 450
 sleep 1
 tap_accessibility "Découvrir ensemble. Employeurs et emplois au Sénégal."
 tap_accessibility "Je cherche un emploi"
+tap_accessibility "Utiliser ma position GPS"
+dump_ui
+if ! grep -q "Localisation désactivée" "$WINDOW_XML"; then
+  echo "Le message d'activation de la localisation Android ne s'affiche pas lorsque le service est désactivé."
+  dump_diagnostics
+  exit 1
+fi
+echo "GPS : le cas localisation désactivée est correctement détecté."
+adb shell input keyevent KEYCODE_BACK
+adb shell cmd location set-location-enabled true >/dev/null 2>&1 || adb shell settings put secure location_mode 3
+sleep 2
 # Dakar : longitude puis latitude, format attendu par l'émulateur Android.
 adb emu geo fix -17.4677 14.7167 0
 tap_accessibility "Utiliser ma position GPS"
