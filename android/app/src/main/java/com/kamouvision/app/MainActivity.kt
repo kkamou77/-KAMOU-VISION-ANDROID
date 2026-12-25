@@ -2821,57 +2821,12 @@ class MainActivity : Activity() {
             titleBlock.addView(countryLine)
             heading.addView(titleBlock, LinearLayout.LayoutParams(0, -2, 1f))
             item.addView(heading)
-            item.addView(text(row.category.uppercase(Locale.ROOT), 11f, GOLD, true).apply {
-                setPadding(0, dp(9), 0, dp(3))
-            })
-            item.addView(text("Source : ${row.sourceName}", 12f, MUTED).apply {
-                setPadding(0, 0, 0, dp(3))
-            })
-            val publicationDateLabel = if (row.publishedAt.isBlank()) {
-                "Date de publication : non communiquée par la source"
-            } else {
-                "Date de publication : ${row.publishedAt.replace("T", " ").take(16)}"
-            }
-            item.addView(text(publicationDateLabel, 12f, MUTED).apply {
-                setPadding(0, 0, 0, dp(3))
-            })
-            val freshnessLabel = publicationFreshnessLabel(row.publishedAt)
-            val freshnessColor = if (freshnessLabel.startsWith("Information ancienne") ||
-                freshnessLabel.startsWith("Date inconnue")) {
-                0xFFD4AF37.toInt()
-            } else GOLD
-            item.addView(text(freshnessLabel, 12f, freshnessColor, true).apply {
-                setPadding(0, 0, 0, dp(5))
-            })
-            if (row.deadline.isNotBlank()) {
-                val deadlineDate = try { java.time.LocalDate.parse(row.deadline) } catch (_: Exception) { null }
-                val deadlinePassed = deadlineDate?.isBefore(java.time.LocalDate.now()) == true
-                val deadlineLabel = if (deadlinePassed) {
-                    "Échéance annoncée dépassée : ${row.deadline} — vérifier la source officielle"
-                } else {
-                    "Échéance annoncée : ${row.deadline}"
-                }
-                val deadlineColor = if (deadlinePassed) {
-                    0xFFD4AF37.toInt()
-                } else MUTED
-                item.addView(text(deadlineLabel, 12f, deadlineColor, deadlinePassed).apply {
-                    setPadding(0, 0, 0, dp(5))
-                })
-            }
-            item.addView(text("${row.country}${if (row.location.isNotBlank()) " · ${row.location}" else ""}", 13f, MUTED).apply {
-                setPadding(0, dp(10), 0, dp(4))
-            })
-            opportunityMatchScore(row)?.let { score ->
-                item.addView(text("Compatibilité indicative avec votre profil : $score %", 13f, GOLD, true).apply {
-                    setPadding(0, dp(4), 0, dp(5))
-                })
-                item.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-                    max = 100
-                    progress = score
-                    progressTintList = android.content.res.ColorStateList.valueOf(GOLD)
-                    progressBackgroundTintList = android.content.res.ColorStateList.valueOf(BORDER)
-                }, params().apply { bottomMargin = dp(8) })
-            }
+            // Les informations secondaires sont regroupées pour garder les cartes courtes et lisibles.
+            item.addView(text(
+                "${row.category.uppercase(Locale.ROOT)} · ${row.location.ifBlank { row.country }}",
+                11f, GOLD, true
+            ).apply { setPadding(0, dp(8), 0, dp(5)) })
+
             val isGovernmentProgram = row.publicationType == "PROGRAMME_GOUVERNEMENTAL"
             val statusText = when {
                 isGovernmentProgram && row.status == "A_REVÉRIFIER" ->
@@ -2886,27 +2841,81 @@ class MainActivity : Activity() {
                 (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true))) {
                 GOLD
             } else 0xFFD4AF37.toInt()
-            item.addView(text(statusText, 13f, statusColor, true))
-            if (row.lastVerifiedAt.isNotBlank()) {
-                item.addView(text(
-                    "Dernière vérification de la fiche : ${row.lastVerifiedAt}" + if (row.reviewDueAt.isNotBlank()) " · Prochaine révision : ${row.reviewDueAt}" else "",
-                    12f, MUTED
-                ).apply { setPadding(0, dp(5), 0, 0) })
+            item.addView(text(statusText, 12f, statusColor, true).apply {
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(0, 0, 0, dp(4))
+            })
+
+            val details = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                visibility = View.GONE
+                setPadding(0, dp(7), 0, dp(4))
+            }
+            details.addView(text("Source : ${row.sourceName}", 12f, MUTED))
+            val publicationDateLabel = if (row.publishedAt.isBlank()) {
+                "Date de publication : non communiquée par la source"
             } else {
-                item.addView(text(
-                    "Contrôle humain de cette publication : non effectué",
-                    12f, 0xFFD4AF37.toInt(), true
-                ).apply { setPadding(0, dp(5), 0, 0) })
+                "Date de publication : ${row.publishedAt.replace("T", " ").take(16)}"
+            }
+            details.addView(text(publicationDateLabel, 12f, MUTED).apply {
+                setPadding(0, dp(3), 0, dp(2))
+            })
+            val freshnessLabel = publicationFreshnessLabel(row.publishedAt)
+            details.addView(text(freshnessLabel, 12f, GOLD, true).apply {
+                setPadding(0, dp(2), 0, dp(3))
+            })
+            if (row.deadline.isNotBlank()) {
+                val deadlineDate = try { java.time.LocalDate.parse(row.deadline) } catch (_: Exception) { null }
+                val deadlinePassed = deadlineDate?.isBefore(java.time.LocalDate.now()) == true
+                val deadlineLabel = if (deadlinePassed) {
+                    "Échéance annoncée dépassée : ${row.deadline} — vérifier la source officielle"
+                } else {
+                    "Échéance annoncée : ${row.deadline}"
+                }
+                details.addView(text(deadlineLabel, 12f, if (deadlinePassed) GOLD else MUTED, deadlinePassed)
+                    .apply { setPadding(0, dp(2), 0, dp(3)) })
+            }
+            opportunityMatchScore(row)?.let { score ->
+                details.addView(text("Compatibilité indicative avec votre profil : $score %", 12f, GOLD, true)
+                    .apply { setPadding(0, dp(3), 0, dp(3)) })
+                details.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                    max = 100
+                    progress = score
+                    progressTintList = android.content.res.ColorStateList.valueOf(GOLD)
+                    progressBackgroundTintList = android.content.res.ColorStateList.valueOf(BORDER)
+                }, params().apply { bottomMargin = dp(6) })
+            }
+            if (row.lastVerifiedAt.isNotBlank()) {
+                details.addView(text(
+                    "Dernière vérification : ${row.lastVerifiedAt}" +
+                        if (row.reviewDueAt.isNotBlank()) " · Prochaine révision : ${row.reviewDueAt}" else "",
+                    12f, MUTED
+                ).apply { setPadding(0, dp(3), 0, 0) })
+            } else {
+                details.addView(text("Contrôle humain de cette publication : non effectué", 12f, GOLD, true)
+                    .apply { setPadding(0, dp(3), 0, 0) })
             }
             if (row.lastVerifiedAt.isBlank() && row.collectedAt.isNotBlank()) {
                 val collectedAtLabel = if (row.collectedAt.contains("T")) {
                     "${row.collectedAt.replace("T", " ").take(16)} UTC"
                 } else row.collectedAt
-                item.addView(text(
-                    "Collectée automatiquement le : $collectedAtLabel",
-                    12f, MUTED
-                ).apply { setPadding(0, dp(3), 0, 0) })
+                details.addView(text("Collectée automatiquement le : $collectedAtLabel", 12f, MUTED)
+                    .apply { setPadding(0, dp(3), 0, 0) })
             }
+            val detailsToggle = text("Détails et vérification  ▾", 12f, GOLD, true).apply {
+                setPadding(0, dp(3), 0, dp(4))
+                isClickable = true
+                isFocusable = true
+                contentDescription = "Afficher les détails et la vérification de l'offre"
+            }
+            detailsToggle.setOnClickListener {
+                val expanded = details.visibility != View.VISIBLE
+                details.visibility = if (expanded) View.VISIBLE else View.GONE
+                detailsToggle.text = if (expanded) "Masquer les détails  ▴" else "Détails et vérification  ▾"
+            }
+            item.addView(detailsToggle)
+            item.addView(details)
             if (row.summary.isNotBlank()) {
                 val summaryView = text(row.summary, 14f, INK).apply {
                     maxLines = 3
