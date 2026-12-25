@@ -221,7 +221,13 @@ class MainActivity : Activity() {
                     @Suppress("DEPRECATION")
                     insets.systemWindowInsetBottom
                 }
-                view.setPadding(0, 0, 0, bottomInset + dp(6))
+                val topInset = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    insets.getInsets(android.view.WindowInsets.Type.statusBars()).top
+                } else {
+                    @Suppress("DEPRECATION")
+                    insets.systemWindowInsetTop
+                }
+                view.setPadding(0, topInset, 0, bottomInset + dp(6))
                 insets
             }
         }
@@ -233,7 +239,7 @@ class MainActivity : Activity() {
         dashboardValues.clear()
 
         // En-tête de marque inspiré de l’identité institutionnelle KAMOU VISION.
-        content.addView(buildBrandHeader(), params().apply { bottomMargin = dp(12) })
+        // La marque est déjà présente dans la barre supérieure.
 
         // Le fil d'offres est volontairement placé juste après la recherche, comme dans la vidéo de référence.
         // Recherche placée tôt dans le parcours, avec recherche vocale conservée.
