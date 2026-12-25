@@ -3,7 +3,7 @@ name: Build KAMOU VISION Android APK
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main, ui/brand-book-identity-064]
+    branches: [main, ui/brand-book-identity-064, feature/video-reference-parity]
     paths:
       - 'android/**'
       - 'src/**'
@@ -11,9 +11,13 @@ on:
       - 'pyproject.toml'
       - '.github/workflows/android-apk.yml'
   push:
-    branches: [main]
+    branches: [main, fix/senegal-search-dialog]
     paths:
       - 'android/**'
+      - 'src/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'pyproject.toml'
       - '.github/workflows/android-apk.yml'
 
 permissions:
@@ -21,6 +25,9 @@ permissions:
 
 jobs:
   build:
+    # La branche de travail est déjà testée par pull_request ; éviter un second
+    # émulateur simultané déclenché par le push du même commit.
+    if: ${{ github.event_name != 'push' || github.ref_name != 'fix/senegal-search-dialog' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -139,7 +146,10 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KAMOU_RELEASE_KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            set -e
             echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/kamou-vision-release.jks"
+            test -s "$RUNNER_TEMP/kamou-vision-release.jks"
+            keytool -list -keystore "$RUNNER_TEMP/kamou-vision-release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
@@ -154,6 +164,10 @@ jobs:
           KAMOU_RELEASE_KEY_ALIAS: ${{ secrets.KAMOU_RELEASE_KEY_ALIAS }}
           KAMOU_RELEASE_KEY_PASSWORD: ${{ secrets.KAMOU_RELEASE_KEY_PASSWORD }}
         run: gradle -p android --no-daemon assembleRelease
+
+      - name: Verify signed release APK
+        if: steps.signing.outputs.available == 'true'
+        run: "$ANDROID_HOME/build-tools/34.0.0/apksigner verify --verbose --print-certs android/app/build/outputs/apk/release/app-release.apk"
 
       - name: Upload signed release APK
         if: steps.signing.outputs.available == 'true'

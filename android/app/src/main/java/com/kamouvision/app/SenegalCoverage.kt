@@ -63,11 +63,22 @@ object SenegalCoverage {
 }
 
 /**
- * Accès prudent à la dernière position connue.
- * L'écran appelant doit demander explicitement ACCESS_COARSE_LOCATION
- * ou ACCESS_FINE_LOCATION avant d'appeler lastKnown().
+ * Localisation du téléphone pour la recherche de proximité.
+ *
+ * L'ancienne version ne sollicitait qu'un seul fournisseur (réseau en priorité).
+ * Si ce fournisseur était activé mais ne renvoyait aucun fix, le GPS matériel
+ * n'était jamais essayé et l'interface pouvait rester bloquée sans réponse.
+ *
+ * Cette implémentation sollicite tous les fournisseurs disponibles, attend un
+ * délai borné, compare les positions reçues et ne réutilise qu'une position
+ * récente. Elle fonctionne sans Google Play Services.
  */
 object SenegalLocation {
+    private const val LOCATION_TIMEOUT_MS = 20_000L
+    private const val FIX_SETTLE_MS = 1_000L
+    private const val NETWORK_FALLBACK_DELAY_MS = 8_000L
+    private const val MAX_LAST_KNOWN_AGE_MS = 30L * 60L * 1000L
+
     fun hasPermission(context: Context): Boolean {
         val coarse = ContextCompat.checkSelfPermission(
             context, Manifest.permission.ACCESS_COARSE_LOCATION
@@ -76,6 +87,29 @@ object SenegalLocation {
             context, Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
         return coarse || fine
+    }
+
+    internal fun isFreshTimestamp(
+        locationTimeMs: Long,
+        nowMs: Long,
+        maxAgeMs: Long = MAX_LAST_KNOWN_AGE_MS
+    ): Boolean {
+        val age = nowMs - locationTimeMs
+        return age in 0..maxAgeMs
+    }
+
+    internal fun selectProviders(enabledProviders: List<String>, finePermission: Boolean): List<String> =
+        enabledProviders
+            .filter { it == LocationManager.NETWORK_PROVIDER || (finePermission && it == LocationManager.GPS_PROVIDER) }
+            .distinct()
+            .sortedBy { if (it == LocationManager.GPS_PROVIDER) 0 else 1 }
+
+    private fun isBetter(candidate: Location, current: Location?): Boolean {
+        if (current == null) return true
+        val timeDelta = candidate.time - current.time
+        if (timeDelta > 120_000L) return true
+        if (timeDelta < -120_000L) return false
+        return candidate.accuracy < current.accuracy
     }
 
     fun requestCurrent(context: Context, callback: (Location?) -> Unit) {
@@ -88,36 +122,117 @@ object SenegalLocation {
             callback(null)
             return
         }
-        val provider = try {
-            listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
-                .firstOrNull { manager.isProviderEnabled(it) }
-        } catch (_: Exception) { null }
-        if (provider == null) {
-            callback(lastKnown(context))
+
+        val mainHandler = android.os.Handler(Looper.getMainLooper())
+        val completed = java.util.concurrent.atomic.AtomicBoolean(false)
+        val listeners = mutableListOf<LocationListener>()
+        val cancellationSignals = mutableListOf<android.os.CancellationSignal>()
+        var bestFix: Location? = null
+
+        fun finish(location: Location?) {
+            if (!completed.compareAndSet(false, true)) return
+            mainHandler.removeCallbacksAndMessages(null)
+            listeners.forEach { listener ->
+                try { manager.removeUpdates(listener) } catch (_: Exception) {}
+            }
+            cancellationSignals.forEach { signal ->
+                try { signal.cancel() } catch (_: Exception) {}
+            }
+            callback(location)
+        }
+
+        val settleFix = Runnable { finish(bestFix ?: lastKnown(context)) }
+        val networkFallback = Runnable { finish(bestFix ?: lastKnown(context)) }
+        val timeout = Runnable { finish(bestFix ?: lastKnown(context)) }
+
+        val finePermission = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val providers = try {
+            selectProviders(manager.getProviders(true), finePermission)
+        } catch (_: SecurityException) {
+            emptyList()
+        } catch (_: Exception) {
+            emptyList()
+        }
+
+        if (providers.isEmpty()) {
+            finish(lastKnown(context))
             return
         }
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                manager.getCurrentLocation(provider, null, context.mainExecutor) { location ->
-                    callback(location ?: lastKnown(context))
-                }
+
+        mainHandler.postDelayed(timeout, LOCATION_TIMEOUT_MS)
+        val gpsProviderAvailable = LocationManager.GPS_PROVIDER in providers
+
+        fun acceptFix(provider: String, location: Location?) {
+            if (completed.get() || location == null) return
+            if (isBetter(location, bestFix)) bestFix = location
+            if (provider == LocationManager.GPS_PROVIDER) {
+                // Le GPS matériel est prioritaire : laisse une seconde pour
+                // comparer le fix reçu avec celui du réseau.
+                mainHandler.removeCallbacks(networkFallback)
+                mainHandler.removeCallbacks(settleFix)
+                mainHandler.postDelayed(settleFix, FIX_SETTLE_MS)
+            } else if (!gpsProviderAvailable) {
+                // Aucun GPS matériel activé : le réseau est le seul recours.
+                mainHandler.removeCallbacks(settleFix)
+                mainHandler.postDelayed(settleFix, FIX_SETTLE_MS)
             } else {
-                @Suppress("DEPRECATION")
-                manager.requestSingleUpdate(provider, object : LocationListener {
-                    override fun onLocationChanged(location: Location) {
-                        try { manager.removeUpdates(this) } catch (_: Exception) {}
-                        callback(location)
+                // Le réseau sert de secours, mais on laisse jusqu'à 8 s au
+                // GPS matériel pour obtenir une position plus précise.
+                mainHandler.removeCallbacks(networkFallback)
+                mainHandler.postDelayed(networkFallback, NETWORK_FALLBACK_DELAY_MS)
+            }
+        }
+
+        var requestedAnyProvider = false
+        providers.forEach { provider ->
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    val cancellation = android.os.CancellationSignal()
+                    cancellationSignals += cancellation
+                    manager.getCurrentLocation(provider, cancellation, context.mainExecutor) { location ->
+                        acceptFix(provider, location)
                     }
-                    @Deprecated("Deprecated by Android")
-                    override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
-                    override fun onProviderEnabled(provider: String) {}
-                    override fun onProviderDisabled(provider: String) {}
-                }, Looper.getMainLooper())
+                } else {
+                    val listener = object : LocationListener {
+                        override fun onLocationChanged(location: Location) = acceptFix(provider, location)
+                        @Deprecated("Deprecated by Android")
+                        override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+                        override fun onProviderEnabled(provider: String) {}
+                        override fun onProviderDisabled(provider: String) {}
+                    }
+                    @Suppress("DEPRECATION")
+                    manager.requestLocationUpdates(provider, 1_000L, 0f, listener, Looper.getMainLooper())
+                    listeners += listener
+                }
+                requestedAnyProvider = true
+            } catch (_: SecurityException) {
+                // Un fournisseur peut être refusé (notamment en localisation approximative).
+                // Continuer avec l'autre au lieu d'abandonner toute la demande GPS.
+            } catch (_: IllegalArgumentException) {
+                // Fournisseur indisponible sur certains appareils : essayer le suivant.
+            } catch (_: Exception) {
+                // Ne pas bloquer la recherche si un seul fournisseur Android échoue.
+            }
+        }
+        if (!requestedAnyProvider) finish(bestFix ?: lastKnown(context))
+    }
+
+    fun isLocationEnabled(context: Context): Boolean {
+        val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+            ?: return false
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                manager.isLocationEnabled
+            } else {
+                manager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
+                    manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
             }
         } catch (_: SecurityException) {
-            callback(null)
+            false
         } catch (_: Exception) {
-            callback(lastKnown(context))
+            false
         }
     }
 
@@ -126,14 +241,17 @@ object SenegalLocation {
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
             ?: return null
         return try {
-            val providers = manager.getProviders(true)
-            providers.mapNotNull { provider ->
+            val now = System.currentTimeMillis()
+            manager.getProviders(true).mapNotNull { provider ->
                 try { manager.getLastKnownLocation(provider) }
                 catch (_: SecurityException) { null }
-            }.maxByOrNull { it.time }?.takeIf { location ->
-                val age = System.currentTimeMillis() - location.time
-                age in 0..(6 * 60 * 60 * 1000L)
-            }
+            }.filter { location ->
+                isFreshTimestamp(location.time, now) &&
+                    location.latitude in -90.0..90.0 &&
+                    location.longitude in -180.0..180.0
+            }.maxWithOrNull(
+                compareBy<Location> { it.time }.thenByDescending { it.accuracy }
+            )
         } catch (_: SecurityException) {
             null
         } catch (_: Exception) {

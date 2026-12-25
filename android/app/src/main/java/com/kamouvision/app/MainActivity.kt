@@ -221,7 +221,13 @@ class MainActivity : Activity() {
                     @Suppress("DEPRECATION")
                     insets.systemWindowInsetBottom
                 }
-                view.setPadding(0, 0, 0, bottomInset + dp(6))
+                val topInset = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    insets.getInsets(android.view.WindowInsets.Type.statusBars()).top
+                } else {
+                    @Suppress("DEPRECATION")
+                    insets.systemWindowInsetTop
+                }
+                view.setPadding(0, topInset, 0, bottomInset + dp(6))
                 insets
             }
         }
@@ -233,7 +239,7 @@ class MainActivity : Activity() {
         dashboardValues.clear()
 
         // En-tête de marque inspiré de l’identité institutionnelle KAMOU VISION.
-        content.addView(buildBrandHeader(), params().apply { bottomMargin = dp(12) })
+        // La marque est déjà présente dans la barre supérieure.
 
         // Le fil d'offres est volontairement placé juste après la recherche, comme dans la vidéo de référence.
         // Recherche placée tôt dans le parcours, avec recherche vocale conservée.
@@ -286,6 +292,11 @@ class MainActivity : Activity() {
         }, params(dp(54), dp(54)).apply { leftMargin = dp(8) })
         content.addView(searchRow, params().apply { bottomMargin = dp(16) })
 
+        // Accueil final : contenus mis en avant et accès directs réellement visibles.
+        // Le carrousel se met à jour avec le flux après synchronisation.
+        content.addView(buildHomeBannerCarousel(), params())
+        content.addView(homeShortcutGrid(), params())
+
         // Etat de synchronisation visible, sans prendre la place d'une grande carte.
         status = text("Mise à jour des offres…", 12f, 0xFFF0D99A.toInt(), true).apply {
             setPadding(dp(12), dp(10), dp(12), dp(10))
@@ -313,6 +324,10 @@ class MainActivity : Activity() {
 
         scroll.addView(content)
         root.addView(buildTopBar(), params())
+        // Bandeau d'informations défilantes : identité et domaines couverts par KAMOU VISION.
+        root.addView(buildBrandTicker(), params().apply {
+            setMargins(dp(10), dp(7), dp(10), dp(5))
+        })
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(buildBottomNavigation(), params())
         setContentView(root)
@@ -449,10 +464,13 @@ class MainActivity : Activity() {
     }
 
     private fun showSenegalJobSearch(initialRegion: String = "Toutes les régions") {
+        val dialogInk = android.graphics.Color.rgb(18, 63, 120)
+        val dialogMuted = android.graphics.Color.rgb(75, 91, 112)
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(10), dp(18), dp(4))
         }
+        val gpsStatus = text("Position non utilisée", 12f, dialogMuted)
         var nearbyLatitude: Double? = null
         var nearbyLongitude: Double? = null
         val regions = Spinner(this).apply {
@@ -465,21 +483,48 @@ class MainActivity : Activity() {
         }
         val city = EditText(this).apply { hint = "Ville ou commune"; setSingleLine(true) }
         val profession = EditText(this).apply { hint = "Métier recherché"; setSingleLine(true) }
-        layout.addView(text("Région", 12f, GOLD, true))
+        city.setTextColor(dialogInk)
+        city.setHintTextColor(dialogMuted)
+        profession.setTextColor(dialogInk)
+        profession.setHintTextColor(dialogMuted)
+        layout.addView(text("Région", 12f, dialogInk, true))
         layout.addView(regions, params())
         layout.addView(city, params())
         layout.addView(actionButton("Choisir une ville ou commune", { chooseSenegalLocality(city, regions) }))
-        layout.addView(text("Répertoire ANSD · RGPH-5 2023 · via 221 · licence CC-BY 4.0", 10f, MUTED))
+        layout.addView(text("Répertoire ANSD · RGPH-5 2023 · via 221 · licence CC-BY 4.0", 10f, dialogMuted))
+        layout.addView(text("Métier", 12f, dialogInk, true))
         layout.addView(profession, params())
         layout.addView(actionButton("Utiliser ma position GPS", {
-            val locate = {
-                SenegalLocation.requestCurrent(this) { location ->
-                    if (location != null) {
-                        nearbyLatitude = location.latitude
-                        nearbyLongitude = location.longitude
-                        Toast.makeText(this, "Position actuelle obtenue. Recherche des offres géolocalisées dans un rayon de 25 km.", Toast.LENGTH_LONG).show()
-                    } else {
-                        Toast.makeText(this, "Position indisponible : choisissez une région et une ville.", Toast.LENGTH_LONG).show()
+            val locate: () -> Unit = {
+                if (!SenegalLocation.isLocationEnabled(this)) {
+                    gpsStatus.text = "Activez la localisation du téléphone pour continuer."
+                    gpsStatus.setTextColor(dialogMuted)
+                    AlertDialog.Builder(this)
+                        .setTitle("Localisation désactivée")
+                        .setMessage("Activez la localisation dans les paramètres Android, puis revenez ici et appuyez de nouveau sur « Utiliser ma position GPS ».")
+                        .setPositiveButton("Ouvrir les paramètres") { _, _ ->
+                            try {
+                                startActivity(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                            } catch (_: Exception) {
+                                Toast.makeText(this, "Ouvrez les paramètres Android et activez la localisation.", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                        .setNegativeButton("Plus tard", null)
+                        .show()
+                } else {
+                    gpsStatus.text = "Recherche de votre position…"
+                gpsStatus.setTextColor(dialogMuted)
+                    SenegalLocation.requestCurrent(this) { location ->
+                        if (location != null) {
+                            nearbyLatitude = location.latitude
+                            nearbyLongitude = location.longitude
+                            val precision = if (location.hasAccuracy()) " · précision ±${location.accuracy.toInt()} m" else ""
+                            gpsStatus.text = "Position GPS obtenue$precision · rayon : 25 km"
+                            gpsStatus.setTextColor(dialogInk)
+                        } else {
+                            gpsStatus.text = "Position introuvable. Vérifiez le GPS, sortez à l'air libre et réessayez, ou choisissez une ville."
+                            gpsStatus.setTextColor(dialogMuted)
+                        }
                     }
                 }
             }
@@ -490,6 +535,7 @@ class MainActivity : Activity() {
                 )
             } else locate()
         }))
+        layout.addView(gpsStatus, params().apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
         layout.addView(actionButton("Voir la ville ou ma position sur la carte", {
             val query = if (nearbyLatitude != null && nearbyLongitude != null) {
                 "geo:${nearbyLatitude},${nearbyLongitude}?z=13"
@@ -510,7 +556,7 @@ class MainActivity : Activity() {
                 Toast.makeText(this, "Aucune application de cartographie disponible.", Toast.LENGTH_LONG).show()
             }
         }))
-        AlertDialog.Builder(this).setTitle("Emplois dans tout le Sénégal").setView(layout)
+        AlertDialog.Builder(this).setTitle("Emplois dans tout le Sénégal").setView(ScrollView(this).apply { addView(layout) })
             .setPositiveButton("Rechercher") { _, _ ->
                 val selectedRegion = regions.selectedItem?.toString().orEmpty()
                 val selectedCity = city.text.toString().trim()
@@ -2800,57 +2846,12 @@ class MainActivity : Activity() {
             titleBlock.addView(countryLine)
             heading.addView(titleBlock, LinearLayout.LayoutParams(0, -2, 1f))
             item.addView(heading)
-            item.addView(text(row.category.uppercase(Locale.ROOT), 11f, GOLD, true).apply {
-                setPadding(0, dp(9), 0, dp(3))
-            })
-            item.addView(text("Source : ${row.sourceName}", 12f, MUTED).apply {
-                setPadding(0, 0, 0, dp(3))
-            })
-            val publicationDateLabel = if (row.publishedAt.isBlank()) {
-                "Date de publication : non communiquée par la source"
-            } else {
-                "Date de publication : ${row.publishedAt.replace("T", " ").take(16)}"
-            }
-            item.addView(text(publicationDateLabel, 12f, MUTED).apply {
-                setPadding(0, 0, 0, dp(3))
-            })
-            val freshnessLabel = publicationFreshnessLabel(row.publishedAt)
-            val freshnessColor = if (freshnessLabel.startsWith("Information ancienne") ||
-                freshnessLabel.startsWith("Date inconnue")) {
-                0xFFD4AF37.toInt()
-            } else GOLD
-            item.addView(text(freshnessLabel, 12f, freshnessColor, true).apply {
-                setPadding(0, 0, 0, dp(5))
-            })
-            if (row.deadline.isNotBlank()) {
-                val deadlineDate = try { java.time.LocalDate.parse(row.deadline) } catch (_: Exception) { null }
-                val deadlinePassed = deadlineDate?.isBefore(java.time.LocalDate.now()) == true
-                val deadlineLabel = if (deadlinePassed) {
-                    "Échéance annoncée dépassée : ${row.deadline} — vérifier la source officielle"
-                } else {
-                    "Échéance annoncée : ${row.deadline}"
-                }
-                val deadlineColor = if (deadlinePassed) {
-                    0xFFD4AF37.toInt()
-                } else MUTED
-                item.addView(text(deadlineLabel, 12f, deadlineColor, deadlinePassed).apply {
-                    setPadding(0, 0, 0, dp(5))
-                })
-            }
-            item.addView(text("${row.country}${if (row.location.isNotBlank()) " · ${row.location}" else ""}", 13f, MUTED).apply {
-                setPadding(0, dp(10), 0, dp(4))
-            })
-            opportunityMatchScore(row)?.let { score ->
-                item.addView(text("Compatibilité indicative avec votre profil : $score %", 13f, GOLD, true).apply {
-                    setPadding(0, dp(4), 0, dp(5))
-                })
-                item.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-                    max = 100
-                    progress = score
-                    progressTintList = android.content.res.ColorStateList.valueOf(GOLD)
-                    progressBackgroundTintList = android.content.res.ColorStateList.valueOf(BORDER)
-                }, params().apply { bottomMargin = dp(8) })
-            }
+            // Les informations secondaires sont regroupées pour garder les cartes courtes et lisibles.
+            item.addView(text(
+                "${row.category.uppercase(Locale.ROOT)} · ${row.location.ifBlank { row.country }}",
+                11f, GOLD, true
+            ).apply { setPadding(0, dp(8), 0, dp(5)) })
+
             val isGovernmentProgram = row.publicationType == "PROGRAMME_GOUVERNEMENTAL"
             val statusText = when {
                 isGovernmentProgram && row.status == "A_REVÉRIFIER" ->
@@ -2865,27 +2866,81 @@ class MainActivity : Activity() {
                 (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true))) {
                 GOLD
             } else 0xFFD4AF37.toInt()
-            item.addView(text(statusText, 13f, statusColor, true))
-            if (row.lastVerifiedAt.isNotBlank()) {
-                item.addView(text(
-                    "Dernière vérification de la fiche : ${row.lastVerifiedAt}" + if (row.reviewDueAt.isNotBlank()) " · Prochaine révision : ${row.reviewDueAt}" else "",
-                    12f, MUTED
-                ).apply { setPadding(0, dp(5), 0, 0) })
+            item.addView(text(statusText, 12f, statusColor, true).apply {
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(0, 0, 0, dp(4))
+            })
+
+            val details = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                visibility = View.GONE
+                setPadding(0, dp(7), 0, dp(4))
+            }
+            details.addView(text("Source : ${row.sourceName}", 12f, MUTED))
+            val publicationDateLabel = if (row.publishedAt.isBlank()) {
+                "Date de publication : non communiquée par la source"
             } else {
-                item.addView(text(
-                    "Contrôle humain de cette publication : non effectué",
-                    12f, 0xFFD4AF37.toInt(), true
-                ).apply { setPadding(0, dp(5), 0, 0) })
+                "Date de publication : ${row.publishedAt.replace("T", " ").take(16)}"
+            }
+            details.addView(text(publicationDateLabel, 12f, MUTED).apply {
+                setPadding(0, dp(3), 0, dp(2))
+            })
+            val freshnessLabel = publicationFreshnessLabel(row.publishedAt)
+            details.addView(text(freshnessLabel, 12f, GOLD, true).apply {
+                setPadding(0, dp(2), 0, dp(3))
+            })
+            if (row.deadline.isNotBlank()) {
+                val deadlineDate = try { java.time.LocalDate.parse(row.deadline) } catch (_: Exception) { null }
+                val deadlinePassed = deadlineDate?.isBefore(java.time.LocalDate.now()) == true
+                val deadlineLabel = if (deadlinePassed) {
+                    "Échéance annoncée dépassée : ${row.deadline} — vérifier la source officielle"
+                } else {
+                    "Échéance annoncée : ${row.deadline}"
+                }
+                details.addView(text(deadlineLabel, 12f, if (deadlinePassed) GOLD else MUTED, deadlinePassed)
+                    .apply { setPadding(0, dp(2), 0, dp(3)) })
+            }
+            opportunityMatchScore(row)?.let { score ->
+                details.addView(text("Compatibilité indicative avec votre profil : $score %", 12f, GOLD, true)
+                    .apply { setPadding(0, dp(3), 0, dp(3)) })
+                details.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                    max = 100
+                    progress = score
+                    progressTintList = android.content.res.ColorStateList.valueOf(GOLD)
+                    progressBackgroundTintList = android.content.res.ColorStateList.valueOf(BORDER)
+                }, params().apply { bottomMargin = dp(6) })
+            }
+            if (row.lastVerifiedAt.isNotBlank()) {
+                details.addView(text(
+                    "Dernière vérification : ${row.lastVerifiedAt}" +
+                        if (row.reviewDueAt.isNotBlank()) " · Prochaine révision : ${row.reviewDueAt}" else "",
+                    12f, MUTED
+                ).apply { setPadding(0, dp(3), 0, 0) })
+            } else {
+                details.addView(text("Contrôle humain de cette publication : non effectué", 12f, GOLD, true)
+                    .apply { setPadding(0, dp(3), 0, 0) })
             }
             if (row.lastVerifiedAt.isBlank() && row.collectedAt.isNotBlank()) {
                 val collectedAtLabel = if (row.collectedAt.contains("T")) {
                     "${row.collectedAt.replace("T", " ").take(16)} UTC"
                 } else row.collectedAt
-                item.addView(text(
-                    "Collectée automatiquement le : $collectedAtLabel",
-                    12f, MUTED
-                ).apply { setPadding(0, dp(3), 0, 0) })
+                details.addView(text("Collectée automatiquement le : $collectedAtLabel", 12f, MUTED)
+                    .apply { setPadding(0, dp(3), 0, 0) })
             }
+            val detailsToggle = text("Détails et vérification  ▾", 12f, GOLD, true).apply {
+                setPadding(0, dp(3), 0, dp(4))
+                isClickable = true
+                isFocusable = true
+                contentDescription = "Afficher les détails et la vérification de l'offre"
+            }
+            detailsToggle.setOnClickListener {
+                val expanded = details.visibility != View.VISIBLE
+                details.visibility = if (expanded) View.VISIBLE else View.GONE
+                detailsToggle.text = if (expanded) "Masquer les détails  ▴" else "Détails et vérification  ▾"
+            }
+            item.addView(detailsToggle)
+            item.addView(details)
             if (row.summary.isNotBlank()) {
                 val summaryView = text(row.summary, 14f, INK).apply {
                     maxLines = 3

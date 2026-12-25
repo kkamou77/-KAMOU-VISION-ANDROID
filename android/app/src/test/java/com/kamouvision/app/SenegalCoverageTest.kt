@@ -30,6 +30,37 @@ class SenegalCoverageTest {
     }
 
     @Test
+    fun rejectsStaleOrFutureGpsFixes() {
+        val now = 1_800_000_000_000L
+        assertTrue(SenegalLocation.isFreshTimestamp(now, now))
+        assertTrue(SenegalLocation.isFreshTimestamp(now - 30L * 60L * 1000L, now))
+        assertEquals(false, SenegalLocation.isFreshTimestamp(now - 30L * 60L * 1000L - 1L, now))
+        assertEquals(false, SenegalLocation.isFreshTimestamp(now + 1L, now))
+    }
+
+    @Test
+    fun acceptsFreshGpsFixesWithinConfiguredWindow() {
+        val now = 1_800_000_000_000L
+        assertTrue(SenegalLocation.isFreshTimestamp(now - 5L * 60L * 1000L, now))
+    }
+
+    @Test
+    fun approximatePermissionUsesNetworkProviderAndSkipsGpsProvider() {
+        assertEquals(
+            listOf("network"),
+            SenegalLocation.selectProviders(listOf("gps", "network"), finePermission = false)
+        )
+    }
+
+    @Test
+    fun precisePermissionCanUseBothGpsProviders() {
+        assertEquals(
+            listOf("gps", "network"),
+            SenegalLocation.selectProviders(listOf("network", "gps", "gps"), finePermission = true)
+        )
+    }
+
+    @Test
     fun mapsEveryRegionToItsStableApiCode() {
         assertEquals("DK", SenegalCoverage.regionCode("Dakar"))
         assertEquals("KE", SenegalCoverage.regionCode("Kédougou"))
