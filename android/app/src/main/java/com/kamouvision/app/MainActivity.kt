@@ -495,7 +495,7 @@ class MainActivity : Activity() {
         layout.addView(text("Métier", 12f, dialogInk, true))
         layout.addView(profession, params())
         layout.addView(actionButton("Utiliser ma position GPS", {
-            val locate = {
+            val locate: () -> Unit = {
                 if (!SenegalLocation.isLocationEnabled(this)) {
                     gpsStatus.text = "Activez la localisation du téléphone pour continuer."
                     gpsStatus.setTextColor(dialogMuted)
@@ -506,7 +506,7 @@ class MainActivity : Activity() {
                             try {
                                 startActivity(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS))
                             } catch (_: Exception) {
-                                startActivity(Intent(android.provider.Settings.ACTION_LOCATION_SETTINGS))
+                                Toast.makeText(this, "Ouvrez les paramètres Android et activez la localisation.", Toast.LENGTH_LONG).show()
                             }
                         }
                         .setNegativeButton("Plus tard", null)
