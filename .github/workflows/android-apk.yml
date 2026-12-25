@@ -25,6 +25,9 @@ permissions:
 
 jobs:
   build:
+    # La branche de travail est déjà testée par pull_request ; éviter un second
+    # émulateur simultané déclenché par le push du même commit.
+    if: ${{ github.event_name != 'push' || github.ref_name != 'fix/senegal-search-dialog' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
