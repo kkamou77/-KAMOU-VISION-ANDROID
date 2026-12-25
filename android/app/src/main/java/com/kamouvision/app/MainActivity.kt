@@ -449,11 +449,13 @@ class MainActivity : Activity() {
     }
 
     private fun showSenegalJobSearch(initialRegion: String = "Toutes les régions") {
+        val dialogInk = android.graphics.Color.rgb(18, 63, 120)
+        val dialogMuted = android.graphics.Color.rgb(75, 91, 112)
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(10), dp(18), dp(4))
         }
-        val gpsStatus = text("Position non utilisée", 12f, MUTED)
+        val gpsStatus = text("Position non utilisée", 12f, dialogMuted)
         var nearbyLatitude: Double? = null
         var nearbyLongitude: Double? = null
         val regions = Spinner(this).apply {
@@ -466,16 +468,16 @@ class MainActivity : Activity() {
         }
         val city = EditText(this).apply { hint = "Ville ou commune"; setSingleLine(true) }
         val profession = EditText(this).apply { hint = "Métier recherché"; setSingleLine(true) }
-        city.setTextColor(INK)
-        city.setHintTextColor(MUTED)
-        profession.setTextColor(INK)
-        profession.setHintTextColor(MUTED)
-        layout.addView(text("Région", 12f, GOLD, true))
+        city.setTextColor(dialogInk)
+        city.setHintTextColor(dialogMuted)
+        profession.setTextColor(dialogInk)
+        profession.setHintTextColor(dialogMuted)
+        layout.addView(text("Région", 12f, dialogInk, true))
         layout.addView(regions, params())
         layout.addView(city, params())
         layout.addView(actionButton("Choisir une ville ou commune", { chooseSenegalLocality(city, regions) }))
-        layout.addView(text("Répertoire ANSD · RGPH-5 2023 · via 221 · licence CC-BY 4.0", 10f, MUTED))
-        layout.addView(text("Métier", 12f, GOLD, true))
+        layout.addView(text("Répertoire ANSD · RGPH-5 2023 · via 221 · licence CC-BY 4.0", 10f, dialogMuted))
+        layout.addView(text("Métier", 12f, dialogInk, true))
         layout.addView(profession, params())
         layout.addView(actionButton("Utiliser ma position GPS", {
             val locate = {
@@ -484,10 +486,10 @@ class MainActivity : Activity() {
                         nearbyLatitude = location.latitude
                         nearbyLongitude = location.longitude
                         gpsStatus.text = "Position obtenue · rayon de recherche : 25 km"
-                        gpsStatus.setTextColor(GOLD)
+                        gpsStatus.setTextColor(dialogInk)
                     } else {
                         gpsStatus.text = "Position indisponible : choisissez une région et une ville."
-                        gpsStatus.setTextColor(MUTED)
+                        gpsStatus.setTextColor(dialogMuted)
                     }
                 }
             }
