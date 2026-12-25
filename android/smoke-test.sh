@@ -27,6 +27,37 @@ dump_diagnostics() {
   fi
 }
 
+tap_accessibility() {
+  TARGET_DESC="$1"
+  dump_ui
+  BOUNDS=$(python - "$WINDOW_XML" "$TARGET_DESC" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+for node in root.iter("node"):
+    if node.attrib.get("content-desc") == sys.argv[2]:
+        print(node.attrib.get("bounds", ""))
+        break
+PY
+)
+  if [ -z "$BOUNDS" ]; then
+    echo "Cible GPS introuvable dans l'interface : $TARGET_DESC"
+    dump_diagnostics
+    exit 1
+  fi
+  set -- $(python - "$BOUNDS" <<'PY'
+import re, sys
+m = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", sys.argv[1])
+if not m:
+    raise SystemExit("Bounds UI invalides: " + sys.argv[1])
+x1,y1,x2,y2 = map(int,m.groups())
+print((x1+x2)//2, (y1+y2)//2)
+PY
+)
+  adb shell input tap "$1" "$2"
+  sleep 2
+}
+
 # Laisser le lanceur système terminer son initialisation avant le test.
 adb shell input keyevent HOME
 sleep 10
@@ -141,6 +172,37 @@ Hors-ligne|Favoris et contenus conservés hors connexion|MES FAVORIS
 Suivi|Suivre mes candidatures|SUIVI PERSONNEL
 Profil|Mon profil et mes paramètres|MON PROFIL PROFESSIONNEL
 DESTINATIONS
+
+# Test GPS réel sur l'émulateur : permission, fournisseur activé, coordonnées injectées,
+# demande depuis l'écran de recherche et confirmation visible dans l'interface.
+adb shell pm grant com.kamouvision.app android.permission.ACCESS_COARSE_LOCATION
+adb shell pm grant com.kamouvision.app android.permission.ACCESS_FINE_LOCATION
+adb shell cmd location set-location-enabled true >/dev/null 2>&1 || adb shell settings put secure location_mode 3
+adb shell am force-stop com.kamouvision.app
+adb shell am start -W -n com.kamouvision.app/.MainActivity
+sleep 4
+adb shell input swipe 520 1450 520 650 450
+sleep 1
+tap_accessibility "Découvrir ensemble. Employeurs et emplois au Sénégal."
+tap_accessibility "Je cherche un emploi"
+# Dakar : longitude puis latitude, format attendu par l'émulateur Android.
+adb emu geo fix -17.4677 14.7167 0
+tap_accessibility "Utiliser ma position GPS"
+GPS_OK=false
+for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+  dump_ui
+  if grep -q "Position GPS obtenue" "$WINDOW_XML"; then
+    GPS_OK=true
+    break
+  fi
+  sleep 2
+done
+if [ "$GPS_OK" != "true" ]; then
+  echo "ÉCHEC GPS : aucune position actuelle n'a été affichée après l'injection d'une position de Dakar."
+  dump_diagnostics
+  exit 1
+fi
+echo "GPS OK : autorisations, fournisseurs Android et position de Dakar confirmés dans l'interface."
 
 adb shell input keyevent KEYCODE_HOME
 sleep 2
