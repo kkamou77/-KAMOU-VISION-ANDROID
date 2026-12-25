@@ -45,6 +45,22 @@ class SenegalCoverageTest {
     }
 
     @Test
+    fun approximatePermissionUsesNetworkProviderAndSkipsGpsProvider() {
+        assertEquals(
+            listOf("network"),
+            SenegalLocation.selectProviders(listOf("gps", "network"), finePermission = false)
+        )
+    }
+
+    @Test
+    fun precisePermissionCanUseBothGpsProviders() {
+        assertEquals(
+            listOf("gps", "network"),
+            SenegalLocation.selectProviders(listOf("network", "gps", "gps"), finePermission = true)
+        )
+    }
+
+    @Test
     fun mapsEveryRegionToItsStableApiCode() {
         assertEquals("DK", SenegalCoverage.regionCode("Dakar"))
         assertEquals("KE", SenegalCoverage.regionCode("Kédougou"))
