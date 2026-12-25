@@ -170,17 +170,16 @@ object SenegalLocation {
             mainHandler.postDelayed(settleFix, FIX_SETTLE_MS)
         }
 
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                providers.forEach { provider ->
+        var requestedAnyProvider = false
+        providers.forEach { provider ->
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     val cancellation = android.os.CancellationSignal()
                     cancellationSignals += cancellation
                     manager.getCurrentLocation(provider, cancellation, context.mainExecutor) { location ->
                         acceptFix(location)
                     }
-                }
-            } else {
-                providers.forEach { provider ->
+                } else {
                     val listener = object : LocationListener {
                         override fun onLocationChanged(location: Location) = acceptFix(location)
                         @Deprecated("Deprecated by Android")
@@ -188,18 +187,21 @@ object SenegalLocation {
                         override fun onProviderEnabled(provider: String) {}
                         override fun onProviderDisabled(provider: String) {}
                     }
-                    listeners += listener
                     @Suppress("DEPRECATION")
                     manager.requestLocationUpdates(provider, 1_000L, 0f, listener, Looper.getMainLooper())
+                    listeners += listener
                 }
+                requestedAnyProvider = true
+            } catch (_: SecurityException) {
+                // Un fournisseur peut être refusé (notamment en localisation approximative).
+                // Continuer avec l'autre au lieu d'abandonner toute la demande GPS.
+            } catch (_: IllegalArgumentException) {
+                // Fournisseur indisponible sur certains appareils : essayer le suivant.
+            } catch (_: Exception) {
+                // Ne pas bloquer la recherche si un seul fournisseur Android échoue.
             }
-        } catch (_: SecurityException) {
-            finish(bestFix ?: lastKnown(context))
-        } catch (_: IllegalArgumentException) {
-            finish(bestFix ?: lastKnown(context))
-        } catch (_: Exception) {
-            finish(bestFix ?: lastKnown(context))
         }
+        if (!requestedAnyProvider) finish(bestFix ?: lastKnown(context))
     }
 
     fun lastKnown(context: Context): Location? {
