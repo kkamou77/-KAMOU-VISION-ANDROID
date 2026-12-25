@@ -319,6 +319,10 @@ class MainActivity : Activity() {
 
         scroll.addView(content)
         root.addView(buildTopBar(), params())
+        // Bandeau d'informations défilantes : identité et domaines couverts par KAMOU VISION.
+        root.addView(buildBrandTicker(), params().apply {
+            setMargins(dp(10), dp(7), dp(10), dp(5))
+        })
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(buildBottomNavigation(), params())
         setContentView(root)
