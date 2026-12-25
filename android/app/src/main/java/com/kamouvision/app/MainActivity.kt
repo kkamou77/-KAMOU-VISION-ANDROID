@@ -18,7 +18,6 @@ import android.widget.*
 import androidx.work.*
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import java.util.Locale
-import java.text.Normalizer
 import java.util.concurrent.TimeUnit
 
 class MainActivity : Activity() {
@@ -2553,54 +2552,18 @@ class MainActivity : Activity() {
     }
 
     private fun normalizeMatchText(value: String): String =
-        Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD)
-            .replace("\\p{Mn}+".toRegex(), "")
-            .replace("[^a-z0-9]+".toRegex(), " ")
-            .trim()
+        OpportunityMatcher.normalize(value)
 
-    // Estimation indicative basée uniquement sur le métier et les compétences renseignés.
-    private fun opportunityMatchScore(row: Opportunity): Int? {
-        val profession = prefs.getString("profile_profession", "").orEmpty().trim()
-        val skills = prefs.getString("profile_skills", "").orEmpty()
-            .split(",", ";", "\n")
-            .map { it.trim() }
-            .filter { it.length >= 3 }
-        if (profession.isBlank() && skills.isEmpty()) return null
+    // L'interface fournit les préférences; le calcul reste indépendant et testable.
+    private fun opportunityMatchScore(row: Opportunity): Int? =
+        OpportunityMatcher.score(
+            row,
+            prefs.getString("profile_profession", "").orEmpty(),
+            prefs.getString("profile_skills", "").orEmpty()
+        )
 
-        val offerText = normalizeMatchText("${row.title} ${row.summary}")
-        var earned = 0.0
-        var available = 0.0
-        if (profession.isNotBlank()) {
-            available += 60.0
-            val normalizedProfession = normalizeMatchText(profession)
-            val tokens = normalizedProfession.split(" ").filter { it.length >= 3 }.toSet()
-            val coverage = if (tokens.isEmpty()) 0.0 else tokens.count { offerText.contains(it) }.toDouble() / tokens.size
-            if (offerText.contains(normalizedProfession) || coverage >= 0.5) earned += 60.0 * maxOf(coverage, 0.75)
-        }
-        if (skills.isNotEmpty()) {
-            available += 40.0
-            val matched = skills.count { skill ->
-                val normalizedSkill = normalizeMatchText(skill)
-                normalizedSkill.isNotBlank() && offerText.contains(normalizedSkill)
-            }
-            earned += 40.0 * matched.toDouble() / skills.size
-        }
-        if (available == 0.0) return null
-        return (earned / available * 100.0).toInt().coerceIn(0, 100)
-    }
-    private fun uniqueOpportunities(items: List<Opportunity>): List<Opportunity> {
-        val seen = linkedSetOf<String>()
-        return items.filter { row ->
-            val urlKey = if (Api.isSafeHttpsUrl(row.url)) row.url.trim().lowercase(Locale.ROOT) else ""
-            val contentKey = listOf(
-                normalizeMatchText(row.title),
-                normalizeMatchText(row.employer),
-                normalizeMatchText(row.country)
-            ).joinToString("|")
-            val key = if (urlKey.isNotBlank()) "url:$urlKey" else "content:$contentKey"
-            key.isNotBlank() && seen.add(key)
-        }
-    }
+    private fun uniqueOpportunities(items: List<Opportunity>): List<Opportunity> =
+        OpportunityMatcher.unique(items)
 
     private fun renderOpportunities() {
         updateDashboardStats()
