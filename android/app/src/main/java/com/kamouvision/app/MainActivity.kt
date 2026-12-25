@@ -496,6 +496,25 @@ class MainActivity : Activity() {
         layout.addView(profession, params())
         layout.addView(actionButton("Utiliser ma position GPS", {
             val locate = {
+                if (!SenegalLocation.isLocationEnabled(this)) {
+                    gpsStatus.text = "Activez la localisation du téléphone pour continuer."
+                    gpsStatus.setTextColor(dialogMuted)
+                    AlertDialog.Builder(this)
+                        .setTitle("Localisation désactivée")
+                        .setMessage("Activez la localisation dans les paramètres Android, puis revenez ici et appuyez de nouveau sur « Utiliser ma position GPS ».")
+                        .setPositiveButton("Ouvrir les paramètres") { _, _ ->
+                            try {
+                                startActivity(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                            } catch (_: Exception) {
+                                startActivity(Intent(android.provider.Settings.ACTION_LOCATION_SETTINGS))
+                            }
+                        }
+                        .setNegativeButton("Plus tard", null)
+                        .show()
+                    return@actionButton
+                }
+                gpsStatus.text = "Recherche de votre position…"
+                gpsStatus.setTextColor(dialogMuted)
                 SenegalLocation.requestCurrent(this) { location ->
                     if (location != null) {
                         nearbyLatitude = location.latitude
@@ -504,7 +523,7 @@ class MainActivity : Activity() {
                         gpsStatus.text = "Position GPS obtenue$precision · rayon : 25 km"
                         gpsStatus.setTextColor(dialogInk)
                     } else {
-                        gpsStatus.text = "Position indisponible : choisissez une région et une ville."
+                        gpsStatus.text = "Position introuvable. Vérifiez le GPS, sortez à l'air libre et réessayez, ou choisissez une ville."
                         gpsStatus.setTextColor(dialogMuted)
                     }
                 }
