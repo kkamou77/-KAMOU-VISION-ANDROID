@@ -3437,9 +3437,22 @@ class MainActivity : Activity() {
                 }, params().apply { bottomMargin = dp(8) })
             }
             val isGovernmentProgram = row.publicationType == "PROGRAMME_GOUVERNEMENTAL"
+            val isMunicipalProgram = row.publicationType == "PROGRAMME_MUNICIPAL"
+            if (isMunicipalProgram) {
+                item.addView(text("PROGRAMME MUNICIPAL", 11f, GOLD, true).apply {
+                    setPadding(0, dp(3), 0, dp(5))
+                })
+            }
             val statusText = when {
                 row.authorType.equals("MEMBER", ignoreCase = true) ->
                     "Annonce publiée après modération — confirmer la disponibilité avec le vendeur"
+                isMunicipalProgram && (row.status.contains("CLOT", true) ||
+                    row.status.contains("CLOSED", true) || row.status.contains("EXPIRED", true)) ->
+                    "Programme municipal clôturé — consulter la source pour les prochaines sessions"
+                isMunicipalProgram && row.status == "A_REVÉRIFIER" ->
+                    "Date limite annoncée passée — vérifier le statut sur le portail municipal"
+                isMunicipalProgram ->
+                    "Programme municipal — vérifier le public visé, la commune, les conditions et les dates"
                 isGovernmentProgram && row.status == "A_REVÉRIFIER" ->
                     "Échéance annoncée passée — statut actuel à confirmer sur la source officielle"
                 isGovernmentProgram && row.status == "OUVERT_AUX_EMPLOYEURS" ->
@@ -3449,6 +3462,7 @@ class MainActivity : Activity() {
                 else -> "À vérifier — ne signifie pas que l'embauche ou le visa est confirmé"
             }
             val statusColor = if (row.authorType.equals("MEMBER", ignoreCase = true) ||
+                isMunicipalProgram ||
                 (isGovernmentProgram && row.status == "OUVERT_AUX_EMPLOYEURS") ||
                 (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true))) {
                 GOLD
