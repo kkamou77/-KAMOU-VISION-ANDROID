@@ -9,6 +9,11 @@ import java.util.Locale
  * a member has selected a specific job family.
  */
 object PublicationInterestMatcher {
+    private val BTP_SYNONYMS = listOf(
+        setOf("maçon", "mason", "bricklayer", "murare", "muratore", "pedreiro", "concrete worker", "betongarbetare"),
+        setOf("coffreur", "formwork", "formworker", "cofrador", "carpintero de encofrado"),
+        setOf("ferrailleur", "rebar", "steel fixer", "armador", "armerare")
+    )
     fun matches(
         publication: Opportunity,
         selectedTerms: Set<String> = emptySet(),
@@ -24,8 +29,13 @@ object PublicationInterestMatcher {
             addAll(selectedTerms)
             addAll(tokenize(profession))
             addAll(tokenize(skills))
-        }.map(::normalize).filter { it.length >= 3 }.distinct()
+        }.map(::normalize).filter { it.length >= 3 }.toMutableSet()
         if (terms.isEmpty()) return true
+        // A French profile can match the employer's language in international feeds.
+        BTP_SYNONYMS.forEach { group ->
+            val normalizedGroup = group.map(::normalize)
+            if (normalizedGroup.any { it in terms }) terms.addAll(normalizedGroup)
+        }
 
         val searchable = normalize(
             listOf(publication.title, publication.summary, publication.category, publication.employer)
