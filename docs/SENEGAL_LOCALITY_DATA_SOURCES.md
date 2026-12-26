@@ -87,3 +87,12 @@ Le portail ONDDL affiche une couche cartographique de 545 communes, alors que so
 - Le portail `mairiedakar.sn` répond en HTTP 200 mais le collecteur sécurisé ne reçoit que le texte de titre « Dakar Mairie » (12 caractères) pour Actualités, `/feed/`, `/rss.xml`, les sitemaps, `/wp-json` et `/robots.txt`. Il reste une référence officielle consultable via l'index public, mais il n'est pas exploitable par le collecteur direct actuel.
 - Le site `fodem.sn` est directement lisible par le collecteur sécurisé : page d'accueil, page de financement et page de clôture IncubaSport. `/feed/` répond en RSS 2.0 (`application/rss+xml`); `/robots.txt` répond en texte brut. La validation du flux et l'extraction des directives `Content-Signal` sont en cours dans la CI.
 - **Ne pas activer FODEM avant la lecture et l'interprétation des directives robots/Content-Signal et la validation des éléments RSS.** La présence d'un flux ne vaut pas autorisation automatique de le traiter par IA.
+
+
+### Décision d'activation FODEM — 26 décembre 2026
+
+- Le test réseau CI a confirmé `https://fodem.sn/feed/` en RSS 2.0, avec 10 éléments et 10 éléments parseables.
+- `robots.txt` donne `Content-Signal: search=yes,ai-train=no,use=reference`, `User-agent: *` avec `Allow: /`, et limite le blocage global au répertoire `/wp-admin/` (les robots IA nommés sont explicitement bloqués).
+- Décision technique : activer la collecte RSS FODEM uniquement pour recherche et affichage de référence, avec titre/date/description/lien et attribution à la source. Aucun contenu FODEM ne doit être envoyé à un prompt LLM, utilisé pour entraîner un modèle ou paraphrasé de manière générative. Le filtrage et le classement de KAMOU VISION restent déterministes.
+- La page IncubaSport consultée par le probe affiche explicitement « candidatures closes » et une clôture au 15 septembre 2026 : cet appel ne doit pas être présenté comme ouvert.
+- Le portail `mairiedakar.sn` reste désactivé : le collecteur ne reçoit que « Dakar Mairie » (12 caractères) pour ses pages candidates.
