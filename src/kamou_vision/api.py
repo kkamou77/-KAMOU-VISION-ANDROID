@@ -15,11 +15,13 @@ import json
 import math
 import secrets
 import time
+import uuid
 import urllib.parse
 import urllib.request
 import urllib.error
 from pathlib import Path
-from fastapi import FastAPI, HTTPException, Query, Depends, Header
+from fastapi import FastAPI, HTTPException, Query, Depends, Header, Request
+from starlette.responses import FileResponse
 from pydantic import BaseModel, Field
 
 app = FastAPI(title="KAMOU VISION API", version="0.3.0")
@@ -573,6 +575,10 @@ def member_database_path() -> Path:
     return Path(os.environ.get("KAMOU_MEMBER_DATABASE", "data/members.sqlite3"))
 
 
+def member_media_directory() -> Path:
+    return Path(os.environ.get("KAMOU_MEDIA_DIRECTORY", "data/marketplace_media"))
+
+
 def member_connect():
     path = member_database_path()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -687,14 +693,67 @@ def _is_safe_public_https_url(value: str) -> bool:
         return False
 
 
+@app.put("/api/v1/marketplace/images", status_code=201)
+async def upload_member_marketplace_image(
+    request: Request,
+    member_id: int = Depends(_current_member),
+):
+    """Upload one raster image; media files live outside the public web root."""
+    content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+    extensions = {
+        "image/jpeg": ("jpg", lambda data: data.startswith(bytes.fromhex("FFD8FF"))),
+        "image/png": ("png", lambda data: data.startswith(bytes.fromhex("89504E470D0A1A0A"))),
+        "image/webp": ("webp", lambda data: len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP"),
+    }
+    if content_type not in extensions:
+        raise HTTPException(status_code=415, detail="Format accepté : JPEG, PNG ou WebP")
+    extension, signature_check = extensions[content_type]
+    content = bytearray()
+    async for chunk in request.stream():
+        if len(content) + len(chunk) > 5 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Chaque photo est limitée à 5 Mo")
+        content.extend(chunk)
+    if not content or not signature_check(bytes(content)):
+        raise HTTPException(status_code=422, detail="Le fichier ne correspond pas à une image valide")
+    filename = f"{uuid.uuid4().hex}.{extension}"
+    directory = member_media_directory()
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / filename).write_bytes(content)
+    except OSError as exc:
+        raise HTTPException(status_code=503, detail="Stockage des photos indisponible") from exc
+    return {
+        "image_url": f"/api/v1/marketplace/images/{filename}",
+        "size_bytes": len(content),
+        "content_type": content_type,
+    }
+
+
+@app.get("/api/v1/marketplace/images/{filename}")
+def get_marketplace_image(filename: str):
+    match = re.fullmatch(r"([a-f0-9]{32})\.(jpg|png|webp)", filename)
+    if not match:
+        raise HTTPException(status_code=404, detail="Photo introuvable")
+    path = member_media_directory() / filename
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Photo introuvable")
+    media_type = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}[match.group(2)]
+    return FileResponse(
+        path,
+        media_type=media_type,
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=86400"},
+    )
+
+
 def _safe_listing_images(urls: list[str]) -> list[str]:
     if len(urls) > 5:
         raise HTTPException(status_code=422, detail="Cinq photos maximum")
     clean: list[str] = []
     for value in urls:
         url = value.strip()
-        if not _is_safe_public_https_url(url):
-            raise HTTPException(status_code=422, detail="Chaque photo doit utiliser une adresse HTTPS valide")
+        is_owned_media_path = bool(re.fullmatch(r"/api/v1/marketplace/images/[a-f0-9]{32}\.(jpg|png|webp)", url))
+        if not is_owned_media_path and not _is_safe_public_https_url(url):
+            raise HTTPException(status_code=422, detail="Chaque photo doit être une image hébergée par KAMOU VISION ou une adresse HTTPS valide")
         if url not in clean:
             clean.append(url)
     return clean
