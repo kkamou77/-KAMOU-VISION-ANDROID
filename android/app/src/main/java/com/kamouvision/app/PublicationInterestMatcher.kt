@@ -36,7 +36,7 @@ object PublicationInterestMatcher {
     }
 
     private fun tokenize(value: String): List<String> =
-        value.split(Regex("[,;|/\\n]+"))
+        value.split(Regex("[,;|/\\n-]+"))
             .flatMap { part -> part.trim().split(Regex("\\s+")) }
             .filter { it.isNotBlank() }
 
