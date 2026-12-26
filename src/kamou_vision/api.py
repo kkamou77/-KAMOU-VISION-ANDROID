@@ -240,9 +240,6 @@ def employer_connect():
         CREATE INDEX IF NOT EXISTS idx_employer_jobs_public
         ON employer_jobs(status, region_code, city, created_at)
     """)
-    columns = {row["name"] for row in db.execute("PRAGMA table_info(member_listings)").fetchall()}
-    if "removed_at" not in columns:
-        db.execute("ALTER TABLE member_listings ADD COLUMN removed_at INTEGER")
     return db
 
 
