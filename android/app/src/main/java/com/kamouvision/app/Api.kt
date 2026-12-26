@@ -242,11 +242,11 @@ object Api {
             params += "q=" + java.net.URLEncoder.encode(it, "UTF-8")
         }
         if (latitude != null && longitude != null) {
-            params += "latitude=$" + "latitude"
-            params += "longitude=$" + "longitude"
-            params += "radius_km=$" + "radiusKm"
+            params += "latitude=" + latitude.toString()
+            params += "longitude=" + longitude.toString()
+            params += "radius_km=" + radiusKm.toString()
         }
-        params += "limit=$" + "limit"
+        params += "limit=" + limit.toString()
         return get(base, "/api/v1/senegal/jobs?" + params.joinToString("&"))
     }
 
