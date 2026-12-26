@@ -112,6 +112,16 @@ class PublicationInterestMatcherTest {
     }
 
     @Test
+    fun municipalProgrammesAreNotHiddenByJobFamilyFilters() {
+        assertTrue(
+            PublicationInterestMatcher.matches(
+                item(type = "PROGRAMME_MUNICIPAL", category = "Programme municipal"),
+                setOf("maçon", "coffreur")
+            )
+        )
+    }
+
+    @Test
     fun immigrationInformationIsNotHiddenByJobFamilyFilters() {
         assertTrue(
             PublicationInterestMatcher.matches(
