@@ -9,6 +9,7 @@ data class Opportunity(val id: String, val title: String, val employer: String, 
 
 object Api {
     const val OPPORTUNITIES_PATH = "/api/v1/opportunities"
+    const val PUBLIC_OPPORTUNITIES_PATH = "/api/v1/opportunities.json"
 
     /** Validate a configurable API origin without credentials, query, fragment or non-standard ports. */
     fun normalizeBase(base: String): String {
