@@ -35,7 +35,8 @@ data class Opportunity(
     val longitude: Double? = null,
     val authorType: String = "INSTITUTIONAL",
     val authorName: String = "",
-    val ownerId: String = ""
+    val ownerId: String = "",
+    val contactPhone: String = ""
 )
 
 object Api {
