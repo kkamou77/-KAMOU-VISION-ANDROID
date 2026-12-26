@@ -65,6 +65,43 @@ class PublicationInterestMatcherTest {
     }
 
     @Test
+    fun expiredApplicationDeadlinesAreNotEligibleForAlerts() {
+        val publication = item().copy(deadline = "2026-12-25")
+        assertFalse(
+            PublicationInterestMatcher.isWithinApplicationWindow(
+                publication,
+                java.time.LocalDate.parse("2026-12-26")
+            )
+        )
+    }
+
+    @Test
+    fun futureDeadlinesAndUnspecifiedDeadlinesRemainEligible() {
+        assertTrue(
+            PublicationInterestMatcher.isWithinApplicationWindow(
+                item().copy(deadline = "2026-12-27"),
+                java.time.LocalDate.parse("2026-12-26")
+            )
+        )
+        assertTrue(
+            PublicationInterestMatcher.isWithinApplicationWindow(
+                item().copy(deadline = ""),
+                java.time.LocalDate.parse("2026-12-26")
+            )
+        )
+    }
+
+    @Test
+    fun closedStatusIsNeverEligibleForAlerts() {
+        assertFalse(
+            PublicationInterestMatcher.isWithinApplicationWindow(
+                item().copy(status = "Clôturée"),
+                java.time.LocalDate.parse("2026-12-26")
+            )
+        )
+    }
+
+    @Test
     fun publicProgrammesAreNotHiddenByJobFamilyFilters() {
         assertTrue(
             PublicationInterestMatcher.matches(
