@@ -59,6 +59,8 @@ class MainActivity : Activity() {
     private var followedCommunityGroupIds: Set<String> = emptySet()
     // Jeton employeur conservé uniquement en mémoire, jamais en clair dans SharedPreferences.
     private var employerAccessToken: String = ""
+    // Session membre gardée en mémoire uniquement pendant l’exécution de l’application.
+    private var memberAccessToken: String = ""
     private var pendingLocationAction: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -1264,6 +1266,145 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun showMarketplaceComposer() {
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(4))
+        }
+        fun field(hintText: String, inputType: Int = android.text.InputType.TYPE_CLASS_TEXT): EditText =
+            EditText(this).apply {
+                hint = hintText
+                inputType = inputType
+                setSingleLine(inputType != (android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE))
+                setTextColor(INK)
+                setHintTextColor(MUTED)
+            }
+        val title = field("Titre : réfrigérateur à vendre")
+        val category = field("Catégorie : objets, maison, véhicule, service…")
+        val description = field("Description de l’annonce")
+        description.minLines = 3
+        description.maxLines = 5
+        description.setSingleLine(false)
+        description.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        val price = field("Prix (facultatif)", android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        val currency = field("Devise (XOF par défaut)")
+        currency.setText("XOF")
+        val countryCode = field("Code pays ISO (SN, FR, IT…)")
+        countryCode.setText("SN")
+        val country = field("Pays")
+        country.setText("Sénégal")
+        val region = field("Région")
+        val city = field("Ville")
+        val commune = field("Commune / quartier")
+        val displayName = field("Votre nom public")
+        val email = field("Votre adresse e-mail", android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
+        val password = field("Mot de passe (12 caractères minimum)", android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD)
+        var latitude: Double? = null
+        var longitude: Double? = null
+        val gpsStatus = text("Localisation GPS facultative : non utilisée", 11f, MUTED)
+        listOf(
+            title, category, description, price, currency, countryCode, country,
+            region, city, commune, displayName, email, password
+        ).forEach { form.addView(it, params().apply { bottomMargin = dp(3) }) }
+        form.addView(actionButton("Ajouter ma position GPS (facultatif)", {
+            val locate = {
+                SenegalLocation.requestCurrent(this) { location ->
+                    if (location != null) {
+                        latitude = location.latitude
+                        longitude = location.longitude
+                        gpsStatus.text = "Position ajoutée à l’annonce"
+                        gpsStatus.setTextColor(GOLD)
+                    } else {
+                        latitude = null
+                        longitude = null
+                        gpsStatus.text = "Position indisponible : la ville et la commune restent utilisables"
+                    }
+                }
+            }
+            if (!SenegalLocation.hasPermission(this)) {
+                pendingLocationAction = locate
+                requestPermissions(
+                    arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), 714
+                )
+            } else locate()
+        }))
+        form.addView(gpsStatus)
+        val scroll = ScrollView(this).apply { addView(form) }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Publier une annonce")
+            .setMessage("Vendez un objet, proposez un service ou publiez une annonce. La localisation est saisie manuellement ; le GPS est facultatif.")
+            .setView(scroll)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Envoyer pour validation", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val cleanTitle = title.text.toString().trim()
+                val cleanDescription = description.text.toString().trim()
+                val cleanCity = city.text.toString().trim()
+                val code = countryCode.text.toString().trim().uppercase(Locale.ROOT)
+                val cleanEmail = email.text.toString().trim()
+                val cleanPassword = password.text.toString()
+                if (cleanTitle.length < 3 || category.text.isNullOrBlank() ||
+                    cleanDescription.length < 10 || cleanCity.length < 2 ||
+                    country.text.isNullOrBlank() || !code.matches(Regex("[A-Z]{2}")) ||
+                    cleanEmail.isBlank() || cleanPassword.length < 12
+                ) {
+                    Toast.makeText(this, "Complétez le titre, la catégorie, la description, le pays, la ville et vos identifiants.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                val priceValue = price.text.toString().trim().takeIf { it.isNotBlank() }?.toDoubleOrNull()
+                if (price.text.isNotBlank() && (priceValue == null || priceValue < 0)) {
+                    price.error = "Prix invalide"
+                    return@setOnClickListener
+                }
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                val base = (prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
+                val payload = org.json.JSONObject().apply {
+                    put("title", cleanTitle)
+                    put("category", category.text.toString().trim())
+                    put("description", cleanDescription)
+                    if (priceValue != null) put("price", priceValue)
+                    put("currency", currency.text.toString().trim().uppercase(Locale.ROOT).ifBlank { "XOF" })
+                    put("country_code", code)
+                    put("country", country.text.toString().trim())
+                    put("region", region.text.toString().trim())
+                    put("city", cleanCity)
+                    put("commune", commune.text.toString().trim())
+                    if (latitude != null && longitude != null) {
+                        put("latitude", latitude!!)
+                        put("longitude", longitude!!)
+                    }
+                }
+                Thread {
+                    try {
+                        var token = memberAccessToken
+                        if (token.isBlank()) {
+                            try {
+                                Api.registerMember(base, cleanEmail, displayName.text.toString().trim().ifBlank { "Membre KAMOU VISION" }, cleanPassword)
+                            } catch (_: Exception) {
+                                // Un compte déjà existant passe directement par la connexion.
+                            }
+                            token = Api.loginMember(base, cleanEmail, cleanPassword)
+                            memberAccessToken = token
+                        }
+                        val result = Api.createMarketplaceListing(base, token, payload)
+                        runOnUiThread {
+                            dialog.dismiss()
+                            Toast.makeText(this, result.optString("message", "Annonce envoyée pour modération."), Toast.LENGTH_LONG).show()
+                        }
+                    } catch (error: Exception) {
+                        runOnUiThread {
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                            Toast.makeText(this, error.message ?: "Publication impossible. Vérifiez le serveur et vos identifiants.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }.start()
+            }
+        }
+        dialog.show()
+    }
+
     private fun buildSocialComposer(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -1298,6 +1439,9 @@ class MainActivity : Activity() {
             actions.addView(button, LinearLayout.LayoutParams(0, dp(38), 1f))
         }
         addView(actions)
+        addView(actionButton("Vendre un objet / publier une annonce", { showMarketplaceComposer() }, primary = true).apply {
+            setTextSize(13f)
+        }, params().apply { topMargin = dp(8) })
     }
 
     private fun buildHomeBannerCarousel(): ViewFlipper {
