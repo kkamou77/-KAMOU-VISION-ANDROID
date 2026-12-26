@@ -49,6 +49,39 @@ def test_opportunities_exposes_unverified_feed_items_without_inventing_employer_
     assert item["country"] == ""
 
 
+def test_fodem_feed_items_are_exposed_as_local_municipal_programmes_or_information(tmp_path, monkeypatch):
+    path = tmp_path / "collection.sqlite3"
+    with sqlite3.connect(path) as db:
+        db.executescript("""
+        CREATE TABLE feed_items (
+            source_id TEXT, item_id TEXT, title TEXT, url TEXT, summary TEXT,
+            published_at TEXT, verification_status TEXT, first_seen_at TEXT, last_seen_at TEXT
+        );
+        INSERT INTO feed_items VALUES
+            ('sn_fodem_dakar', 'programme-1', 'DAK’PROMESS : Lancement du programme pour 500 coopératives',
+             'https://fodem.sn/dakpromess-lancement/', 'Programme municipal de Dakar.',
+             '2026-12-20T10:00:00+00:00', 'A_VERIFIER', '2026-12-20T10:00:00+00:00', '2026-12-20T10:00:00+00:00'),
+            ('sn_fodem_dakar', 'news-1', 'Délégation malgache en visite au FODEM',
+             'https://fodem.sn/delegation-visite/', 'Partage d’expériences sur la microfinance.',
+             '2026-12-19T10:00:00+00:00', 'A_VERIFIER', '2026-12-19T10:00:00+00:00', '2026-12-19T10:00:00+00:00');
+        """)
+    monkeypatch.setenv("KAMOU_DATABASE", str(path))
+    response = TestClient(api.app).get("/api/v1/opportunities?limit=10")
+    assert response.status_code == 200
+    items = {item["id"]: item for item in response.json()["items"]}
+    programme = items["sn_fodem_dakar:programme-1"]
+    assert programme["publication_type"] == "PROGRAMME_MUNICIPAL"
+    assert programme["country_code"] == "SN"
+    assert programme["country"] == "Sénégal"
+    assert programme["region"] == "Dakar"
+    assert programme["city"] == "Dakar"
+    assert programme["source_name"].startswith("FODEM")
+    assert programme["source_reference_url"] == "https://fodem.sn/"
+    information = items["sn_fodem_dakar:news-1"]
+    assert information["publication_type"] == "INFORMATION"
+    assert information["country_code"] == "SN"
+
+
 def test_opportunities_support_status_and_literal_text_filters(tmp_path, monkeypatch):
     path = tmp_path / "collection.sqlite3"
     with sqlite3.connect(path) as db:
