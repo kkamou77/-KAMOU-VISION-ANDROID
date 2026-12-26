@@ -5,7 +5,7 @@ Le client Android utilise une API HTTPS. Le flux institutionnel et le Marketplac
 ## Routes principales
 
 - `GET /health` : état du processus et présence de la base de collecte.
-- `GET /api/v1/opportunities?limit=50` : opportunités collectées.
+- `GET /api/v1/opportunities?limit=50` et alias compatible Android `GET /api/v1/opportunities.json?limit=50` : opportunités collectées.
 - `POST /api/v1/members/register` et `POST /api/v1/members/login` : compte membre et session.
 - `PUT /api/v1/marketplace/images` : téléversement authentifié JPEG/PNG/WebP, 5 Mo maximum par photo.
 - `GET /api/v1/marketplace/images/{filename}` : lecture d'une photo publiée.
