@@ -213,7 +213,14 @@ def probe_fodem_portal(fetcher: SafeFetcher) -> list[dict]:
                 nodes = channel.findall("item") if channel is not None else []
                 row["item_count"] = len(nodes)
                 row["parseable_items"] = len(parsed)
-                row["sample_items"] = [{"title": item.title, "url": item.url} for item in parsed[:5]]
+                row["sample_items"] = [
+                    {
+                        "title": item.title,
+                        "url": item.url,
+                        "published_at": item.published_at.isoformat() if item.published_at else "",
+                    }
+                    for item in parsed[:10]
+                ]
                 row["status"] = "VALID_XML_FEED" if parsed else "VALID_XML_FEED_NO_USABLE_ITEMS"
             except (ET.ParseError, ValueError) as exc:
                 row["status"] = "INVALID_XML_FEED"
