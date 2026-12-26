@@ -2346,16 +2346,46 @@ class MainActivity : Activity() {
                     .setNegativeButton("Annuler", null)
                     .create()
                 fun applyCountry(selection: String) {
+                    // Keep multilingual terms because official feeds often retain the employer's language.
                     selectedJobTerms = when (which) {
-                        0 -> listOf("maçon", "maçonnerie", "bâtiment", "coffreur", "ferrailleur")
-                        1 -> listOf("agriculture", "agricole", "élevage", "ferme", "saisonnier")
-                        2 -> listOf("usine", "production", "ouvrier", "fabrication", "industrie")
-                        3 -> listOf("hôtel", "restaurant", "cuisine", "serveur", "hôtellerie")
-                        4 -> listOf("nettoyage", "agent", "propreté", "entretien")
-                        5 -> listOf("transport", "logistique", "chauffeur", "entrepôt", "magasinier")
-                        6 -> listOf("pêche", "marin", "poisson", "aquaculture", "manutention")
-                        7 -> listOf("service", "manutention", "emballage", "conditionnement", "préparateur", "agent")
-                        8 -> listOf("formation", "apprentissage", "alternance", "stage", "apprenti")
+                        0 -> listOf(
+                            "maçon", "maçonnerie", "bâtiment", "coffreur", "ferrailleur", "gros œuvre",
+                            "construction", "mason", "bricklayer", "concrete worker", "formwork", "rebar",
+                            "murare", "betongarbetare", "armerare", "muratore", "carpentiere",
+                            "pedreiro", "cofrador", "armador", "construção"
+                        )
+                        1 -> listOf(
+                            "agriculture", "agricole", "agricoltura", "élevage", "ferme", "saisonnier",
+                            "farm worker", "farm labourer", "greenhouse", "livestock", "agricultural worker"
+                        )
+                        2 -> listOf(
+                            "usine", "production", "ouvrier", "fabrication", "industrie", "factory",
+                            "manufacturing", "warehouse", "packaging", "lagermedarbetare", "lagerarbetare"
+                        )
+                        3 -> listOf(
+                            "hôtel", "hotel", "restaurant", "cuisine", "serveur", "hôtellerie",
+                            "hospitality", "waiter", "chef", "kock", "kitchen"
+                        )
+                        4 -> listOf(
+                            "nettoyage", "agent", "propreté", "entretien", "cleaning", "cleaner",
+                            "lokalvård", "städtjänst", "janitor"
+                        )
+                        5 -> listOf(
+                            "transport", "logistique", "chauffeur", "entrepôt", "magasinier",
+                            "logistics", "driver", "warehouse worker", "forklift", "truck driver"
+                        )
+                        6 -> listOf(
+                            "pêche", "marin", "poisson", "aquaculture", "manutention", "fishing",
+                            "fishery", "fish processing", "seafood", "maritime"
+                        )
+                        7 -> listOf(
+                            "service", "manutention", "emballage", "conditionnement", "préparateur",
+                            "agent", "handling", "packer", "packing", "general worker"
+                        )
+                        8 -> listOf(
+                            "formation", "apprentissage", "alternance", "stage", "apprenti",
+                            "training", "apprenticeship", "apprentice", "vocational"
+                        )
                         else -> emptyList()
                     }
                     prefs.edit()
