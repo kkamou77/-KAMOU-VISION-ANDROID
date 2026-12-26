@@ -27,6 +27,7 @@ class MainActivity : Activity() {
         private const val VOICE_REQUEST = 710
         private const val BACKUP_EXPORT_REQUEST = 711
         private const val BACKUP_IMPORT_REQUEST = 712
+        private const val MARKETPLACE_IMAGES_REQUEST = 713
     }
 
     private val darkMode: Boolean get() = true
@@ -61,6 +62,8 @@ class MainActivity : Activity() {
     private var employerAccessToken: String = ""
     // Session membre gardée en mémoire uniquement pendant l’exécution de l’application.
     private var memberAccessToken: String = ""
+    private val marketplaceImageUris = mutableListOf<Uri>()
+    private var marketplaceImagePreview: TextView? = null
     private var pendingLocationAction: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -1119,6 +1122,7 @@ class MainActivity : Activity() {
                     Toast.makeText(this, "Renseignez l'employeur, le poste et la ville.", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
+                val selectedImages = marketplaceImageUris.toList()
                 val payload = org.json.JSONObject().apply {
                     put("company", companyName)
                     put("job", jobTitle)
@@ -1266,7 +1270,32 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun readMarketplaceImage(uri: Uri): Pair<String, ByteArray> {
+        val rawType = contentResolver.getType(uri)?.lowercase(Locale.ROOT).orEmpty()
+        val contentType = when (rawType) {
+            "image/jpg", "image/jpeg" -> "image/jpeg"
+            "image/png" -> "image/png"
+            "image/webp" -> "image/webp"
+            else -> throw IllegalArgumentException("Choisissez une photo JPEG, PNG ou WebP.")
+        }
+        val bytes = java.io.ByteArrayOutputStream()
+        contentResolver.openInputStream(uri)?.use { input ->
+            val buffer = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                require(total <= 5 * 1024 * 1024) { "Chaque photo doit peser au maximum 5 Mo." }
+                bytes.write(buffer, 0, count)
+            }
+        } ?: throw IllegalArgumentException("Impossible de lire cette photo.")
+        return contentType to bytes.toByteArray()
+    }
+
     private fun showMarketplaceComposer() {
+        marketplaceImageUris.clear()
+        marketplaceImagePreview = null
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(8), dp(18), dp(4))
@@ -1307,6 +1336,18 @@ class MainActivity : Activity() {
             title, category, description, price, currency, countryCode, country,
             region, city, commune, phone, displayName, email, password
         ).forEach { form.addView(it, params().apply { bottomMargin = dp(3) }) }
+        val imagePreview = text("Aucune photo sélectionnée (5 maximum, 5 Mo par photo)", 11f, MUTED)
+        marketplaceImagePreview = imagePreview
+        form.addView(actionButton("Choisir des photos dans la galerie", {
+            val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "image/*"
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            }
+            startActivityForResult(picker, MARKETPLACE_IMAGES_REQUEST)
+        }))
+        form.addView(imagePreview)
         form.addView(actionButton("Ajouter ma position GPS (facultatif)", {
             val locate = {
                 SenegalLocation.requestCurrent(this) { location ->
@@ -1390,6 +1431,13 @@ class MainActivity : Activity() {
                             token = Api.loginMember(base, cleanEmail, cleanPassword)
                             memberAccessToken = token
                         }
+                        val uploadedImages = org.json.JSONArray()
+                        selectedImages.forEach { imageUri ->
+                            val (mimeType, imageBytes) = readMarketplaceImage(imageUri)
+                            val upload = Api.uploadMarketplaceImage(base, token, mimeType, imageBytes)
+                            uploadedImages.put(upload.getString("image_url"))
+                        }
+                        payload.put("image_urls", uploadedImages)
                         val result = Api.createMarketplaceListing(base, token, payload)
                         runOnUiThread {
                             dialog.dismiss()
@@ -2646,6 +2694,32 @@ class MainActivity : Activity() {
         if (requestCode == VOICE_REQUEST) {
             val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
             if (!spoken.isNullOrBlank()) searchField.setText(spoken)
+            return
+        }
+        if (requestCode == MARKETPLACE_IMAGES_REQUEST) {
+            val selected = mutableListOf<Uri>()
+            val clip = data?.clipData
+            if (clip != null) {
+                for (index in 0 until minOf(clip.itemCount, 5)) {
+                    selected.add(clip.getItemAt(index).uri)
+                }
+            } else {
+                data?.data?.let { selected.add(it) }
+            }
+            marketplaceImageUris.clear()
+            marketplaceImageUris.addAll(selected.distinct().take(5))
+            marketplaceImageUris.forEach { selectedUri ->
+                runCatching {
+                    contentResolver.takePersistableUriPermission(
+                        selectedUri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                }
+            }
+            marketplaceImagePreview?.text = if (marketplaceImageUris.isEmpty()) {
+                "Aucune photo sélectionnée"
+            } else {
+                "${marketplaceImageUris.size} photo(s) sélectionnée(s) · JPEG, PNG ou WebP · 5 Mo maximum chacune"
+            }
             return
         }
         val uri = data?.data ?: return
