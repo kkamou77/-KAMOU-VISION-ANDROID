@@ -58,6 +58,14 @@ def test_dakar_municipal_portal_probe_reports_readable_page_without_enabling_sou
     class FakeFetcher:
         def fetch(self, url, source):
             assert source.permits(url)
+            if url.endswith("/robots.txt"):
+                return SimpleNamespace(
+                    http_status=200,
+                    content_type="text/plain",
+                    fetched=True,
+                    error=None,
+                    text="User-agent: *\\nAllow: /\\n",
+                )
             if url.endswith("/publications/actualites"):
                 return SimpleNamespace(
                     http_status=200,
@@ -83,10 +91,7 @@ def test_dakar_municipal_portal_probe_reports_readable_page_without_enabling_sou
     assert any(row["url"].endswith("/robots.txt") for row in rows)
     robots = next(row for row in rows if row["url"].endswith("/robots.txt"))
     assert robots["status"] == "ROBOTS_POLICY_READABLE"
-    assert robots["content_signals"] == ["Content-Signal: search=yes, ai-input=yes, ai-train=no"]
-    feed = next(row for row in rows if row["url"].endswith("/feed/"))
-    assert feed["status"] == "VALID_XML_FEED"
-    assert feed["parseable_items"] == 1
+    assert robots["robots_directives"] == ["User-agent: *", "Allow: /"]
 
 
 
@@ -135,3 +140,9 @@ def test_fodem_portal_probe_checks_official_pages_without_enabling_collection():
     assert "financement" in page["keyword_hits"]
     assert "FODEM" in page["preview"]
     assert any(row["url"].endswith("/robots.txt") for row in rows)
+    robots = next(row for row in rows if row["url"].endswith("/robots.txt"))
+    assert robots["status"] == "ROBOTS_POLICY_READABLE"
+    assert robots["content_signals"] == ["Content-Signal: search=yes, ai-input=yes, ai-train=no"]
+    feed = next(row for row in rows if row["url"].endswith("/feed/"))
+    assert feed["status"] == "VALID_XML_FEED"
+    assert feed["parseable_items"] == 1
