@@ -61,7 +61,7 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                     }
                     val interestEligible = PublicationInterestMatcher.matches(
                         item, interestTerms, profileProfession, profileSkills
-                    )
+                    ) && PublicationInterestMatcher.isWithinApplicationWindow(item)
                     if (!firstSync && locationEligible && interestEligible) {
                         fresh.add(item.title)
                         seen.add(id)
