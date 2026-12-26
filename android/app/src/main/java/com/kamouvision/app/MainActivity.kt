@@ -1469,6 +1469,149 @@ class MainActivity : Activity() {
         dialog.show()
     }
 
+    private fun showMyMarketplaceListings() {
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(4))
+        }
+        val email = EditText(this).apply {
+            hint = "Adresse e-mail du compte"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            setSingleLine(true)
+            setTextColor(INK)
+            setHintTextColor(MUTED)
+        }
+        val password = EditText(this).apply {
+            hint = "Mot de passe"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
+            setTextColor(INK)
+            setHintTextColor(MUTED)
+        }
+        form.addView(email)
+        form.addView(password)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Mes annonces")
+            .setMessage("Connectez-vous pour consulter vos annonces et retirer celles que vous ne souhaitez plus afficher.")
+            .setView(form)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Afficher mes annonces", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val cleanEmail = email.text.toString().trim()
+                val cleanPassword = password.text.toString()
+                if (cleanEmail.isBlank() || cleanPassword.isBlank()) {
+                    Toast.makeText(this, "Saisissez votre adresse e-mail et votre mot de passe.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                val base = (prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
+                Thread {
+                    try {
+                        var token = memberAccessToken
+                        val listings = if (token.isNotBlank()) {
+                            runCatching { Api.getMemberListings(base, token) }.getOrElse {
+                                token = Api.loginMember(base, cleanEmail, cleanPassword)
+                                memberAccessToken = token
+                                Api.getMemberListings(base, token)
+                            }
+                        } else {
+                            token = Api.loginMember(base, cleanEmail, cleanPassword)
+                            memberAccessToken = token
+                            Api.getMemberListings(base, token)
+                        }
+                        runOnUiThread {
+                            dialog.dismiss()
+                            val items = listings.optJSONArray("items")
+                            val list = LinearLayout(this).apply {
+                                orientation = LinearLayout.VERTICAL
+                                setPadding(dp(14), dp(10), dp(14), dp(10))
+                            }
+                            if (items == null || items.length() == 0) {
+                                list.addView(text("Vous n'avez pas encore publié d'annonce.", 14f, MUTED))
+                            } else {
+                                for (index in 0 until items.length()) {
+                                    val item = items.optJSONObject(index) ?: continue
+                                    val listingId = item.optLong("id", -1L)
+                                    val row = LinearLayout(this).apply {
+                                        orientation = LinearLayout.VERTICAL
+                                        setPadding(dp(10), dp(10), dp(10), dp(10))
+                                        background = android.graphics.drawable.GradientDrawable().apply {
+                                            setColor(SURFACE)
+                                            cornerRadius = dp(12).toFloat()
+                                            setStroke(dp(1), BORDER)
+                                        }
+                                    }
+                                    row.addView(text(item.optString("title"), 15f, INK, true))
+                                    row.addView(text(
+                                        listOf(item.optString("commune"), item.optString("city"), item.optString("country"))
+                                            .filter { it.isNotBlank() }.distinct().joinToString(", "),
+                                        12f, MUTED
+                                    ))
+                                    val removed = !item.isNull("removed_at") && item.has("removed_at")
+                                    val state = text(
+                                        if (removed) "Annonce retirée" else "Statut : ${item.optString("status")}",
+                                        12f, if (removed) MUTED else GOLD, true
+                                    )
+                                    row.addView(state)
+                                    if (!removed && listingId > 0) {
+                                        val removeButton = actionButton("Retirer cette annonce", {
+                                            AlertDialog.Builder(this)
+                                                .setTitle("Retirer l'annonce ?")
+                                                .setMessage("Elle ne sera plus visible dans le fil public.")
+                                                .setNegativeButton("Garder", null)
+                                                .setPositiveButton("Retirer") { _, _ ->
+                                                    removeButtonSafe(base, token, listingId, state) {
+                                                        state.text = "Annonce retirée"
+                                                        state.setTextColor(MUTED)
+                                                    }
+                                                }
+                                                .show()
+                                        })
+                                        row.addView(removeButton)
+                                    }
+                                    list.addView(row, params().apply { bottomMargin = dp(8) })
+                                }
+                            }
+                            val scroll = ScrollView(this).apply { addView(list) }
+                            AlertDialog.Builder(this)
+                                .setTitle("Mes annonces (${items?.length() ?: 0})")
+                                .setView(scroll)
+                                .setPositiveButton("Fermer", null)
+                                .show()
+                        }
+                    } catch (error: Exception) {
+                        runOnUiThread {
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                            Toast.makeText(this, error.message ?: "Impossible de charger vos annonces.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }.start()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun removeButtonSafe(
+        base: String,
+        token: String,
+        listingId: Long,
+        state: TextView,
+        onRemoved: () -> Unit
+    ) {
+        Thread {
+            try {
+                Api.removeMemberListing(base, token, listingId)
+                runOnUiThread(onRemoved)
+            } catch (error: Exception) {
+                runOnUiThread {
+                    Toast.makeText(this, error.message ?: "Retrait impossible.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
+    }
+
     private fun buildSocialComposer(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -1506,6 +1649,9 @@ class MainActivity : Activity() {
         addView(actionButton("Vendre un objet / publier une annonce", { showMarketplaceComposer() }, primary = true).apply {
             setTextSize(13f)
         }, params().apply { topMargin = dp(8) })
+        addView(actionButton("Mes annonces", { showMyMarketplaceListings() }).apply {
+            setTextSize(13f)
+        }, params().apply { topMargin = dp(6) })
     }
 
     private fun buildHomeBannerCarousel(): ViewFlipper {
