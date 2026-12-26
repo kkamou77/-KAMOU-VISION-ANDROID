@@ -71,6 +71,7 @@ class MainActivity : Activity() {
             window.isNavigationBarContrastEnforced = false
         }
         window.decorView.systemUiVisibility = 0
+        employerAccessToken = SecureSessionStore.read(this)
         favoriteIds = prefs.getStringSet("favorite_ids", emptySet())?.toSet() ?: emptySet()
         likedOpportunityIds = prefs.getStringSet("liked_opportunity_ids", emptySet())?.toSet() ?: emptySet()
         followedCommunityGroupIds = prefs.getStringSet("followed_community_group_ids", emptySet())?.toSet() ?: emptySet()
@@ -797,6 +798,7 @@ class MainActivity : Activity() {
                     val base = Api.normalizeBase(field.text.toString())
                     prefs.edit().putString("employer_api_base", base).apply()
                     employerAccessToken = ""
+                    SecureSessionStore.clear(this)
                     Toast.makeText(this, "Adresse du service employeurs enregistrée.", Toast.LENGTH_LONG).show()
                     showEmployerWorkspace()
                 } catch (error: Exception) {
@@ -811,7 +813,7 @@ class MainActivity : Activity() {
         if (base.isBlank()) {
             AlertDialog.Builder(this)
                 .setTitle("Serveur employeur non configuré")
-                .setMessage("L'espace employeur est préparé, mais le serveur n'est pas encore hébergé. Configurez son adresse HTTPS lorsque celle-ci sera disponible. Vous pouvez continuer à enregistrer des brouillons sur ce téléphone.")
+                .setMessage("Pour utiliser votre compte employeur, indiquez l'adresse HTTPS du service KAMOU VISION. Vous pouvez aussi préparer et conserver des brouillons sur ce téléphone.")
                 .setPositiveButton("Configurer") { _, _ -> configureEmployerServer() }
                 .setNegativeButton("Brouillons locaux") { _, _ -> showEmployerDraftWorkspace() }
                 .setNeutralButton("Fermer", null)
@@ -862,20 +864,12 @@ class MainActivity : Activity() {
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
                 Thread {
                     try {
-                        if (register) {
-                            Api.postJson(base, "/api/v1/employers/register", org.json.JSONObject().apply {
-                                put("email", emailValue)
-                                put("company_name", companyValue)
-                                put("password", passwordValue)
-                            })
-                        }
-                        val login = Api.postJson(base, "/api/v1/employers/login", org.json.JSONObject().apply {
-                            put("email", emailValue)
-                            put("password", passwordValue)
-                        })
+                        if (register) Api.registerEmployer(base, emailValue, companyValue, passwordValue)
+                        val login = Api.loginEmployer(base, emailValue, passwordValue)
                         val token = login.getString("access_token")
                         runOnUiThread {
                             employerAccessToken = token
+                            SecureSessionStore.save(this@MainActivity, token)
                             prefs.edit()
                                 .putString("employer_email", emailValue)
                                 .putString("employer_company", companyValue)
@@ -982,16 +976,7 @@ class MainActivity : Activity() {
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
                 Thread {
                     try {
-                        val result = Api.postJson(base, "/api/v1/employers/jobs", org.json.JSONObject().apply {
-                            put("title", title)
-                            put("region_code", regionCode)
-                            put("city", cityName)
-                            put("description", description)
-                            if (worksiteLatitude != null && worksiteLongitude != null) {
-                                put("latitude", worksiteLatitude!!)
-                                put("longitude", worksiteLongitude!!)
-                            }
-                        }, token)
+                        val result = Api.createEmployerJob(base, token, title, regionCode, cityName, description, worksiteLatitude, worksiteLongitude)
                         runOnUiThread {
                             Toast.makeText(this, "Annonce reçue. Statut : " + result.optString("status", "PENDING_REVIEW") + ". Elle n'est pas encore publique.", Toast.LENGTH_LONG).show()
                             dialog.dismiss()
@@ -1018,7 +1003,7 @@ class MainActivity : Activity() {
         Toast.makeText(this, "Chargement de vos annonces…", Toast.LENGTH_SHORT).show()
         Thread {
             try {
-                val response = Api.get(base, "/api/v1/employers/jobs", token)
+                val response = Api.listEmployerJobs(base, token)
                 val items = response.optJSONArray("items") ?: org.json.JSONArray()
                 runOnUiThread {
                     if (items.length() == 0) {
