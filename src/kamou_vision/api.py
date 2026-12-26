@@ -613,6 +613,7 @@ def member_connect():
             image_urls TEXT NOT NULL DEFAULT '[]',
             created_at INTEGER NOT NULL,
             reviewed_at INTEGER,
+            removed_at INTEGER,
             status TEXT NOT NULL DEFAULT 'PENDING_REVIEW'
                 CHECK(status IN ('PENDING_REVIEW','PUBLISHED','REJECTED'))
         );
