@@ -1573,6 +1573,7 @@ class MainActivity : Activity() {
                                                     removeButtonSafe(base, token, listingId, state) {
                                                         state.text = "Annonce retirée"
                                                         state.setTextColor(MUTED)
+                                                        removeButton.visibility = View.GONE
                                                     }
                                                 }
                                                 .show()
@@ -1611,7 +1612,7 @@ class MainActivity : Activity() {
         Thread {
             try {
                 Api.removeMemberListing(base, token, listingId)
-                runOnUiThread(onRemoved)
+                runOnUiThread { onRemoved() }
             } catch (error: Exception) {
                 runOnUiThread {
                     Toast.makeText(this, error.message ?: "Retrait impossible.", Toast.LENGTH_LONG).show()
