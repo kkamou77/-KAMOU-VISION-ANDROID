@@ -443,3 +443,12 @@ Depuis la version 0.36.0, l’API accepte les filtres facultatifs `status` et `q
 L’application Android 0.43.0 comprend la recherche textuelle, les favoris et le suivi de candidature enregistrés localement, le rafraîchissement manuel, la synchronisation périodique et les notifications locales lorsqu’une nouvelle annonce arrive. Les favoris, préférences et statuts de candidature restent sur l’appareil. Le client refuse les réponses API supérieures à 5 Mo et les redirections vers HTTP. Il affiche aussi le lieu, la date du dernier contrôle et l'échéance de revalidation des annonces, ainsi qu'un accès direct aux offres IEFP portugaises réservées aux candidats hors UE non résidents. Le workflow `.github/workflows/android-apk.yml` compile un APK debug et le publie comme artefact GitHub Actions. Cet APK debug est installable pour les essais, mais n'est pas une version release signée avec une clé de publication durable pour un store.
 
 Tests du noyau et de l'API : `PYTHONPATH=src pytest -q`.
+
+
+## Marketplace membres et localisation (Android 0.70.0)
+
+Le fil Android réunit désormais les opportunités institutionnelles et les annonces membres approuvées. Un membre peut créer un compte, déposer une annonce avec catégorie, prix, localisation manuelle ou GPS facultatif, téléphone et jusqu'à cinq photos JPEG/PNG/WebP (5 Mo maximum chacune). Les annonces restent privées en attente de modération. Le propriétaire peut consulter ses annonces et retirer une publication; les fiches publiques affichent les miniatures, le lieu, le prix et un accès au composeur téléphonique.
+
+Les alertes périodiques tiennent compte de la résidence enregistrée (commune, ville, région, pays) pour les opportunités et les annonces membres. Le GPS n'est pas suivi en continu.
+
+Le backend Marketplace exige un serveur HTTPS configuré dans l'application et un stockage persistant. Docker Compose monte les bases employeurs/membres et les médias dans le volume `kamou_data`. L'URL statique GitHub par défaut ne prend pas en charge les comptes ni la publication. Le déploiement réel, le stockage persistant hébergé et FCM ne sont pas confirmés.
