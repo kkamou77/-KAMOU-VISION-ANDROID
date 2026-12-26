@@ -75,5 +75,6 @@ def test_dakar_municipal_portal_probe_reports_readable_page_without_enabling_sou
     page = next(row for row in rows if row["url"].endswith("/publications/actualites"))
     assert page["status"] == "HTML_PAGE_READABLE"
     assert set(page["keyword_hits"]) == {"appel à candidatures", "formation", "jeunesse"}
+    assert "Actualités de la Ville" in page["preview"]
     assert all(row["url"].startswith("https://mairiedakar.sn/") for row in rows)
     assert any(row["url"].endswith("/robots.txt") for row in rows)
