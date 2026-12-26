@@ -78,6 +78,7 @@ class MainActivity : Activity() {
         favoriteIds = prefs.getStringSet("favorite_ids", emptySet())?.toSet() ?: emptySet()
         likedOpportunityIds = prefs.getStringSet("liked_opportunity_ids", emptySet())?.toSet() ?: emptySet()
         followedCommunityGroupIds = prefs.getStringSet("followed_community_group_ids", emptySet())?.toSet() ?: emptySet()
+        memberAccessToken = SecureSessionStore.read(this)
         selectedJobTerms = prefs.getStringSet("profile_interest_terms", emptySet())?.toList() ?: emptyList()
         try {
             val saved = org.json.JSONObject(prefs.getString("application_statuses", "{}") ?: "{}")
@@ -1446,15 +1447,28 @@ class MainActivity : Activity() {
                             }
                             token = Api.loginMember(base, cleanEmail, cleanPassword)
                             memberAccessToken = token
+                            SecureSessionStore.save(this, token)
                         }
-                        val uploadedImages = org.json.JSONArray()
-                        selectedImages.forEach { imageUri ->
-                            val (mimeType, imageBytes) = readMarketplaceImage(imageUri)
-                            val upload = Api.uploadMarketplaceImage(base, token, mimeType, imageBytes)
-                            uploadedImages.put(upload.getString("image_url"))
+                        fun uploadAndPublish(sessionToken: String): org.json.JSONObject {
+                            val uploadedImages = org.json.JSONArray()
+                            selectedImages.forEach { imageUri ->
+                                val (mimeType, imageBytes) = readMarketplaceImage(imageUri)
+                                val upload = Api.uploadMarketplaceImage(base, sessionToken, mimeType, imageBytes)
+                                uploadedImages.put(upload.getString("image_url"))
+                            }
+                            payload.put("image_urls", uploadedImages)
+                            return Api.createMarketplaceListing(base, sessionToken, payload)
                         }
-                        payload.put("image_urls", uploadedImages)
-                        val result = Api.createMarketplaceListing(base, token, payload)
+                        val result = try {
+                            uploadAndPublish(token)
+                        } catch (error: ApiHttpException) {
+                            if (error.statusCode != 401) throw error
+                            // Renouvelle une session expirée/révoquée une seule fois avec les identifiants saisis.
+                            token = Api.loginMember(base, cleanEmail, cleanPassword)
+                            memberAccessToken = token
+                            SecureSessionStore.save(this, token)
+                            uploadAndPublish(token)
+                        }
                         runOnUiThread {
                             dialog.dismiss()
                             Toast.makeText(this, result.optString("message", "Annonce envoyée pour modération."), Toast.LENGTH_LONG).show()
@@ -1521,14 +1535,19 @@ class MainActivity : Activity() {
                     try {
                         var token = memberAccessToken
                         val listings = if (token.isNotBlank()) {
-                            runCatching { Api.getMemberListings(base, token) }.getOrElse {
+                            try {
+                                Api.getMemberListings(base, token)
+                            } catch (error: ApiHttpException) {
+                                if (error.statusCode != 401) throw error
                                 token = Api.loginMember(base, cleanEmail, cleanPassword)
                                 memberAccessToken = token
+                                SecureSessionStore.save(this, token)
                                 Api.getMemberListings(base, token)
                             }
                         } else {
                             token = Api.loginMember(base, cleanEmail, cleanPassword)
                             memberAccessToken = token
+                            SecureSessionStore.save(this, token)
                             Api.getMemberListings(base, token)
                         }
                         runOnUiThread {
