@@ -170,6 +170,9 @@ object Api {
         payload: JSONObject
     ): JSONObject = postJson(base, "/api/v1/marketplace/listings", payload, bearerToken)
 
+    fun getMarketplaceListings(base: String): JSONObject =
+        get(base, "/api/v1/marketplace/listings")
+
     fun get(base: String, path: String, bearerToken: String? = null): JSONObject {
         require(path.startsWith("/") && !path.startsWith("//")) { "Chemin API invalide" }
         val clean = normalizeBase(base)
