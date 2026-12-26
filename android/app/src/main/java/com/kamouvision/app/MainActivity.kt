@@ -2770,6 +2770,24 @@ class MainActivity : Activity() {
         renderOpportunities()
     }
 
+    private fun loadMarketplaceThumbnail(base: String, imagePath: String, target: ImageView) {
+        Thread {
+            try {
+                val bytes = Api.getMarketplaceImageBytes(base, imagePath)
+                val bitmap = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    ?: throw IllegalArgumentException("Image illisible")
+                runOnUiThread {
+                    target.setImageBitmap(bitmap)
+                    target.contentDescription = "Photo de l'annonce"
+                }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    target.contentDescription = "Photo indisponible"
+                }
+            }
+        }.start()
+    }
+
     private fun fetchMarketplaceOpportunities(base: String): List<Opportunity> {
         val payload = Api.getMarketplaceListings(base)
         val items = payload.optJSONArray("items") ?: return emptyList()
@@ -2793,7 +2811,15 @@ class MainActivity : Activity() {
             } else ""
             val description = item.optString("description").trim()
             val images = item.optJSONArray("image_urls")
-            val imageCount = images?.length() ?: 0
+            val imageUrls = buildList {
+                if (images != null) {
+                    for (imageIndex in 0 until images.length()) {
+                        val imagePath = images.optString(imageIndex).trim()
+                        if (imagePath.startsWith("/api/v1/marketplace/images/")) add(imagePath)
+                    }
+                }
+            }.take(5)
+            val imageCount = imageUrls.size
             mapped.add(
                 Opportunity(
                     id = "member-marketplace-$id",
@@ -2819,7 +2845,8 @@ class MainActivity : Activity() {
                     authorType = "MEMBER",
                     authorName = item.optString("seller_name"),
                     ownerId = "",
-                    contactPhone = item.optString("contact_phone")
+                    contactPhone = item.optString("contact_phone"),
+                    imageUrls = imageUrls
                 )
             )
         }
@@ -3148,6 +3175,30 @@ class MainActivity : Activity() {
                 }))
             } else {
                 item.addView(text("GPS non communiqué par la source", 11f, MUTED))
+            }
+            if (row.authorType.equals("MEMBER", ignoreCase = true) && row.imageUrls.isNotEmpty()) {
+                val photoStrip = android.widget.HorizontalScrollView(this).apply {
+                    isHorizontalScrollBarEnabled = false
+                    setPadding(0, dp(8), 0, dp(8))
+                }
+                val photoRow = horizontalRow()
+                row.imageUrls.take(5).forEachIndexed { imageIndex, imagePath ->
+                    val thumbnail = ImageView(this).apply {
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        setBackgroundColor(SURFACE)
+                        contentDescription = "Photo ${imageIndex + 1} de l'annonce"
+                    }
+                    photoRow.addView(thumbnail, LinearLayout.LayoutParams(dp(112), dp(112)).apply {
+                        rightMargin = dp(8)
+                    })
+                    loadMarketplaceThumbnail(
+                        (prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE },
+                        imagePath,
+                        thumbnail
+                    )
+                }
+                photoStrip.addView(photoRow)
+                item.addView(photoStrip)
             }
             opportunityMatchScore(row)?.let { score ->
                 item.addView(text("Compatibilité indicative avec votre profil : $score %", 13f, GOLD, true).apply {
