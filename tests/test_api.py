@@ -491,6 +491,12 @@ def test_member_marketplace_listing_requires_login_and_is_moderated(tmp_path, mo
     assert item["title"] == "Réfrigérateur à vendre"
     assert item["seller_name"] == "Vendeur Dakar"
     assert item["image_urls"] == ["https://images.example.test/frigo.jpg"]
+    removed = client.post(f"/api/v1/members/listings/{listing_id}/remove", headers=headers)
+    assert removed.status_code == 200
+    assert removed.json()["status"] == "REMOVED"
+    assert client.get("/api/v1/marketplace/listings").json()["count"] == 0
+    own_after_removal = client.get("/api/v1/members/listings", headers=headers)
+    assert own_after_removal.json()["items"][0]["removed_at"] is not None
 
 
 def test_member_marketplace_rejects_bad_coordinates_and_unsafe_images(tmp_path, monkeypatch):
