@@ -55,6 +55,16 @@ class PublicationInterestMatcherTest {
     }
 
     @Test
+    fun hyphenatedProfessionalProfileIsSplitIntoUsefulSkills() {
+        assertTrue(
+            PublicationInterestMatcher.matches(
+                item(title = "Rebar worker needed"),
+                profession = "Maçon coffreur-ferrailleur"
+            )
+        )
+    }
+
+    @Test
     fun publicProgrammesAreNotHiddenByJobFamilyFilters() {
         assertTrue(
             PublicationInterestMatcher.matches(
