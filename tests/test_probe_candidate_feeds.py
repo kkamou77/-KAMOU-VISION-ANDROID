@@ -78,3 +78,34 @@ def test_dakar_municipal_portal_probe_reports_readable_page_without_enabling_sou
     assert "Actualités de la Ville" in page["preview"]
     assert all(row["url"].startswith("https://mairiedakar.sn/") for row in rows)
     assert any(row["url"].endswith("/robots.txt") for row in rows)
+
+
+
+def test_fodem_portal_probe_checks_official_pages_without_enabling_collection():
+    from scripts.probe_candidate_feeds import probe_fodem_portal
+
+    class FakeFetcher:
+        def fetch(self, url, source):
+            assert source.permits(url)
+            if url.endswith("/demande-de-financement/"):
+                return SimpleNamespace(
+                    http_status=200,
+                    content_type="text/html",
+                    fetched=True,
+                    error=None,
+                    text="FODEM — financement local pour les entrepreneurs de Dakar",
+                )
+            return SimpleNamespace(
+                http_status=404,
+                content_type="text/html",
+                fetched=False,
+                error="HTTP 404",
+                text="",
+            )
+
+    rows = probe_fodem_portal(FakeFetcher())
+    page = next(row for row in rows if row["url"].endswith("/demande-de-financement/"))
+    assert page["status"] == "HTML_PAGE_READABLE"
+    assert "financement" in page["keyword_hits"]
+    assert "FODEM" in page["preview"]
+    assert any(row["url"].endswith("/robots.txt") for row in rows)
