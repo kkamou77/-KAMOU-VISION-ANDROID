@@ -2015,6 +2015,10 @@ class MainActivity : Activity() {
             "languages" to "Langues parlées",
             "nationality" to "Nationalité",
             "country" to "Pays de résidence actuel",
+            "country_code" to "Code pays ISO (SN, FR, IT…)",
+            "region" to "Région de résidence",
+            "city" to "Ville de résidence pour les alertes locales",
+            "commune" to "Commune / quartier de résidence",
             "email" to "Adresse e-mail (facultatif)",
             "phone" to "Téléphone (facultatif)"
         )
