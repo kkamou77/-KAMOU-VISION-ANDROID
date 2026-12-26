@@ -211,16 +211,23 @@ class MainActivity : Activity() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(BG)
-            // Android 15 peut dessiner l'application derrière la barre système.
-            // Réserve explicitement sa hauteur pour garder la navigation de l'app accessible.
+            // Android 15 impose l'affichage bord à bord : garder l'en-tête,
+            // les découpes latérales et la navigation hors des barres système.
             setOnApplyWindowInsetsListener { view, insets ->
-                val bottomInset = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    insets.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom
+                val safe = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    val bars = insets.getInsets(
+                        android.view.WindowInsets.Type.systemBars() or
+                            android.view.WindowInsets.Type.displayCutout()
+                    )
+                    intArrayOf(bars.left, bars.top, bars.right, bars.bottom)
                 } else {
                     @Suppress("DEPRECATION")
-                    insets.systemWindowInsetBottom
+                    intArrayOf(insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
+                        insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
                 }
-                view.setPadding(0, 0, 0, bottomInset + dp(6))
+                // Avant Android 15, le décor peut déjà réserver la barre supérieure.
+                val top = if (Build.VERSION.SDK_INT >= 35) safe[1] else 0
+                view.setPadding(safe[0], top, safe[2], safe[3] + dp(6))
                 insets
             }
         }
@@ -1297,9 +1304,9 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(15), dp(16), dp(15))
             background = android.graphics.drawable.GradientDrawable().apply {
                 orientation = android.graphics.drawable.GradientDrawable.Orientation.TL_BR
-                colors = intArrayOf(0xFF101722.toInt(), 0xFF07090D.toInt())
+                colors = intArrayOf(SURFACE, BG)
                 cornerRadius = dp(20).toFloat()
-                setStroke(dp(1), 0xFFD4AF37.toInt())
+                setStroke(dp(1), GOLD)
             }
             isClickable = true
             isFocusable = true
@@ -1309,17 +1316,17 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            copy.addView(text(label, 11f, 0xFFD4AF37.toInt(), true))
-            copy.addView(text(headline, 17f, 0xFFF4F1E8.toInt(), true).apply {
+            copy.addView(text(label, 11f, GOLD, true))
+            copy.addView(text(headline, 17f, INK, true).apply {
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setPadding(0, dp(6), 0, dp(4))
             })
-            copy.addView(text(detail, 12f, 0xFFD4D0C6.toInt()).apply {
+            copy.addView(text(detail, 12f, MUTED).apply {
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
             })
-            copy.addView(text("TOUCHER POUR CONSULTER  →", 10f, 0xFFD4AF37.toInt(), true).apply {
+            copy.addView(text("TOUCHER POUR CONSULTER  →", 10f, GOLD, true).apply {
                 setPadding(0, dp(8), 0, 0)
             })
             addView(copy, LinearLayout.LayoutParams(0, -1, 1f))
@@ -1750,26 +1757,26 @@ class MainActivity : Activity() {
     private fun buildBottomNavigation(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
-        setPadding(dp(5), dp(3), dp(5), dp(3))
-        setBackgroundColor(NAVY)
+        setPadding(dp(5), dp(4), dp(5), dp(4))
+        setBackgroundColor(SURFACE)
         addView(navButton(R.drawable.ic_nav_home, "Accueil") {
             showFavoritesOnly = false; showTrackedOnly = false
             selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
             searchField.setText("")
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) }
-        }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        }, LinearLayout.LayoutParams(0, dp(56), 1f))
         addView(navButton(R.drawable.ic_nav_video, "Vidéos") {
             scrollToSocialDestination("ESPACE VIDÉOS")
-        }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        }, LinearLayout.LayoutParams(0, dp(56), 1f))
         addView(navButton(R.drawable.ic_nav_groups, "Groupes") {
             scrollToSocialDestination("GROUPES COMMUNAUTAIRES")
-        }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        }, LinearLayout.LayoutParams(0, dp(56), 1f))
         addView(navButton(R.drawable.ic_nav_bell, "Alertes") {
             showNotificationCenter()
-        }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        }, LinearLayout.LayoutParams(0, dp(56), 1f))
         addView(navButton(R.drawable.ic_nav_menu, "Menu") {
             showMainMenu(this)
-        }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        }, LinearLayout.LayoutParams(0, dp(56), 1f))
     }
 
     private fun navButton(icon: Int, label: String, action: () -> Unit): LinearLayout =
@@ -1780,7 +1787,7 @@ class MainActivity : Activity() {
                 setImageResource(icon); scaleType = ImageView.ScaleType.FIT_CENTER
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }, LinearLayout.LayoutParams(dp(22), dp(22)))
-            addView(text(label, 9.5f, GOLD, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(1), 0, 0); contentDescription = "Navigation: $label" })
+            addView(text(label, 10f, INK, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(1), 0, 0); contentDescription = "Navigation: $label" })
         }
 
     private fun profileCompletionPercent(): Int {
