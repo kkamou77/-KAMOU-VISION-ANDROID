@@ -428,3 +428,76 @@ def test_job_reports_reject_invalid_reasons_and_unpublished_jobs(tmp_path, monke
     assert client.post("/api/v1/senegal/jobs/999/reports", json={
         "reason": "SCAM", "details": "Signalement"
     }).status_code == 404
+
+
+def test_employer_password_is_never_stored_in_plaintext_and_wrong_password_is_rejected(tmp_path, monkeypatch):
+    database = tmp_path / "employers.sqlite3"
+    monkeypatch.setenv("KAMOU_EMPLOYER_DATABASE", str(database))
+    monkeypatch.setenv("KAMOU_EMPLOYER_TOKEN_SECRET", "test-secret-that-is-at-least-32-bytes-long")
+    password = "mot-de-passe-solide-2026"
+    client = TestClient(api.app)
+
+    registered = client.post("/api/v1/employers/register", json={
+        "email": "secure@example.sn",
+        "company_name": "Entreprise Sécurisée",
+        "password": password,
+    })
+    assert registered.status_code == 201
+    assert password not in registered.text
+
+    with sqlite3.connect(database) as db:
+        stored_hash = db.execute(
+            "SELECT password_hash FROM employers WHERE email=?",
+            ("secure@example.sn",),
+        ).fetchone()[0]
+    assert stored_hash != password
+    assert "$" in stored_hash
+    assert api._password_matches(password, stored_hash) is True
+    assert api._password_matches("mot-de-passe-incorrect", stored_hash) is False
+
+    rejected = client.post("/api/v1/employers/login", json={
+        "email": "secure@example.sn",
+        "password": "mot-de-passe-incorrect",
+    })
+    assert rejected.status_code == 401
+
+
+def test_employer_tokens_reject_tampered_signatures_and_expired_payloads(tmp_path, monkeypatch):
+    import base64
+    import hashlib
+    import hmac
+    import json
+
+    monkeypatch.setenv("KAMOU_EMPLOYER_DATABASE", str(tmp_path / "employers.sqlite3"))
+    secret = "test-secret-that-is-at-least-32-bytes-long"
+    monkeypatch.setenv("KAMOU_EMPLOYER_TOKEN_SECRET", secret)
+    client = TestClient(api.app)
+    headers = _create_employer_for_test(client, "token@example.sn", "Entreprise Jeton")
+    token = headers["Authorization"].removeprefix("Bearer ")
+    payload_text, signature_text = token.split(".", 1)
+
+    # A signature change must never authenticate an employer.
+    invalid_signature = base64.urlsafe_b64encode(b"invalid-signature").decode().rstrip("=")
+    tampered = f"{payload_text}.{invalid_signature}"
+    assert client.get(
+        "/api/v1/employers/jobs",
+        headers={"Authorization": f"Bearer {tampered}"},
+    ).status_code == 401
+
+    # Expiry is checked after signature verification, not trusted from the payload alone.
+    payload = json.loads(base64.urlsafe_b64decode(
+        payload_text + "=" * (-len(payload_text) % 4)
+    ))
+    payload["exp"] = 1
+    expired_payload = base64.urlsafe_b64encode(
+        json.dumps(payload, separators=(",", ":")).encode()
+    ).decode().rstrip("=")
+    signature = hmac.new(
+        secret.encode(), expired_payload.encode(), hashlib.sha256
+    ).digest()
+    expired_signature = base64.urlsafe_b64encode(signature).decode().rstrip("=")
+    expired_token = f"{expired_payload}.{expired_signature}"
+    assert client.get(
+        "/api/v1/employers/jobs",
+        headers={"Authorization": f"Bearer {expired_token}"},
+    ).status_code == 401
