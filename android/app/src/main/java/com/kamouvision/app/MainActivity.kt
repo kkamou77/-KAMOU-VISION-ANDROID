@@ -2696,6 +2696,61 @@ class MainActivity : Activity() {
         renderOpportunities()
     }
 
+    private fun fetchMarketplaceOpportunities(base: String): List<Opportunity> {
+        val payload = Api.getMarketplaceListings(base)
+        val items = payload.optJSONArray("items") ?: return emptyList()
+        val mapped = ArrayList<Opportunity>(items.length())
+        for (index in 0 until items.length()) {
+            val item = items.optJSONObject(index) ?: continue
+            val id = item.optLong("id", -1L)
+            val title = item.optString("title").trim()
+            if (id <= 0 || title.isBlank()) continue
+            val city = item.optString("city").trim()
+            val commune = item.optString("commune").trim()
+            val region = item.optString("region").trim()
+            val country = item.optString("country").trim()
+            val location = listOf(commune, city, region, country)
+                .filter { it.isNotBlank() }.distinct().joinToString(", ")
+            val lat = if (item.has("latitude") && !item.isNull("latitude")) item.optDouble("latitude").takeIf { it.isFinite() } else null
+            val lon = if (item.has("longitude") && !item.isNull("longitude")) item.optDouble("longitude").takeIf { it.isFinite() } else null
+            val price = if (item.has("price") && !item.isNull("price")) {
+                val amount = item.optDouble("price")
+                if (amount.isFinite()) " · ${java.lang.String.format(java.util.Locale.FRANCE, "%,.0f", amount)} ${item.optString("currency", "XOF")}" else ""
+            } else ""
+            val description = item.optString("description").trim()
+            val images = item.optJSONArray("image_urls")
+            val imageCount = images?.length() ?: 0
+            mapped.add(
+                Opportunity(
+                    id = "member-marketplace-$id",
+                    title = title,
+                    employer = item.optString("seller_name").ifBlank { "Membre KAMOU VISION" },
+                    country = country,
+                    status = "PUBLIÉE",
+                    url = "",
+                    summary = description + price + if (imageCount > 0) " · $imageCount photo(s)" else "",
+                    location = location,
+                    publicationType = "MEMBER_LISTING",
+                    category = item.optString("category").ifBlank { "Annonces des membres" },
+                    sourceName = "Marketplace KAMOU VISION",
+                    publishedAt = item.optLong("created_at", 0L).takeIf { it > 0 }?.let {
+                        java.time.Instant.ofEpochSecond(it).toString()
+                    }.orEmpty(),
+                    countryCode = item.optString("country_code"),
+                    region = region,
+                    city = city,
+                    commune = commune,
+                    latitude = lat,
+                    longitude = lon,
+                    authorType = "MEMBER",
+                    authorName = item.optString("seller_name"),
+                    ownerId = ""
+                )
+            )
+        }
+        return mapped
+    }
+
     private fun refresh() {
         val base = (prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
         status.text = "Connexion au serveur…"
@@ -2703,15 +2758,20 @@ class MainActivity : Activity() {
             try {
                 val fetchResult = OpportunityRepository.fetchAndCacheWithFallback(this, base, DEFAULT_API_BASE)
                 val feed = fetchResult.feed
+                // Marketplace is additive: a marketplace outage never hides official opportunities.
+                val marketplace = runCatching { fetchMarketplaceOpportunities(base) }.getOrElse { emptyList() }
+                val combined = uniqueOpportunities(feed.items + marketplace)
                 runOnUiThread {
-                    opportunities = uniqueOpportunities(feed.items)
+                    opportunities = combined
                     val generatedAt = feed.generatedAt
                         .replace("T", " ").take(19).ifBlank { "date inconnue" }
                     val updatedLabel = generatedAt.takeIf { it != "date inconnue" }?.let { " · $it UTC" }.orEmpty()
+                    val total = combined.size
+                    val memberCount = marketplace.size
                     status.text = when {
-                        fetchResult.fallbackUsed -> "Flux public chargé · ${feed.items.size} publications$updatedLabel"
-                        feed.items.isEmpty() -> "Aucune publication dans le flux$updatedLabel"
-                        else -> "Connexion Internet OK · ${feed.items.size} publications chargées$updatedLabel"
+                        fetchResult.fallbackUsed -> "Flux public chargé · $total publications dont $memberCount annonces de membres$updatedLabel"
+                        total == 0 -> "Aucune publication disponible$updatedLabel"
+                        else -> "Connexion Internet OK · $total publications dont $memberCount annonces de membres$updatedLabel"
                     }
                     renderOpportunities()
                 }
