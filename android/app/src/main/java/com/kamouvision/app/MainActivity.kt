@@ -918,6 +918,8 @@ class MainActivity : Activity() {
         }
         var worksiteLatitude: Double? = null
         var worksiteLongitude: Double? = null
+        var locationRequestVersion = 0
+        val gpsStatus = text("Aucune position GPS partagée.", 12, GOLD, true)
         layout.addView(text("Entreprise : " + prefs.getString("employer_company", "Compte employeur"), 12f, GOLD, true))
         layout.addView(job, params())
         layout.addView(text("Région du lieu de travail", 12f, GOLD, true))
@@ -925,12 +927,16 @@ class MainActivity : Activity() {
         layout.addView(city, params())
         layout.addView(actionButton("Choisir une ville ou commune", { chooseSenegalLocality(city, region) }))
         layout.addView(details, params())
+        layout.addView(gpsStatus, params())
         layout.addView(actionButton("Ajouter la position GPS du chantier (facultatif)", {
+            val requestVersion = ++locationRequestVersion
             val locateWorksite = {
                 SenegalLocation.requestCurrent(this) { location ->
-                    if (location != null) {
+                    if (requestVersion != locationRequestVersion) return@requestCurrent
+                    if (location != null && location.hasAccuracy() && location.accuracy <= 100f) {
                         worksiteLatitude = location.latitude
                         worksiteLongitude = location.longitude
+                        gpsStatus.text = "Position GPS du chantier sélectionnée. Précision estimée : ${location.accuracy.toInt()} m."
                         Toast.makeText(this, "Position GPS ajoutée comme lieu de travail.", Toast.LENGTH_SHORT).show()
                     } else {
                         Toast.makeText(this, "Position indisponible. Vous pouvez saisir la ville sans GPS.", Toast.LENGTH_LONG).show()
@@ -943,6 +949,13 @@ class MainActivity : Activity() {
                     arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), 715
                 )
             } else locateWorksite()
+        }))
+        layout.addView(actionButton("Retirer la position GPS", {
+            locationRequestVersion++
+            pendingLocationAction = null
+            worksiteLatitude = null
+            worksiteLongitude = null
+            gpsStatus.text = "Aucune position GPS partagée."
         }))
         val dialog = AlertDialog.Builder(this)
             .setTitle("Nouvelle annonce")
