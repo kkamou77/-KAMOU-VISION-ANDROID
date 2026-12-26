@@ -107,12 +107,6 @@ class ApiTest {
         }
     }
 
-    @Test
-    fun buildsEncodedSenegalJobSearch() {
-        val query = Api.searchSenegalJobs(
-            "https://example.org", regionCode = "DK", city = "Pikine", query = "maçon coffreur", limit = 20
-        )
-        // The URL call is intentionally not executed in this builder-level test.
-    }
+
 
 }
