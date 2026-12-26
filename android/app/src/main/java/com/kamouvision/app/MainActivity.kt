@@ -2744,7 +2744,8 @@ class MainActivity : Activity() {
                     longitude = lon,
                     authorType = "MEMBER",
                     authorName = item.optString("seller_name"),
-                    ownerId = ""
+                    ownerId = "",
+                    contactPhone = item.optString("contact_phone")
                 )
             )
         }
@@ -2865,7 +2866,11 @@ class MainActivity : Activity() {
                 normalizeMatchText(row.employer),
                 normalizeMatchText(row.country)
             ).joinToString("|")
-            val key = if (urlKey.isNotBlank()) "url:$urlKey" else "content:$contentKey"
+            val key = when {
+                urlKey.isNotBlank() -> "url:$urlKey"
+                row.id.startsWith("member-marketplace-") -> "id:${row.id}"
+                else -> "content:$contentKey"
+            }
             key.isNotBlank() && seen.add(key)
         }
     }
@@ -3011,6 +3016,16 @@ class MainActivity : Activity() {
             item.addView(text(publicationDateLabel, 12f, MUTED).apply {
                 setPadding(0, 0, 0, dp(3))
             })
+            if (row.authorType.equals("MEMBER", ignoreCase = true) && row.contactPhone.isNotBlank()) {
+                item.addView(actionButton("Contacter le vendeur", {
+                    val cleanPhone = row.contactPhone.trim()
+                    try {
+                        startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", cleanPhone, null)))
+                    } catch (_: Exception) {
+                        Toast.makeText(this, "Impossible d'ouvrir le composeur téléphonique.", Toast.LENGTH_LONG).show()
+                    }
+                }, true).apply { layoutParams = params().apply { topMargin = dp(6); bottomMargin = dp(6) } })
+            }
             val freshnessLabel = publicationFreshnessLabel(row.publishedAt)
             val freshnessColor = if (freshnessLabel.startsWith("Information ancienne") ||
                 freshnessLabel.startsWith("Date inconnue")) {
