@@ -57,3 +57,15 @@ Le portail ONDDL affiche une couche cartographique de 545 communes, alors que so
 - Le code de recherche des annonces employeurs accepte la région et la ville saisie librement.
 - Le référentiel complet des communes, villes, quartiers et villages n'est pas encore importé dans l'application.
 - Aucun nombre d'entrées locales ne doit être présenté comme une couverture complète tant que les fichiers sources n'ont pas été récupérés, validés et intégrés.
+
+
+## 5. Ville de Dakar — portail municipal officiel
+
+- Portail : https://mairiedakar.sn/
+- Publications / actualités : https://mairiedakar.sn/publications/actualites
+- Références de programmes : https://mairiedakar.sn/certificats-professionnels ; https://mairiedakar.sn/cepem
+- Le portail publie des informations municipales datées et des appels locaux. Exemple observé : IncubaSport, appel à candidatures de la Ville de Dakar via le FODEM, ouvert aux jeunes et porteurs de projets de Dakar (publication du 31 août 2026). La page CPS décrit une campagne de candidature du 13 au 19 juillet 2026 et la réserve aux jeunes résidant à Dakar; cette campagne est indiquée comme clôturée. Ces pages illustrent pourquoi les annonces municipales doivent conserver leur période, leurs critères territoriaux et leur statut.
+- La page Actualités est lisible dans l'index public. Aucun flux RSS, endpoint API ou autorisation de collecte automatisée n'a été confirmé à la date du 26 décembre 2026. Les chemins RSS, sitemap et WordPress API sont seulement des points d'entrée candidats à tester par le diagnostic CI; un code HTTP réussi ne suffira pas à lui seul à autoriser une collecte.
+- Statut dans le registre : `sn_dakar_city_municipality`, source officielle documentée, **collecte désactivée** jusqu'à validation du point d'accès, des règles de consultation et de la qualité du parsing.
+- Règle d'affichage KAMOU VISION : distinguer `PROGRAMME_MUNICIPAL`, `FORMATION`, `APPEL_A_CANDIDATURES`, `EVENEMENT_LOCAL` et `INFORMATION`; ne pas transformer une actualité municipale en offre d'emploi. Extraire explicitement commune/ville, public visé, période de dépôt, coût, pièces, formulaire officiel et date de vérification. Si la période est échue, afficher « Clôturé » et ne pas envoyer une alerte de candidature active.
+- Pour un ciblage local, une publication de la Ville de Dakar peut être proposée aux personnes dont la résidence correspond au territoire et aux conditions déclarées par le programme. Ne pas déduire l'éligibilité personnelle à partir de la seule ville de résidence.
