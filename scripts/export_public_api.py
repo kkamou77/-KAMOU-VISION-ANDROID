@@ -198,22 +198,25 @@ def export_items(db_path: str | Path, curated_path: str | Path,
             rows = db.execute("""SELECT source_id,item_id,title,url,summary,published_at,
                 employer,country,location,verification_status,first_seen_at,last_seen_at
                 FROM feed_items ORDER BY first_seen_at DESC LIMIT 500""").fetchall()
-            items = [{
-                **_publication_metadata(row["source_id"], row["title"], row["summary"]),
-                "id": f"{row['source_id']}:{row['item_id']}",
-                "title": row["title"], "employer": row["employer"],
-                "country": metadata["country"] or row["country"],
-                "country_code": metadata["country_code"],
-                "region": metadata["region"],
-                "city": metadata["city"],
-                "commune": metadata["commune"],
-                "location": metadata["location"] or row["location"],
-                "status": metadata["status"] or row["verification_status"], "url": row["url"],
-                "summary": row["summary"], "published_at": row["published_at"],
-                "first_seen_at": row["first_seen_at"], "last_seen_at": row["last_seen_at"],
-                "collected_at": row["last_seen_at"], "last_verified_at": None,
-                "source_id": row["source_id"]
-            } for row in rows]
+            items = []
+            for row in rows:
+                metadata = _publication_metadata(row["source_id"], row["title"], row["summary"])
+                items.append({
+                    **metadata,
+                    "id": f"{row['source_id']}:{row['item_id']}",
+                    "title": row["title"], "employer": row["employer"],
+                    "country": metadata["country"] or row["country"],
+                    "country_code": metadata["country_code"],
+                    "region": metadata["region"],
+                    "city": metadata["city"],
+                    "commune": metadata["commune"],
+                    "location": metadata["location"] or row["location"],
+                    "status": metadata["status"] or row["verification_status"], "url": row["url"],
+                    "summary": row["summary"], "published_at": row["published_at"],
+                    "first_seen_at": row["first_seen_at"], "last_seen_at": row["last_seen_at"],
+                    "collected_at": row["last_seen_at"], "last_verified_at": None,
+                    "source_id": row["source_id"]
+                })
     items = _filter_public_feed_items(items, today or date.today())
     by_id = {item["id"]: item for item in items}
     for item in load_curated_opportunities(curated_path, today=today):
