@@ -1274,7 +1274,7 @@ class MainActivity : Activity() {
         fun field(hintText: String, inputType: Int = android.text.InputType.TYPE_CLASS_TEXT): EditText =
             EditText(this).apply {
                 hint = hintText
-                inputType = inputType
+                this.inputType = inputType
                 setSingleLine(inputType != (android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE))
                 setTextColor(INK)
                 setHintTextColor(MUTED)
