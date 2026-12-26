@@ -134,7 +134,7 @@ def test_complete_registry_includes_eu_institutional_sources_without_duplicates(
     assert "appel_a_candidatures" in dakar.can_support
     fodem = next(item for item in entries if item.source_id == "sn_fodem_dakar")
     assert fodem.collection_enabled is False
-    assert fodem.feed_url is None
+    assert fodem.feed_url == "https://fodem.sn/feed/"
     assert "financement_local" in fodem.can_support
     assert {item.source_id for item in entries if item.collection_enabled} == {
         "eu_eures_news", "ca_ircc_news_rss_fr", "se_arbetsformedlingen_jobsearch"
