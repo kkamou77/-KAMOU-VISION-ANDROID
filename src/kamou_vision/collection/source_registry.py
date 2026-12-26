@@ -267,15 +267,15 @@ DAKAR_MUNICIPAL_REGISTRY: tuple[RegistryEntry, ...] = (
         cannot_support=("offre_d_emploi_active_sans_avis_explicite", "financement_garanti",
                         "visa_ou_permis_de_travail", "eligibilite_individuelle_non_verifiee"),
         access_policy=(
-            "Site officiel du FODEM, fonds municipal de la Ville de Dakar. Il présente des "
-            "programmes et services de formation, d'accompagnement et de financement. Les "
-            "montants et critères affichés sont des conditions de dispositif, pas une promesse "
-            "d'octroi. Aucun flux RSS, endpoint API ou droit de collecte automatisée n'a encore "
-            "été confirmé. Le chemin RSS /feed/ répond en RSS 2.0 et constitue un flux candidat. "
-            "Collecte désactivée jusqu'à validation des directives Content-Signal de robots.txt, "
-            "du contenu du flux et des règles d'accès."
+            "Site officiel du FODEM, fonds municipal de la Ville de Dakar. Le flux RSS /feed/ "
+            "est valide (10 éléments parseables). robots.txt autorise la recherche (search=yes), "
+            "interdit l'entraînement IA (ai-train=no) et limite l'usage à la référence "
+            "(use=reference). Collecter uniquement les titres, dates, descriptions et liens pour "
+            "recherche/affichage avec source; ne jamais envoyer le contenu dans un prompt LLM, "
+            "entraîner un modèle ou produire une paraphrase générative. Le classement dans "
+            "KAMOU VISION reste déterministe et lié à la source originale."
         ),
-        collection_enabled=False,
+        collection_enabled=True,
         feed_url="https://fodem.sn/feed/",
         publisher_reference_url="https://fodem.sn/",
     ),
