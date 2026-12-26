@@ -64,7 +64,7 @@ def test_dakar_municipal_portal_probe_reports_readable_page_without_enabling_sou
                     content_type="text/plain",
                     fetched=True,
                     error=None,
-                    text="User-agent: *\\nAllow: /\\n",
+                    text="User-agent: *\nAllow: /\n",
                 )
             if url.endswith("/publications/actualites"):
                 return SimpleNamespace(
@@ -107,7 +107,7 @@ def test_fodem_portal_probe_checks_official_pages_without_enabling_collection():
                     content_type="text/plain",
                     fetched=True,
                     error=None,
-                    text="User-agent: *\\nAllow: /\\nContent-Signal: search=yes, ai-input=yes, ai-train=no\\n",
+                    text="User-agent: *\nAllow: /\nContent-Signal: search=yes, ai-input=yes, ai-train=no\n",
                 )
             if url.endswith("/feed/"):
                 rss = """<?xml version="1.0"?><rss version="2.0"><channel><title>FODEM</title><item><title>Programme de formation</title><link>https://fodem.sn/formation/</link><description>Information municipale.</description><pubDate>Fri, 25 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>"""
