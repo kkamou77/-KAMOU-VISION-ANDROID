@@ -1439,8 +1439,9 @@ class MainActivity : Activity() {
                         if (token.isBlank()) {
                             try {
                                 Api.registerMember(base, cleanEmail, cleanDisplayName, cleanPassword)
-                            } catch (_: Exception) {
-                                // Un compte déjà existant passe directement par la connexion.
+                            } catch (error: ApiHttpException) {
+                                if (error.statusCode != 409) throw error
+                                // Seul un compte déjà existant passe directement par la connexion.
                             }
                             token = Api.loginMember(base, cleanEmail, cleanPassword)
                             memberAccessToken = token
