@@ -46,6 +46,9 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                 residence.countryCode, residence.country, residence.region,
                 residence.city, residence.commune
             ).any { it.isNotBlank() }
+            val interestTerms = prefs.getStringSet("profile_interest_terms", emptySet())?.toSet() ?: emptySet()
+            val profileProfession = prefs.getString("profile_profession", "").orEmpty()
+            val profileSkills = prefs.getString("profile_skills", "").orEmpty()
             for (item in feed.items) {
                 val id = item.id
                 if (id.isNotBlank() && !seen.contains(id)) {
@@ -56,8 +59,16 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                             residence.city.isBlank() && residence.commune.isBlank()
                         LocationMatchLevel.NONE -> false
                     }
-                    if (!firstSync && locationEligible) fresh.add(item.title)
-                    seen.add(id)
+                    val interestEligible = PublicationInterestMatcher.matches(
+                        item, interestTerms, profileProfession, profileSkills
+                    )
+                    if (!firstSync && locationEligible && interestEligible) {
+                        fresh.add(item.title)
+                        seen.add(id)
+                    } else if (firstSync) {
+                        // Évite un flot de notifications lors de la première synchronisation.
+                        seen.add(id)
+                    }
                 }
             }
 
@@ -99,8 +110,12 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                             residence.city.isBlank() && residence.commune.isBlank()
                         LocationMatchLevel.NONE -> false
                     }
-                    if (!firstSync && locationEligible) fresh.add("Annonce locale : $title")
-                    seen.add(id)
+                    if (!firstSync && locationEligible) {
+                        fresh.add("Annonce locale : $title")
+                        seen.add(id)
+                    } else if (firstSync) {
+                        seen.add(id)
+                    }
                 }
             }
             prefs.edit().putStringSet("seen_ids", seen).putBoolean("has_initial_sync", true).apply()
