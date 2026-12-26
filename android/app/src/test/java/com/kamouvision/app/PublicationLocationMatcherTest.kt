@@ -7,6 +7,7 @@ import org.junit.Test
 
 class PublicationLocationMatcherTest {
     private fun publication(
+        id: String = "user-listing-1",
         countryCode: String = "SN",
         country: String = "Sénégal",
         region: String = "Dakar",
@@ -15,7 +16,7 @@ class PublicationLocationMatcherTest {
         latitude: Double? = 14.675,
         longitude: Double? = -17.438
     ) = Opportunity(
-        id = "user-listing-1",
+        id = id,
         title = "Réfrigérateur à vendre",
         employer = "Utilisateur",
         country = country,
@@ -82,6 +83,46 @@ class PublicationLocationMatcherTest {
             PublicationLocationMatcher.match(
                 publication(countryCode = "", country = "", region = "", city = "", commune = ""),
                 UserResidence(countryCode = "SN", country = "Sénégal", region = "Dakar", city = "Dakar")
+            )
+        )
+    }
+
+    @Test
+    fun fodemMunicipalProgrammesMatchOnlyTheNineteenDakarCityCommunes() {
+        val fodem = publication(
+            id = "sn_fodem_dakar:funding-1",
+            countryCode = "SN",
+            country = "Sénégal",
+            region = "Dakar",
+            city = "Dakar",
+            commune = ""
+        )
+        assertEquals(
+            LocationMatchLevel.COMMUNE,
+            PublicationLocationMatcher.match(
+                fodem,
+                UserResidence(countryCode = "SN", country = "Sénégal", region = "Dakar", city = "Grand Yoff")
+            )
+        )
+        assertEquals(
+            LocationMatchLevel.CITY,
+            PublicationLocationMatcher.match(
+                fodem,
+                UserResidence(countryCode = "SN", country = "Sénégal", region = "Dakar", city = "Dakar")
+            )
+        )
+        assertEquals(
+            LocationMatchLevel.NONE,
+            PublicationLocationMatcher.match(
+                fodem,
+                UserResidence(countryCode = "SN", country = "Sénégal", region = "Dakar", city = "Pikine", commune = "Pikine")
+            )
+        )
+        assertEquals(
+            LocationMatchLevel.NONE,
+            PublicationLocationMatcher.match(
+                fodem,
+                UserResidence(countryCode = "SN", country = "Sénégal", region = "Dakar", city = "Dakar", commune = "Pikine")
             )
         )
     }
