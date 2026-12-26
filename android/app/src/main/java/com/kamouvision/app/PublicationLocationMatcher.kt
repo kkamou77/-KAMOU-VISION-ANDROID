@@ -24,6 +24,14 @@ object PublicationLocationMatcher {
      * approximate GPS point is not silently promoted to a commune-level match.
      */
     fun match(publication: Opportunity, residence: UserResidence): LocationMatchLevel {
+        val countryCodesConflict = publication.countryCode.isNotBlank() &&
+            residence.countryCode.isNotBlank() &&
+            !same(publication.countryCode, residence.countryCode)
+        val countryNamesConflict = publication.country.isNotBlank() &&
+            residence.country.isNotBlank() &&
+            !same(publication.country, residence.country)
+        if (countryCodesConflict || countryNamesConflict) return LocationMatchLevel.NONE
+
         if (same(publication.commune, residence.commune) &&
             publication.commune.isNotBlank() && residence.commune.isNotBlank()
         ) return LocationMatchLevel.COMMUNE
