@@ -115,7 +115,21 @@ def probe_dakar_municipal_portal(fetcher: SafeFetcher) -> list[dict]:
         }
         if not result.fetched:
             return row
-        if result.content_type in {"text/html", "application/xhtml+xml"}:
+        if path == "/robots.txt" and result.content_type == "text/plain":
+            directives = [
+                line.strip() for line in result.text.splitlines()
+                if line.strip() and line.lstrip().casefold().startswith(
+                    ("user-agent:", "allow:", "disallow:", "sitemap:", "content-signal:")
+                )
+            ]
+            row["robots_directives"] = directives
+            row["content_signals"] = [
+                line for line in directives if line.casefold().startswith("content-signal:")
+            ]
+            row["status"] = "ROBOTS_POLICY_READABLE"
+        elif path == "/robots.txt" and result.content_type in {"text/html", "application/xhtml+xml"}:
+            row["status"] = "ROBOTS_NOT_FOUND_HTML_FALLBACK"
+        elif result.content_type in {"text/html", "application/xhtml+xml"}:
             lowered = result.text.casefold()
             row["keyword_hits"] = [
                 term for term in ("appel à candidatures", "formation", "jeunesse", "programme")
