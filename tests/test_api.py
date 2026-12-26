@@ -63,7 +63,11 @@ def test_fodem_feed_items_are_exposed_as_local_municipal_programmes_or_informati
              '2026-12-20T10:00:00+00:00', 'A_VERIFIER', '2026-12-20T10:00:00+00:00', '2026-12-20T10:00:00+00:00'),
             ('sn_fodem_dakar', 'news-1', 'Délégation malgache en visite au FODEM',
              'https://fodem.sn/delegation-visite/', 'Partage d’expériences sur la microfinance.',
-             '2026-12-19T10:00:00+00:00', 'A_VERIFIER', '2026-12-19T10:00:00+00:00', '2026-12-19T10:00:00+00:00');
+             '2026-12-19T10:00:00+00:00', 'A_VERIFIER', '2026-12-19T10:00:00+00:00', '2026-12-19T10:00:00+00:00'),
+            ('sn_fodem_dakar', 'closed-1', 'Appel à candidatures clos : 589 dossiers reçus',
+             'https://fodem.sn/incubasport/actualites/cloture-appel-candidatures-2026/',
+             'Candidatures closes le 15 septembre 2026.',
+             '2026-12-18T10:00:00+00:00', 'A_VERIFIER', '2026-12-18T10:00:00+00:00', '2026-12-18T10:00:00+00:00');
         """)
     monkeypatch.setenv("KAMOU_DATABASE", str(path))
     response = TestClient(api.app).get("/api/v1/opportunities?limit=10")
@@ -80,6 +84,9 @@ def test_fodem_feed_items_are_exposed_as_local_municipal_programmes_or_informati
     information = items["sn_fodem_dakar:news-1"]
     assert information["publication_type"] == "INFORMATION"
     assert information["country_code"] == "SN"
+    closed = items["sn_fodem_dakar:closed-1"]
+    assert closed["publication_type"] == "PROGRAMME_MUNICIPAL"
+    assert closed["status"] == "CLOTURE"
 
 
 def test_opportunities_support_status_and_literal_text_filters(tmp_path, monkeypatch):
