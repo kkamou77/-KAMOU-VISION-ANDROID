@@ -79,14 +79,13 @@ Le portail ONDDL affiche une couche cartographique de 545 communes, alors que so
 - FODEM se présente comme un organisme municipal de la Ville de Dakar au service des jeunes et des femmes entrepreneurs. Ses pages présentent des programmes de formation, d'accompagnement, de formalisation et de financement.
 - La page de demande de financement indique, entre autres, une condition de domiciliation dans l'une des 19 communes de Dakar, un projet économique identifié et un accompagnement FODEM. Les montants affichés (entrepreneur individuel : 200 000 à 2 500 000 FCFA; GIE : 200 000 à 5 000 000 FCFA) doivent être présentés comme des plafonds de dispositif et non comme un financement garanti.
 - La page de clôture IncubaSport confirme que l'appel 2026 a fermé le 15 septembre 2026; il ne doit pas être affiché comme candidature ouverte.
-- Registre : `sn_fodem_dakar`, source municipale candidate, collecte désactivée jusqu'à validation de l'accès direct, de `robots.txt`, d'un flux/API exploitable et des règles de collecte.
+- Registre : `sn_fodem_dakar`, source municipale active en mode recherche/référence uniquement; aucune utilisation pour entraînement ou génération IA.
 
 
 ### Diagnostic technique CI — 26 décembre 2026
 
 - Le portail `mairiedakar.sn` répond en HTTP 200 mais le collecteur sécurisé ne reçoit que le texte de titre « Dakar Mairie » (12 caractères) pour Actualités, `/feed/`, `/rss.xml`, les sitemaps, `/wp-json` et `/robots.txt`. Il reste une référence officielle consultable via l'index public, mais il n'est pas exploitable par le collecteur direct actuel.
-- Le site `fodem.sn` est directement lisible par le collecteur sécurisé : page d'accueil, page de financement et page de clôture IncubaSport. `/feed/` répond en RSS 2.0 (`application/rss+xml`); `/robots.txt` répond en texte brut. La validation du flux et l'extraction des directives `Content-Signal` sont en cours dans la CI.
-- **Ne pas activer FODEM avant la lecture et l'interprétation des directives robots/Content-Signal et la validation des éléments RSS.** La présence d'un flux ne vaut pas autorisation automatique de le traiter par IA.
+- Le site `fodem.sn` est directement lisible par le collecteur sécurisé : page d'accueil, page de financement et page de clôture IncubaSport. `/feed/` répond en RSS 2.0 (`application/rss+xml`) avec 10 éléments parseables; `/robots.txt` a été lu et ses directives `Content-Signal` vérifiées. La source est active pour recherche et affichage de référence seulement.
 
 
 ### Décision d'activation FODEM — 26 décembre 2026
