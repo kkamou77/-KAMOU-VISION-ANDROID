@@ -10,6 +10,9 @@ def test_probe_candidates_include_all_complete_registry_feed_urls():
     assert "ca_ircc_news_rss" in ids
     assert "ca_ircc_news_rss_fr" in ids
     assert all(entry.feed_url for entry in candidates)
+    fodem = next(entry for entry in candidates if entry.source_id == "sn_fodem_dakar")
+    assert fodem.feed_url == "https://fodem.sn/feed/"
+    assert fodem.collection_enabled is False
 
 
 def test_probe_parses_official_canada_atom_entry_for_activated_source():
