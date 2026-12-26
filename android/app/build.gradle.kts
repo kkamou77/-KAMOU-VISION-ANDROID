@@ -6,6 +6,29 @@ val releaseSigningEnabled = listOf(
     releaseKeystorePath, releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword
 ).all { !it.isNullOrBlank() }
 
+// The production API URL is a public origin, not a secret. Keep the static feed as
+// the safe default until a persistent HTTPS backend is configured in GitHub Variables.
+val configuredApiBaseUrl = System.getenv("KAMOU_API_BASE_URL")?.trim()?.trimEnd('/').orEmpty()
+val defaultApiBaseUrl = "https://raw.githubusercontent.com/kkamou77/-KAMOU-VISION-ANDROID/main/docs"
+val apiBaseUrl = if (configuredApiBaseUrl.isBlank()) {
+    defaultApiBaseUrl
+} else {
+    val uri = runCatching { java.net.URI(configuredApiBaseUrl) }.getOrElse {
+        throw GradleException("KAMOU_API_BASE_URL must be a valid HTTPS URL")
+    }
+    if (
+        !uri.scheme.equals("https", ignoreCase = true) ||
+        uri.host.isNullOrBlank() ||
+        uri.rawUserInfo != null ||
+        uri.rawQuery != null ||
+        uri.rawFragment != null ||
+        (uri.port != -1 && uri.port != 443)
+    ) {
+        throw GradleException("KAMOU_API_BASE_URL must be an HTTPS origin without credentials, query, fragment or a non-standard port")
+    }
+    configuredApiBaseUrl
+}
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -20,6 +43,7 @@ android {
         targetSdk = 35
         versionCode = 71
         versionName = "0.71.0"
+        buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
     }
     signingConfigs {
         if (releaseSigningEnabled) {
