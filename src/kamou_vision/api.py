@@ -159,6 +159,10 @@ def _feed_publication_metadata(source_id: str, title: str, summary: str) -> dict
         "formation", "cepep", "coopérative", "cooperative", "programme",
     )
     is_programme = any(term in searchable for term in programme_terms)
+    is_closed = any(term in searchable for term in (
+        "appel à candidatures clos", "candidatures closes", "inscriptions closes",
+        "campagne de candidatures terminée", "appel clos",
+    ))
     if any(term in searchable for term in ("incubasport", "formation", "appel à candidatures")):
         category = "Formation et appels à candidatures"
     elif any(term in searchable for term in ("financement", "dak’promess", "dak'promess",
@@ -174,6 +178,7 @@ def _feed_publication_metadata(source_id: str, title: str, summary: str) -> dict
         "city": "Dakar",
         "location": "Dakar, Sénégal",
         "publication_type": "PROGRAMME_MUNICIPAL" if is_programme else "INFORMATION",
+        "status": "CLOTURE" if is_closed else "",
         "category": category,
         "source_name": "FODEM — Fonds de Développement et de Solidarité Municipal",
         "source_reference_url": "https://fodem.sn/",
@@ -219,7 +224,7 @@ def opportunities(
             "region": metadata["region"],
             "city": metadata["city"],
             "location": metadata["location"],
-            "status": row["verification_status"],
+            "status": metadata["status"] or row["verification_status"],
             "url": row["url"],
             "summary": row["summary"],
             "published_at": row["published_at"],
