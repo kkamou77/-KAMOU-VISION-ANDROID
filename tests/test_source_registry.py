@@ -78,7 +78,7 @@ def test_portugal_iefp_portal_is_for_nonresident_third_country_candidates():
 
 def test_multicountry_registry_enables_only_live_validated_sources():
     enabled = {item.source_id for item in ALL_REGISTRY if item.collection_enabled}
-    assert enabled == {"eu_eures_news", "se_arbetsformedlingen_jobsearch"}
+    assert enabled == {"eu_eures_news", "se_arbetsformedlingen_jobsearch", "sn_fodem_dakar"}
     assert len(ALL_REGISTRY) == 20
     assert validate_registry(ALL_REGISTRY) == ()
 
@@ -133,11 +133,14 @@ def test_complete_registry_includes_eu_institutional_sources_without_duplicates(
     assert dakar.feed_url is None
     assert "appel_a_candidatures" in dakar.can_support
     fodem = next(item for item in entries if item.source_id == "sn_fodem_dakar")
-    assert fodem.collection_enabled is False
+    assert fodem.collection_enabled is True
     assert fodem.feed_url == "https://fodem.sn/feed/"
     assert "financement_local" in fodem.can_support
+    assert "search=yes" in fodem.access_policy
+    assert "ai-train=no" in fodem.access_policy
+    assert "use=reference" in fodem.access_policy
     assert {item.source_id for item in entries if item.collection_enabled} == {
-        "eu_eures_news", "ca_ircc_news_rss_fr", "se_arbetsformedlingen_jobsearch"
+        "eu_eures_news", "ca_ircc_news_rss_fr", "se_arbetsformedlingen_jobsearch", "sn_fodem_dakar"
     }
     sweden = next(item for item in entries if item.source_id == "se_arbetsformedlingen_jobsearch")
     assert sweden.collection_enabled is True
@@ -145,10 +148,10 @@ def test_complete_registry_includes_eu_institutional_sources_without_duplicates(
     assert validate_registry(entries) == ()
 
 
-def test_complete_registry_report_counts_only_the_three_validated_live_sources():
+def test_complete_registry_report_counts_only_the_four_validated_live_sources():
     report = registry_report(complete_registry())
     assert report["collection_globally_enabled"] is True
-    assert report["enabled_count"] == 3
+    assert report["enabled_count"] == 4
     assert report["registry_errors"] == []
 
 
