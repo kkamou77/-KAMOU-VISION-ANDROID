@@ -3056,8 +3056,10 @@ class MainActivity : Activity() {
                 contentDescription = "Lieu de travail : $placeLabel, ${row.country}"
             })
             val coordinates = Regex("^\\s*(-?\\d+(?:\\.\\d+)?)\\s*[,;]\\s*(-?\\d+(?:\\.\\d+)?)\\s*$").matchEntire(offerLocation)
-            val lat = coordinates?.groupValues?.get(1)?.toDoubleOrNull()
-            val lon = coordinates?.groupValues?.get(2)?.toDoubleOrNull()
+            val parsedLat = coordinates?.groupValues?.get(1)?.toDoubleOrNull()
+            val parsedLon = coordinates?.groupValues?.get(2)?.toDoubleOrNull()
+            val lat = row.latitude ?: parsedLat
+            val lon = row.longitude ?: parsedLon
             val exact = lat != null && lon != null && lat in -90.0..90.0 && lon in -180.0..180.0
             if (offerLocation.isNotBlank()) {
                 val mapQuery = if (exact) "$lat,$lon" else "$offerLocation, ${row.country}"
@@ -3086,6 +3088,8 @@ class MainActivity : Activity() {
             }
             val isGovernmentProgram = row.publicationType == "PROGRAMME_GOUVERNEMENTAL"
             val statusText = when {
+                row.authorType.equals("MEMBER", ignoreCase = true) ->
+                    "Annonce publiée après modération — confirmer la disponibilité avec le vendeur"
                 isGovernmentProgram && row.status == "A_REVÉRIFIER" ->
                     "Échéance annoncée passée — statut actuel à confirmer sur la source officielle"
                 isGovernmentProgram && row.status == "OUVERT_AUX_EMPLOYEURS" ->
@@ -3094,7 +3098,8 @@ class MainActivity : Activity() {
                     "Statut : ${row.status}"
                 else -> "À vérifier — ne signifie pas que l'embauche ou le visa est confirmé"
             }
-            val statusColor = if ((isGovernmentProgram && row.status == "OUVERT_AUX_EMPLOYEURS") ||
+            val statusColor = if (row.authorType.equals("MEMBER", ignoreCase = true) ||
+                (isGovernmentProgram && row.status == "OUVERT_AUX_EMPLOYEURS") ||
                 (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true))) {
                 GOLD
             } else 0xFFD4AF37.toInt()
