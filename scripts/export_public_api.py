@@ -10,36 +10,12 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from kamou_vision.collection.store import CollectionStore
-from kamou_vision.collection.source_registry import complete_registry
+from kamou_vision.publication_metadata import publication_metadata
 
 
-def _publication_metadata(source_id: str) -> dict:
-    """Classe une publication selon le registre de sa source, sans inférer sa fiabilité."""
-    entry = next((item for item in complete_registry() if item.source_id == source_id), None)
-    source_kind = entry.source_kind if entry else "general_information"
-    mapping = {
-        "job_board": ("EMPLOI", "Offres d'emploi"),
-        "job_board_api": ("EMPLOI", "Offres d'emploi"),
-        "international_job_board": ("EMPLOI", "Offres d'emploi"),
-        "government_directory": ("SERVICE_PUBLIC", "Services publics de l'emploi"),
-        "government_immigration": ("IMMIGRATION", "Immigration et visas"),
-        "government_news": ("ACTUALITE_OFFICIELLE", "Actualités officielles"),
-        "government_events": ("EVENEMENT_OFFICIEL", "Événements officiels"),
-        "government_program": ("PROGRAMME_GOUVERNEMENTAL", "Programmes gouvernementaux"),
-        "immigration_authority": ("IMMIGRATION", "Immigration et visas"),
-        "scholarship": ("BOURSE_FORMATION", "Bourses et formations"),
-        "general_information": ("INFORMATION", "Informations"),
-    }
-    publication_type, category = mapping.get(source_kind, ("INFORMATION", "Informations"))
-    if source_id == "ca_ircc_news_rss_fr":
-        publication_type, category = "IMMIGRATION", "Immigration et visas"
-    return {
-        "publication_type": publication_type,
-        "category": category,
-        "source_name": entry.publisher if entry else source_id,
-        "source_reference_url": entry.reference_url if entry else "",
-    }
-
+def _publication_metadata(source_id: str, title: str = "", summary: str = "") -> dict:
+    """Métadonnées communes de la source, y compris le ciblage territorial."""
+    return publication_metadata(source_id, title, summary)
 
 
 def _normalized_title(value: str) -> str:
@@ -223,11 +199,16 @@ def export_items(db_path: str | Path, curated_path: str | Path,
                 employer,country,location,verification_status,first_seen_at,last_seen_at
                 FROM feed_items ORDER BY first_seen_at DESC LIMIT 500""").fetchall()
             items = [{
-                **_publication_metadata(row["source_id"]),
+                **_publication_metadata(row["source_id"], row["title"], row["summary"]),
                 "id": f"{row['source_id']}:{row['item_id']}",
                 "title": row["title"], "employer": row["employer"],
-                "country": row["country"], "location": row["location"],
-                "status": row["verification_status"], "url": row["url"],
+                "country": metadata["country"] or row["country"],
+                "country_code": metadata["country_code"],
+                "region": metadata["region"],
+                "city": metadata["city"],
+                "commune": metadata["commune"],
+                "location": metadata["location"] or row["location"],
+                "status": metadata["status"] or row["verification_status"], "url": row["url"],
                 "summary": row["summary"], "published_at": row["published_at"],
                 "first_seen_at": row["first_seen_at"], "last_seen_at": row["last_seen_at"],
                 "collected_at": row["last_seen_at"], "last_verified_at": None,
