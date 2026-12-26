@@ -78,6 +78,7 @@ class MainActivity : Activity() {
         favoriteIds = prefs.getStringSet("favorite_ids", emptySet())?.toSet() ?: emptySet()
         likedOpportunityIds = prefs.getStringSet("liked_opportunity_ids", emptySet())?.toSet() ?: emptySet()
         followedCommunityGroupIds = prefs.getStringSet("followed_community_group_ids", emptySet())?.toSet() ?: emptySet()
+        selectedJobTerms = prefs.getStringSet("profile_interest_terms", emptySet())?.toList() ?: emptyList()
         try {
             val saved = org.json.JSONObject(prefs.getString("application_statuses", "{}") ?: "{}")
             saved.keys().forEach { key -> applicationStatuses[key] = saved.optString(key) }
@@ -2357,6 +2358,10 @@ class MainActivity : Activity() {
                         8 -> listOf("formation", "apprentissage", "alternance", "stage", "apprenti")
                         else -> emptyList()
                     }
+                    prefs.edit()
+                        .putStringSet("profile_interest_terms", selectedJobTerms.toSet())
+                        .putString("profile_interest_label", job)
+                        .apply()
                     selectedCountryFilter = when {
                         selection == "Tous les pays" -> ""
                         selection.endsWith(" — tous les pays") -> {
