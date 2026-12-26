@@ -13,6 +13,11 @@ class ApiTest {
     }
 
     @Test
+    fun packagedApiBaseIsAValidHttpsOrigin() {
+        assertTrue(Api.normalizeBase(BuildConfig.API_BASE_URL).startsWith("https://"))
+    }
+
+    @Test
     fun acceptsOnlySafeHttpsUrls() {
         assertTrue(Api.isSafeHttpsUrl("https://example.org/jobs/123"))
         assertFalse(Api.isSafeHttpsUrl("http://example.org/jobs/123"))
