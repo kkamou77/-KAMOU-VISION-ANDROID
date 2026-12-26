@@ -919,7 +919,7 @@ class MainActivity : Activity() {
         var worksiteLatitude: Double? = null
         var worksiteLongitude: Double? = null
         var locationRequestVersion = 0
-        val gpsStatus = text("Aucune position GPS partagée.", 12, GOLD, true)
+        val gpsStatus = text("Aucune position GPS partagée.", 12f, GOLD, true)
         layout.addView(text("Entreprise : " + prefs.getString("employer_company", "Compte employeur"), 12f, GOLD, true))
         layout.addView(job, params())
         layout.addView(text("Région du lieu de travail", 12f, GOLD, true))
