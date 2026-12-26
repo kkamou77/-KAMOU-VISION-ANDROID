@@ -25,6 +25,9 @@ object OpportunityRepository {
     fun fetchAndCache(context: Context, base: String, path: String = Api.OPPORTUNITIES_PATH): OpportunityFeed {
         val payload = Api.get(base, path)
         val feed = parse(payload)
+        // An empty live feed is not a useful cache: keep the last usable feed so
+        // the public fallback can populate a first launch or recover from an empty DB.
+        if (feed.items.isEmpty()) return feed
         val prefs = context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
