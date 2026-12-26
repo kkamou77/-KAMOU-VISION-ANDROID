@@ -24,6 +24,8 @@ def test_scheduler_cli_uses_complete_multicountry_registry():
     assert fodem.registry.collection_enabled is True
     assert fodem.policy.interval_minutes == 60
     assert fodem.policy.priority == 20
+    assert all(item.policy.interval_minutes == 60 for item in sources)
+    assert by_id["eu_eures_news"].policy.priority == 60
 
     sweden = by_id["se_arbetsformedlingen_jobsearch"]
     assert sweden.registry.collection_enabled is True
