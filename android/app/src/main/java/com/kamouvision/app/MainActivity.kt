@@ -3438,6 +3438,11 @@ class MainActivity : Activity() {
             }
             val isGovernmentProgram = row.publicationType == "PROGRAMME_GOUVERNEMENTAL"
             val isMunicipalProgram = row.publicationType == "PROGRAMME_MUNICIPAL"
+            val normalizedProgramStatus = normalizeMatchText(row.status)
+            val isMunicipalProgramClosed = normalizedProgramStatus.contains("clot") ||
+                normalizedProgramStatus.contains("closed") || normalizedProgramStatus.contains("expired")
+            val isMunicipalProgramPastDeadline = normalizedProgramStatus == "a reverifier" ||
+                normalizedProgramStatus.contains("expire")
             if (isMunicipalProgram) {
                 item.addView(text("PROGRAMME MUNICIPAL", 11f, GOLD, true).apply {
                     setPadding(0, dp(3), 0, dp(5))
@@ -3446,10 +3451,9 @@ class MainActivity : Activity() {
             val statusText = when {
                 row.authorType.equals("MEMBER", ignoreCase = true) ->
                     "Annonce publiée après modération — confirmer la disponibilité avec le vendeur"
-                isMunicipalProgram && (row.status.contains("CLOT", true) ||
-                    row.status.contains("CLOSED", true) || row.status.contains("EXPIRED", true)) ->
+                isMunicipalProgram && isMunicipalProgramClosed ->
                     "Programme municipal clôturé — consulter la source pour les prochaines sessions"
-                isMunicipalProgram && row.status == "A_REVÉRIFIER" ->
+                isMunicipalProgram && isMunicipalProgramPastDeadline ->
                     "Date limite annoncée passée — vérifier le statut sur le portail municipal"
                 isMunicipalProgram ->
                     "Programme municipal — vérifier le public visé, la commune, les conditions et les dates"
