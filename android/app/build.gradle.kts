@@ -1,3 +1,5 @@
+import java.net.URI
+
 val releaseKeystorePath = System.getenv("KAMOU_RELEASE_KEYSTORE_PATH")
 val releaseKeystorePassword = System.getenv("KAMOU_RELEASE_KEYSTORE_PASSWORD")
 val releaseKeyAlias = System.getenv("KAMOU_RELEASE_KEY_ALIAS")
@@ -13,7 +15,7 @@ val defaultApiBaseUrl = "https://raw.githubusercontent.com/kkamou77/-KAMOU-VISIO
 val apiBaseUrl = if (configuredApiBaseUrl.isBlank()) {
     defaultApiBaseUrl
 } else {
-    val uri = runCatching { java.net.URI(configuredApiBaseUrl) }.getOrElse {
+    val uri = runCatching { URI(configuredApiBaseUrl) }.getOrElse {
         throw GradleException("KAMOU_API_BASE_URL must be a valid HTTPS URL")
     }
     if (
