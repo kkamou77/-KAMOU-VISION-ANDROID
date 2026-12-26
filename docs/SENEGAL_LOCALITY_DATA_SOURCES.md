@@ -109,3 +109,8 @@ Règle de ciblage Android : les annonces FODEM ne doivent pas être envoyées à
 - Les quatre sources publiques actives (EURES, IRCC Canada FR, JobSearch Suède et FODEM Dakar) sont configurées pour une collecte horaire. FODEM reçoit la priorité 20; les autres sources actives la priorité 60.
 - Le workflow planifié s'exécute une fois par heure et respecte les intervalles de chaque source; les sondes diagnostiques des sources candidates ne tournent pas lors du cycle planifié.
 - L'application Android synchronise périodiquement avec WorkManager. Cela donne des mises à jour régulières, mais ne constitue pas une notification instantanée garantie; Firebase Cloud Messaging n'est pas encore configuré.
+
+
+### Publication des métadonnées dans les deux API
+
+Le même module déterministe `kamou_vision.publication_metadata` est utilisé par l'API dynamique et par l'export JSON statique Android. Les éléments FODEM gardent ainsi le même type `PROGRAMME_MUNICIPAL`, la localisation Sénégal/Dakar, le lien de source et le statut `CLOTURE` si le texte annonce explicitement la fermeture d'un appel. Cette cohérence évite qu'un programme soit correctement ciblé dans l'API serveur mais perdu dans le flux statique utilisé par l'application.
