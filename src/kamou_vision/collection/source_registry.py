@@ -271,11 +271,12 @@ DAKAR_MUNICIPAL_REGISTRY: tuple[RegistryEntry, ...] = (
             "programmes et services de formation, d'accompagnement et de financement. Les "
             "montants et critères affichés sont des conditions de dispositif, pas une promesse "
             "d'octroi. Aucun flux RSS, endpoint API ou droit de collecte automatisée n'a encore "
-            "été confirmé. Collecte désactivée jusqu'à validation du point d'accès, de robots.txt "
-            "et des règles d'accès."
+            "été confirmé. Le chemin RSS /feed/ répond en RSS 2.0 et constitue un flux candidat. "
+            "Collecte désactivée jusqu'à validation des directives Content-Signal de robots.txt, "
+            "du contenu du flux et des règles d'accès."
         ),
         collection_enabled=False,
-        feed_url=None,
+        feed_url="https://fodem.sn/feed/",
         publisher_reference_url="https://fodem.sn/",
     ),
 )
