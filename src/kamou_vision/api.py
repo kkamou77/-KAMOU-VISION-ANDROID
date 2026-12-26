@@ -15,6 +15,7 @@ import json
 import math
 import secrets
 import time
+from datetime import datetime, timezone
 import urllib.parse
 import urllib.request
 import urllib.error
@@ -162,21 +163,25 @@ def opportunities(
             ).fetchall()
     except sqlite3.Error as exc:
         raise HTTPException(status_code=503, detail="Base de collecte indisponible") from exc
-    return {"items": [
-        {
-            "id": f"{row['source_id']}:{row['item_id']}",
-            "title": row["title"],
-            "employer": "",
-            "country": "",
-            "status": row["verification_status"],
-            "url": row["url"],
-            "summary": row["summary"],
-            "published_at": row["published_at"],
-            "first_seen_at": row["first_seen_at"],
-            "last_seen_at": row["last_seen_at"],
-            "source_id": row["source_id"],
-        } for row in rows
-    ]}
+    return {
+        "schema_version": 1,
+        "status": "ok",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "items": [
+            {
+                "id": f"{row['source_id']}:{row['item_id']}",
+                "title": row["title"],
+                "employer": "",
+                "country": "",
+                "status": row["verification_status"],
+                "url": row["url"],
+                "summary": row["summary"],
+                "published_at": row["published_at"],
+                "collected_at": row["first_seen_at"],
+                "source_id": row["source_id"],
+            } for row in rows
+        ],
+    }
 
 
 # Annonces d'employeurs : stockage séparé du registre de collecte en lecture seule.
