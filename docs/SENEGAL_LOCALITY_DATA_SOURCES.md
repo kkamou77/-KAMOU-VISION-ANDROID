@@ -69,3 +69,14 @@ Le portail ONDDL affiche une couche cartographique de 545 communes, alors que so
 - Statut dans le registre : `sn_dakar_city_municipality`, source officielle documentée, **collecte désactivée** jusqu'à validation du point d'accès, des règles de consultation et de la qualité du parsing.
 - Règle d'affichage KAMOU VISION : distinguer `PROGRAMME_MUNICIPAL`, `FORMATION`, `APPEL_A_CANDIDATURES`, `EVENEMENT_LOCAL` et `INFORMATION`; ne pas transformer une actualité municipale en offre d'emploi. Extraire explicitement commune/ville, public visé, période de dépôt, coût, pièces, formulaire officiel et date de vérification. Si la période est échue, afficher « Clôturé » et ne pas envoyer une alerte de candidature active.
 - Pour un ciblage local, une publication de la Ville de Dakar peut être proposée aux personnes dont la résidence correspond au territoire et aux conditions déclarées par le programme. Ne pas déduire l'éligibilité personnelle à partir de la seule ville de résidence.
+
+
+### FODEM — Fonds de Développement et de Solidarité Municipal
+
+- Site officiel : https://fodem.sn/
+- Page de financement : https://fodem.sn/demande-de-financement/
+- Actualités IncubaSport : https://fodem.sn/incubasport/actualites/
+- FODEM se présente comme un organisme municipal de la Ville de Dakar au service des jeunes et des femmes entrepreneurs. Ses pages présentent des programmes de formation, d'accompagnement, de formalisation et de financement.
+- La page de demande de financement indique, entre autres, une condition de domiciliation dans l'une des 19 communes de Dakar, un projet économique identifié et un accompagnement FODEM. Les montants affichés (entrepreneur individuel : 200 000 à 2 500 000 FCFA; GIE : 200 000 à 5 000 000 FCFA) doivent être présentés comme des plafonds de dispositif et non comme un financement garanti.
+- La page de clôture IncubaSport confirme que l'appel 2026 a fermé le 15 septembre 2026; il ne doit pas être affiché comme candidature ouverte.
+- Registre : `sn_fodem_dakar`, source municipale candidate, collecte désactivée jusqu'à validation de l'accès direct, de `robots.txt`, d'un flux/API exploitable et des règles de collecte.
