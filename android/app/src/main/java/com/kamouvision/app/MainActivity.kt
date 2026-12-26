@@ -1402,6 +1402,8 @@ class MainActivity : Activity() {
                 }
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
                 val base = (prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
+                val selectedImages = marketplaceImageUris.toList()
+                val cleanDisplayName = displayName.text.toString().trim().ifBlank { "Membre KAMOU VISION" }
                 val payload = org.json.JSONObject().apply {
                     put("title", cleanTitle)
                     put("category", category.text.toString().trim())
@@ -1424,7 +1426,7 @@ class MainActivity : Activity() {
                         var token = memberAccessToken
                         if (token.isBlank()) {
                             try {
-                                Api.registerMember(base, cleanEmail, displayName.text.toString().trim().ifBlank { "Membre KAMOU VISION" }, cleanPassword)
+                                Api.registerMember(base, cleanEmail, cleanDisplayName, cleanPassword)
                             } catch (_: Exception) {
                                 // Un compte déjà existant passe directement par la connexion.
                             }
