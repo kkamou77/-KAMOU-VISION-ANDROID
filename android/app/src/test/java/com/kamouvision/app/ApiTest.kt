@@ -85,6 +85,57 @@ class ApiTest {
     }
 
     @Test
+    fun buildsValidatedEmployerLoginRequest() {
+        val (path, payload) = Api.buildEmployerLoginRequest(" EMPLOYER@EXAMPLE.ORG ", "secret")
+        assertEquals("/api/v1/employers/login", path)
+        assertEquals("employer@example.org", payload.getString("email"))
+        assertEquals("secret", payload.getString("password"))
+    }
+
+    @Test
+    fun rejectsInvalidEmployerLoginInputs() {
+        assertThrows(IllegalArgumentException::class.java) {
+            Api.buildEmployerLoginRequest("invalid", "secret")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            Api.buildEmployerLoginRequest("employer@example.org", "")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            Api.buildEmployerLoginRequest("employer@example.org", "x".repeat(129))
+        }
+    }
+
+    @Test
+    fun buildsEncodedSenegalJobSearchPath() {
+        val path = Api.buildSenegalJobsPath(
+            regionCode = "DK", city = "Pikine Nord", query = "maçon coffreur",
+            latitude = 14.75, longitude = -17.39, radiusKm = 15, limit = 20
+        )
+        assertTrue(path.startsWith("/api/v1/senegal/jobs?"))
+        assertTrue(path.contains("region_code=DK"))
+        assertTrue(path.contains("city=Pikine+Nord"))
+        assertTrue(path.contains("q=ma%C3%A7on+coffreur"))
+        assertTrue(path.contains("radius_km=15"))
+        assertTrue(path.endsWith("limit=20"))
+    }
+
+    @Test
+    fun rejectsInvalidSenegalJobSearchParameters() {
+        assertThrows(IllegalArgumentException::class.java) {
+            Api.buildSenegalJobsPath(latitude = 14.75)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            Api.buildSenegalJobsPath(regionCode = "XX")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            Api.buildSenegalJobsPath(city = "P")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            Api.buildSenegalJobsPath(latitude = 14.75, longitude = -17.39, radiusKm = 101)
+        }
+    }
+
+    @Test
     fun buildsValidatedEmployerJobWithCoordinates() {
         val (path, payload) = Api.buildEmployerJobRequest(
             "Maçon coffreur", "DK", "Pikine", "Recherche maçon coffreur pour chantier de gros œuvre.", 14.75, -17.39
