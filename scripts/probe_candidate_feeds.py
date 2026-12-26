@@ -80,6 +80,58 @@ def probe(entry, fetcher: SafeFetcher) -> dict:
     return row
 
 
+def probe_dakar_municipal_portal(fetcher: SafeFetcher) -> list[dict]:
+    """Teste les pages et points d'entrée courants du portail municipal, sans activer de collecte."""
+    base = "https://mairiedakar.sn"
+    source = Source(
+        "sn_dakar_city_municipality",
+        "Ville de Dakar — publications officielles",
+        base + "/",
+        frozenset({"mairiedakar.sn"}),
+        "government_news",
+    )
+    paths = (
+        "/publications/actualites",
+        "/feed/",
+        "/rss.xml",
+        "/sitemap.xml",
+        "/sitemap_index.xml",
+        "/wp-json/wp/v2/posts?per_page=5",
+    )
+
+    def inspect(path: str) -> dict:
+        url = base + path
+        result = fetcher.fetch(url, source)
+        row = {
+            "url": url,
+            "http_status": result.http_status,
+            "content_type": result.content_type,
+            "fetched": result.fetched,
+            "error": result.error,
+            "status": "FETCH_FAILED",
+            "content_chars": len(result.text),
+        }
+        if not result.fetched:
+            return row
+        if result.content_type in {"text/html", "application/xhtml+xml"}:
+            lowered = result.text.casefold()
+            row["keyword_hits"] = [
+                term for term in ("appel à candidatures", "formation", "jeunesse", "programme")
+                if term in lowered
+            ]
+            row["status"] = "HTML_PAGE_READABLE"
+        elif result.content_type == "application/json":
+            row["status"] = "JSON_ENDPOINT_READABLE"
+        elif result.content_type in XML_TYPES:
+            row["status"] = "XML_ENDPOINT_READABLE"
+        else:
+            row["status"] = "UNEXPECTED_CONTENT_TYPE"
+        return row
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return list(pool.map(inspect, paths))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default="data/candidate_feed_probe.json")
@@ -94,6 +146,7 @@ def main() -> int:
         "checked_at": datetime.now(timezone.utc).isoformat(),
         "note": "Diagnostic only: aucune source n'est activée automatiquement.",
         "results": results,
+        "municipal_portal_probe": probe_dakar_municipal_portal(fetcher),
     }
     target = Path(args.output)
     target.parent.mkdir(parents=True, exist_ok=True)
