@@ -91,6 +91,7 @@ def probe_dakar_municipal_portal(fetcher: SafeFetcher) -> list[dict]:
         "government_news",
     )
     paths = (
+        "/robots.txt",
         "/publications/actualites",
         "/feed/",
         "/rss.xml",
