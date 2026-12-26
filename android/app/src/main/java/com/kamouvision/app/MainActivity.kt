@@ -219,7 +219,10 @@ class MainActivity : Activity() {
                         android.view.WindowInsets.Type.systemBars() or
                             android.view.WindowInsets.Type.displayCutout()
                     )
-                    intArrayOf(bars.left, bars.top, bars.right, bars.bottom)
+                    // Le clavier peut dépasser la barre de navigation. Garder les
+                    // champs de recherche accessibles sans additionner les deux marges.
+                    val imeBottom = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
+                    intArrayOf(bars.left, bars.top, bars.right, maxOf(bars.bottom, imeBottom))
                 } else {
                     @Suppress("DEPRECATION")
                     intArrayOf(insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
