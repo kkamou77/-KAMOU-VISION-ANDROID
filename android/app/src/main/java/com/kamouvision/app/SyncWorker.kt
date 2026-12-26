@@ -23,7 +23,7 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
         return try {
             val fetchResult = withContext(Dispatchers.IO) {
                 OpportunityRepository.fetchAndCacheWithFallback(
-                    applicationContext, base, MainActivity.DEFAULT_API_BASE
+                    applicationContext, base, MainActivity.PUBLIC_API_BASE
                 )
             }
             val feed = fetchResult.feed
