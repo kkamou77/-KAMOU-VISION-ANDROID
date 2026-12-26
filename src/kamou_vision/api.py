@@ -624,6 +624,10 @@ def member_connect():
         CREATE INDEX IF NOT EXISTS idx_member_listings_owner
             ON member_listings(member_id, created_at DESC);
     """)
+    # Backward-compatible migration for databases created before member withdrawal.
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(member_listings)").fetchall()}
+    if "removed_at" not in columns:
+        db.execute("ALTER TABLE member_listings ADD COLUMN removed_at INTEGER")
     return db
 
 
