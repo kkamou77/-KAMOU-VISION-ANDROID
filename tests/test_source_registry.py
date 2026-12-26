@@ -79,7 +79,7 @@ def test_portugal_iefp_portal_is_for_nonresident_third_country_candidates():
 def test_multicountry_registry_enables_only_live_validated_sources():
     enabled = {item.source_id for item in ALL_REGISTRY if item.collection_enabled}
     assert enabled == {"eu_eures_news", "se_arbetsformedlingen_jobsearch"}
-    assert len(ALL_REGISTRY) == 19
+    assert len(ALL_REGISTRY) == 20
     assert validate_registry(ALL_REGISTRY) == ()
 
 
@@ -102,12 +102,13 @@ def test_eures_news_is_enabled_and_events_remain_disabled_information_feeds():
 def test_complete_registry_includes_eu_institutional_sources_without_duplicates():
     entries = complete_registry()
     ids = {item.source_id for item in entries}
-    assert len(entries) == 34
+    assert len(entries) == 35
     assert "eu_immigration_portal_routes" in ids
     assert "eu_seasonal_workers_rules" in ids
     assert "eu_eures_news" in ids
     assert "se_arbetsformedlingen_jobsearch" in ids
     assert "sn_dakar_city_municipality" in ids
+    assert "sn_fodem_dakar" in ids
     assert "fr_service_public_work_authorisation" in ids
     assert "de_make_it_in_germany_work_visa" in ids
     assert "ie_dete_employment_permits" in ids
@@ -131,6 +132,10 @@ def test_complete_registry_includes_eu_institutional_sources_without_duplicates(
     assert dakar.collection_enabled is False
     assert dakar.feed_url is None
     assert "appel_a_candidatures" in dakar.can_support
+    fodem = next(item for item in entries if item.source_id == "sn_fodem_dakar")
+    assert fodem.collection_enabled is False
+    assert fodem.feed_url is None
+    assert "financement_local" in fodem.can_support
     assert {item.source_id for item in entries if item.collection_enabled} == {
         "eu_eures_news", "ca_ircc_news_rss_fr", "se_arbetsformedlingen_jobsearch"
     }
