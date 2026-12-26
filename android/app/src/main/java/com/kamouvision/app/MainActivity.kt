@@ -23,7 +23,8 @@ import java.util.concurrent.TimeUnit
 
 class MainActivity : Activity() {
     companion object {
-        const val DEFAULT_API_BASE = "https://raw.githubusercontent.com/kkamou77/-KAMOU-VISION-ANDROID/main/docs"
+        const val DEFAULT_API_BASE = "https://kamou-vision-api-production.up.railway.app"
+        const val PUBLIC_API_BASE = "https://raw.githubusercontent.com/kkamou77/-KAMOU-VISION-ANDROID/main/docs"
         private const val VOICE_REQUEST = 710
         private const val BACKUP_EXPORT_REQUEST = 711
         private const val BACKUP_IMPORT_REQUEST = 712
@@ -2551,7 +2552,7 @@ class MainActivity : Activity() {
         status.text = "Connexion au serveur…"
         Thread {
             try {
-                val fetchResult = OpportunityRepository.fetchAndCacheWithFallback(this, base, DEFAULT_API_BASE)
+                val fetchResult = OpportunityRepository.fetchAndCacheWithFallback(this, base, PUBLIC_API_BASE)
                 val feed = fetchResult.feed
                 runOnUiThread {
                     opportunities = uniqueOpportunities(feed.items)
