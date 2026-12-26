@@ -134,6 +134,60 @@ def probe_dakar_municipal_portal(fetcher: SafeFetcher) -> list[dict]:
         return list(pool.map(inspect, paths))
 
 
+def probe_fodem_portal(fetcher: SafeFetcher) -> list[dict]:
+    """Teste le portail officiel FODEM et ses points d'entrée possibles, sans activer la collecte."""
+    base = "https://fodem.sn"
+    source = Source(
+        "sn_fodem_dakar",
+        "FODEM — Fonds de Développement et de Solidarité Municipal",
+        base + "/",
+        frozenset({"fodem.sn"}),
+        "government_news",
+    )
+    paths = (
+        "/robots.txt",
+        "/",
+        "/incubasport/actualites/cloture-appel-candidatures-2026/",
+        "/demande-de-financement/",
+        "/feed/",
+        "/sitemap.xml",
+    )
+
+    def inspect(path: str) -> dict:
+        url = base + path
+        result = fetcher.fetch(url, source)
+        row = {
+            "source_id": "sn_fodem_dakar",
+            "url": url,
+            "http_status": result.http_status,
+            "content_type": result.content_type,
+            "fetched": result.fetched,
+            "error": result.error,
+            "status": "FETCH_FAILED",
+            "content_chars": len(result.text),
+            "preview": result.text[:300],
+        }
+        if not result.fetched:
+            return row
+        if result.content_type in {"text/html", "application/xhtml+xml"}:
+            lowered = result.text.casefold()
+            row["keyword_hits"] = [
+                term for term in ("candidatures", "formation", "financement", "dakar")
+                if term in lowered
+            ]
+            row["status"] = "HTML_PAGE_READABLE"
+        elif result.content_type == "application/json":
+            row["status"] = "JSON_ENDPOINT_READABLE"
+        elif result.content_type in XML_TYPES:
+            row["status"] = "XML_ENDPOINT_READABLE"
+        else:
+            row["status"] = "UNEXPECTED_CONTENT_TYPE"
+        return row
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return list(pool.map(inspect, paths))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default="data/candidate_feed_probe.json")
@@ -149,6 +203,7 @@ def main() -> int:
         "note": "Diagnostic only: aucune source n'est activée automatiquement.",
         "results": results,
         "municipal_portal_probe": probe_dakar_municipal_portal(fetcher),
+        "fodem_portal_probe": probe_fodem_portal(fetcher),
     }
     target = Path(args.output)
     target.parent.mkdir(parents=True, exist_ok=True)
