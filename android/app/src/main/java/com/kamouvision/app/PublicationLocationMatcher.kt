@@ -27,9 +27,11 @@ object PublicationLocationMatcher {
         val countryCodesConflict = publication.countryCode.isNotBlank() &&
             residence.countryCode.isNotBlank() &&
             !same(publication.countryCode, residence.countryCode)
-        val countryNamesConflict = publication.country.isNotBlank() &&
-            residence.country.isNotBlank() &&
-            !same(publication.country, residence.country)
+        val publicationCountry = meaningfulCountry(publication.country)
+        val residenceCountry = meaningfulCountry(residence.country)
+        val countryNamesConflict = publicationCountry.isNotBlank() &&
+            residenceCountry.isNotBlank() &&
+            !same(publicationCountry, residenceCountry)
         if (countryCodesConflict || countryNamesConflict) return LocationMatchLevel.NONE
 
         if (same(publication.commune, residence.commune) &&
@@ -46,8 +48,8 @@ object PublicationLocationMatcher {
 
         val sameCountryCode = same(publication.countryCode, residence.countryCode) &&
             publication.countryCode.isNotBlank() && residence.countryCode.isNotBlank()
-        val sameCountryName = same(publication.country, residence.country) &&
-            publication.country.isNotBlank() && residence.country.isNotBlank()
+        val sameCountryName = publicationCountry.isNotBlank() &&
+            residenceCountry.isNotBlank() && same(publicationCountry, residenceCountry)
         return if (sameCountryCode || sameCountryName) LocationMatchLevel.COUNTRY
         else LocationMatchLevel.NONE
     }
@@ -71,6 +73,11 @@ object PublicationLocationMatcher {
 
     private fun same(left: String, right: String): Boolean =
         normalize(left).isNotBlank() && normalize(left) == normalize(right)
+
+    private fun meaningfulCountry(value: String): String {
+        val normalized = normalize(value)
+        return if (normalized in setOf("", "pays non precise", "unknown", "non renseigne")) "" else value
+    }
 
     private fun normalize(value: String): String {
         val decomposed = Normalizer.normalize(value.trim(), Normalizer.Form.NFD)
