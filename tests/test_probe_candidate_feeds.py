@@ -46,3 +46,33 @@ def test_probe_parses_official_canada_atom_entry_for_activated_source():
     assert result["parseable_items"] == 1
     assert result["sample_items"][0]["title"].startswith("Nouvelle annonce")
     assert entry.collection_enabled is True
+
+
+
+def test_dakar_municipal_portal_probe_reports_readable_page_without_enabling_source():
+    from scripts.probe_candidate_feeds import probe_dakar_municipal_portal
+
+    class FakeFetcher:
+        def fetch(self, url, source):
+            assert source.permits(url)
+            if url.endswith("/publications/actualites"):
+                return SimpleNamespace(
+                    http_status=200,
+                    content_type="text/html",
+                    fetched=True,
+                    error=None,
+                    text="Actualités de la Ville de Dakar — appel à candidatures, formation et jeunesse",
+                )
+            return SimpleNamespace(
+                http_status=404,
+                content_type="text/html",
+                fetched=False,
+                error="HTTP 404",
+                text="",
+            )
+
+    rows = probe_dakar_municipal_portal(FakeFetcher())
+    page = next(row for row in rows if row["url"].endswith("/publications/actualites"))
+    assert page["status"] == "HTML_PAGE_READABLE"
+    assert set(page["keyword_hits"]) == {"appel à candidatures", "formation", "jeunesse"}
+    assert all(row["url"].startswith("https://mairiedakar.sn/") for row in rows)
