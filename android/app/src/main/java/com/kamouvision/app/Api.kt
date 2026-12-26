@@ -5,6 +5,11 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
 
+class ApiHttpException(
+    val statusCode: Int,
+    message: String
+) : IllegalStateException(message)
+
 /**
  * A single item in the unified KAMOU VISION feed.
  * Optional structured fields keep schema-v1 feeds backward compatible.
@@ -121,7 +126,7 @@ object Api {
             }.orEmpty()
             if (code !in 200..299) {
                 val detail = try { JSONObject(body).optString("detail") } catch (_: Exception) { "" }
-                throw IllegalStateException(detail.ifBlank { "Serveur HTTP $code" })
+                throw ApiHttpException(code, detail.ifBlank { "Serveur HTTP $code" })
             }
             return JSONObject(body)
         } finally {
