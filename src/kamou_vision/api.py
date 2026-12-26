@@ -147,6 +147,7 @@ def _feed_publication_metadata(source_id: str, title: str, summary: str) -> dict
             "city": "",
             "location": "",
             "publication_type": "INFORMATION",
+            "status": "",
             "category": "Informations",
             "source_name": "Source institutionnelle",
             "source_reference_url": "",
