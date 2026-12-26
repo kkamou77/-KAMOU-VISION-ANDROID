@@ -36,6 +36,13 @@ docker compose up -d --build
 
 Caddy fournit HTTPS et le volume `kamou_data` conserve les bases et photos. Sauvegarder régulièrement ce volume et tester sa restauration.
 
+## Configuration automatique de l’URL API Android
+
+- La variable GitHub Actions `KAMOU_API_BASE_URL` est l’URL publique HTTPS du serveur (par exemple `https://api.votre-domaine.sn`). Ce n’est pas un secret : la valeur est intégrée à l’APK au moment de la compilation.
+- Définir cette valeur dans **Settings → Secrets and variables → Actions → Variables** du dépôt sous le nom `KAMOU_API_BASE_URL`.
+- Si la variable est absente, l’application conserve le flux JSON statique GitHub comme mode de lecture de secours. Si elle est renseignée avec une URL non HTTPS, avec identifiants, paramètres, fragment ou port non standard, la compilation échoue au lieu de produire une APK mal configurée.
+- Après le déploiement et le test HTTPS du serveur, relancer le workflow Android pour produire une APK qui se connecte automatiquement au serveur Marketplace.
+
 ## Limites opérationnelles
 
 Le déploiement réel n'est pas encore effectué. L'URL par défaut de l'application sert uniquement le flux JSON statique GitHub; pour publier, téléverser des photos, consulter ou retirer des annonces, configurer dans Android l'adresse HTTPS du serveur déployé.
