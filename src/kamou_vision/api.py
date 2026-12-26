@@ -565,3 +565,293 @@ def resolve_job_report(report_id: int, remove_listing: bool = Query(default=Fals
             (int(time.time()), report_id),
         )
     return {"report_id": report_id, "status": "RESOLVED", "listing_removed": bool(remove_listing)}
+
+
+# Marketplace communautaire : annonces publiées par les membres.
+# Toute annonce est modérée avant sa diffusion publique.
+def member_database_path() -> Path:
+    return Path(os.environ.get("KAMOU_MEMBER_DATABASE", "data/members.sqlite3"))
+
+
+def member_connect():
+    path = member_database_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(path, timeout=10)
+    db.row_factory = sqlite3.Row
+    db.execute("PRAGMA foreign_keys = ON")
+    db.execute("PRAGMA journal_mode = WAL")
+    db.executescript("""
+        CREATE TABLE IF NOT EXISTS members (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            email TEXT NOT NULL UNIQUE,
+            display_name TEXT NOT NULL,
+            password_hash TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS member_listings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            member_id INTEGER NOT NULL REFERENCES members(id),
+            title TEXT NOT NULL,
+            category TEXT NOT NULL,
+            description TEXT NOT NULL,
+            price REAL,
+            currency TEXT NOT NULL DEFAULT 'XOF',
+            country_code TEXT NOT NULL,
+            country TEXT NOT NULL,
+            region TEXT NOT NULL DEFAULT '',
+            city TEXT NOT NULL,
+            commune TEXT NOT NULL DEFAULT '',
+            latitude REAL,
+            longitude REAL,
+            contact_phone TEXT NOT NULL DEFAULT '',
+            image_urls TEXT NOT NULL DEFAULT '[]',
+            created_at INTEGER NOT NULL,
+            reviewed_at INTEGER,
+            status TEXT NOT NULL DEFAULT 'PENDING_REVIEW'
+                CHECK(status IN ('PENDING_REVIEW','PUBLISHED','REJECTED'))
+        );
+        CREATE INDEX IF NOT EXISTS idx_member_listings_public
+            ON member_listings(status, country_code, city, created_at);
+        CREATE INDEX IF NOT EXISTS idx_member_listings_owner
+            ON member_listings(member_id, created_at DESC);
+    """)
+    return db
+
+
+class MemberRegistration(BaseModel):
+    email: str = Field(min_length=6, max_length=254)
+    display_name: str = Field(min_length=2, max_length=80)
+    password: str = Field(min_length=12, max_length=128)
+
+
+class MemberLogin(BaseModel):
+    email: str = Field(min_length=6, max_length=254)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class MemberListingDraft(BaseModel):
+    title: str = Field(min_length=3, max_length=120)
+    category: str = Field(min_length=2, max_length=50)
+    description: str = Field(min_length=10, max_length=3000)
+    price: float | None = Field(default=None, ge=0, le=1_000_000_000)
+    currency: str = Field(default="XOF", pattern=r"^[A-Z]{3}$")
+    country_code: str = Field(min_length=2, max_length=2, pattern=r"^[A-Z]{2}$")
+    country: str = Field(min_length=2, max_length=80)
+    region: str = Field(default="", max_length=100)
+    city: str = Field(min_length=2, max_length=100)
+    commune: str = Field(default="", max_length=100)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    contact_phone: str = Field(default="", max_length=30)
+    image_urls: list[str] = Field(default_factory=list, max_length=5)
+
+
+def _issue_member_token(member_id: int) -> str:
+    payload = base64.urlsafe_b64encode(json.dumps(
+        {"sub": member_id, "typ": "member", "exp": int(time.time()) + 30 * 24 * 3600},
+        separators=(",", ":"),
+    ).encode()).rstrip(b"=")
+    signature = hmac.new(_token_secret(), payload, hashlib.sha256).digest()
+    return payload.decode() + "." + base64.urlsafe_b64encode(signature).rstrip(b"=").decode()
+
+
+def _current_member(authorization: str | None = Header(default=None)) -> int:
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Connexion requise pour publier une annonce")
+    try:
+        payload_text, signature_text = authorization[7:].split(".", 1)
+        payload = payload_text.encode()
+        signature = base64.urlsafe_b64decode(signature_text + "=" * (-len(signature_text) % 4))
+        expected = hmac.new(_token_secret(), payload, hashlib.sha256).digest()
+        if not hmac.compare_digest(signature, expected):
+            raise ValueError("signature")
+        decoded = json.loads(base64.urlsafe_b64decode(payload_text + "=" * (-len(payload_text) % 4)))
+        if decoded.get("typ") != "member" or int(decoded["exp"]) <= int(time.time()):
+            raise ValueError("type or expiry")
+        return int(decoded["sub"])
+    except Exception as exc:
+        raise HTTPException(status_code=401, detail="Session invalide ou expirée") from exc
+
+
+def _safe_listing_images(urls: list[str]) -> list[str]:
+    if len(urls) > 5:
+        raise HTTPException(status_code=422, detail="Cinq photos maximum")
+    clean: list[str] = []
+    for value in urls:
+        url = value.strip()
+        if not Api.isSafeHttpsUrl(url):
+            raise HTTPException(status_code=422, detail="Chaque photo doit utiliser une adresse HTTPS valide")
+        if url not in clean:
+            clean.append(url)
+    return clean
+
+
+@app.post("/api/v1/members/register", status_code=201)
+def register_member(data: MemberRegistration):
+    email = _email(data.email)
+    name = data.display_name.strip()
+    if len(name) < 2:
+        raise HTTPException(status_code=422, detail="Nom public invalide")
+    try:
+        with member_connect() as db:
+            cursor = db.execute(
+                "INSERT INTO members(email,display_name,password_hash,created_at) VALUES(?,?,?,?)",
+                (email, name, _password_hash(data.password), int(time.time())),
+            )
+            member_id = cursor.lastrowid
+    except sqlite3.IntegrityError as exc:
+        raise HTTPException(status_code=409, detail="Cette adresse e-mail possède déjà un compte") from exc
+    return {"member_id": member_id, "status": "CREATED"}
+
+
+@app.post("/api/v1/members/login")
+def login_member(data: MemberLogin):
+    email = _email(data.email)
+    with member_connect() as db:
+        row = db.execute("SELECT id,password_hash FROM members WHERE email=?", (email,)).fetchone()
+    if row is None or not _password_matches(data.password, row["password_hash"]):
+        raise HTTPException(status_code=401, detail="Identifiants incorrects")
+    return {"access_token": _issue_member_token(int(row["id"])), "token_type": "bearer", "expires_in": 2592000}
+
+
+@app.post("/api/v1/marketplace/listings", status_code=201)
+def create_member_listing(data: MemberListingDraft, member_id: int = Depends(_current_member)):
+    if (data.latitude is None) != (data.longitude is None):
+        raise HTTPException(status_code=422, detail="Latitude et longitude doivent être fournies ensemble")
+    images = _safe_listing_images(data.image_urls)
+    if data.country_code == "SN" and data.latitude is not None:
+        if not (12.0 <= data.latitude <= 17.5 and -18.0 <= data.longitude <= -11.0):
+            raise HTTPException(status_code=422, detail="Les coordonnées ne correspondent pas au Sénégal")
+    with member_connect() as db:
+        cursor = db.execute(
+            """INSERT INTO member_listings
+               (member_id,title,category,description,price,currency,country_code,country,
+                region,city,commune,latitude,longitude,contact_phone,image_urls,created_at,status)
+               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'PENDING_REVIEW')""",
+            (member_id, data.title.strip(), data.category.strip(), data.description.strip(),
+             data.price, data.currency, data.country_code, data.country.strip(), data.region.strip(),
+             data.city.strip(), data.commune.strip(), data.latitude, data.longitude,
+             data.contact_phone.strip(), json.dumps(images, ensure_ascii=False), int(time.time())),
+        )
+        listing_id = cursor.lastrowid
+    return {"listing_id": listing_id, "status": "PENDING_REVIEW", "public": False,
+            "message": "Annonce reçue. Elle sera visible après modération."}
+
+
+@app.get("/api/v1/marketplace/listings")
+def search_member_listings(
+    country_code: str | None = Query(default=None, min_length=2, max_length=2, pattern=r"^[A-Z]{2}$"),
+    region: str | None = Query(default=None, min_length=2, max_length=100),
+    city: str | None = Query(default=None, min_length=2, max_length=100),
+    commune: str | None = Query(default=None, min_length=2, max_length=100),
+    category: str | None = Query(default=None, min_length=2, max_length=50),
+    q: str | None = Query(default=None, min_length=2, max_length=120),
+    latitude: float | None = Query(default=None, ge=-90, le=90),
+    longitude: float | None = Query(default=None, ge=-180, le=180),
+    radius_km: float = Query(default=25, ge=1, le=100),
+    limit: int = Query(default=50, ge=1, le=100),
+):
+    if (latitude is None) != (longitude is None):
+        raise HTTPException(status_code=422, detail="Latitude et longitude doivent être fournies ensemble")
+    clauses = ["l.status='PUBLISHED'"]
+    params: list[object] = []
+    for column, value in (("country_code", country_code), ("region", region), ("city", city),
+                          ("commune", commune), ("category", category)):
+        if value:
+            clauses.append(f"lower(l.{column})=lower(?)")
+            params.append(value.strip())
+    if q:
+        needle = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        clauses.append("(l.title LIKE ? ESCAPE '\\\\' OR l.description LIKE ? ESCAPE '\\\\')")
+        params.extend((f"%{needle}%", f"%{needle}%"))
+    nearby = latitude is not None and longitude is not None
+    if nearby:
+        lat_delta = radius_km / 110.574
+        lon_delta = radius_km / max(1.0, 111.320 * math.cos(math.radians(latitude)))
+        clauses.extend(("l.latitude IS NOT NULL", "l.longitude IS NOT NULL",
+                        "l.latitude BETWEEN ? AND ?", "l.longitude BETWEEN ? AND ?"))
+        params.extend((latitude - lat_delta, latitude + lat_delta, longitude - lon_delta, longitude + lon_delta))
+    with member_connect() as db:
+        rows = db.execute(
+            """SELECT l.id,l.title,l.category,l.description,l.price,l.currency,l.country_code,
+                      l.country,l.region,l.city,l.commune,l.latitude,l.longitude,l.contact_phone,
+                      l.image_urls,l.created_at,m.display_name AS seller_name
+               FROM member_listings l JOIN members m ON m.id=l.member_id
+               WHERE """ + " AND ".join(clauses) + " ORDER BY l.created_at DESC LIMIT ?",
+            (*params, 1000 if nearby else limit),
+        ).fetchall()
+    items = [dict(row) for row in rows]
+    if nearby:
+        def distance_km(item):
+            lat1, lon1 = math.radians(latitude), math.radians(longitude)
+            lat2, lon2 = math.radians(item["latitude"]), math.radians(item["longitude"])
+            dlat, dlon = lat2 - lat1, lon2 - lon1
+            a = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+            return 6371.0088 * 2 * math.asin(math.sqrt(a))
+        items = [item for item in items if distance_km(item) <= radius_km]
+        for item in items:
+            item["distance_km"] = round(distance_km(item), 1)
+        items.sort(key=lambda item: (item["distance_km"], -item["created_at"]))
+    for item in items:
+        item["image_urls"] = json.loads(item["image_urls"])
+    items = items[:limit]
+    return {"items": items, "count": len(items)}
+
+
+@app.get("/api/v1/members/listings")
+def list_own_member_listings(member_id: int = Depends(_current_member)):
+    with member_connect() as db:
+        rows = db.execute(
+            """SELECT id,title,category,description,price,currency,country_code,country,
+                      region,city,commune,latitude,longitude,contact_phone,image_urls,
+                      created_at,reviewed_at,status
+               FROM member_listings WHERE member_id=? ORDER BY created_at DESC,id DESC""",
+            (member_id,),
+        ).fetchall()
+    items = [dict(row) for row in rows]
+    for item in items:
+        item["image_urls"] = json.loads(item["image_urls"])
+    return {"items": items, "count": len(items)}
+
+
+@app.get("/api/v1/admin/marketplace/pending")
+def list_pending_member_listings(x_admin_token: str | None = Header(default=None)):
+    _require_admin_token(x_admin_token)
+    with member_connect() as db:
+        rows = db.execute(
+            """SELECT l.id,l.title,l.category,l.description,l.price,l.currency,l.country_code,
+                      l.country,l.region,l.city,l.commune,l.latitude,l.longitude,l.contact_phone,
+                      l.image_urls,l.created_at,m.display_name AS seller_name,m.email
+               FROM member_listings l JOIN members m ON m.id=l.member_id
+               WHERE l.status='PENDING_REVIEW' ORDER BY l.created_at ASC,l.id ASC"""
+        ).fetchall()
+    items = [dict(row) for row in rows]
+    for item in items:
+        item["image_urls"] = json.loads(item["image_urls"])
+    return {"items": items, "count": len(items)}
+
+
+@app.post("/api/v1/admin/marketplace/{listing_id}/publish")
+def publish_member_listing(listing_id: int, x_admin_token: str | None = Header(default=None)):
+    _require_admin_token(x_admin_token)
+    with member_connect() as db:
+        cursor = db.execute(
+            "UPDATE member_listings SET status='PUBLISHED',reviewed_at=? WHERE id=? AND status='PENDING_REVIEW'",
+            (int(time.time()), listing_id),
+        )
+        if cursor.rowcount != 1:
+            raise HTTPException(status_code=404, detail="Annonce introuvable ou déjà traitée")
+    return {"listing_id": listing_id, "status": "PUBLISHED"}
+
+
+@app.post("/api/v1/admin/marketplace/{listing_id}/reject")
+def reject_member_listing(listing_id: int, x_admin_token: str | None = Header(default=None)):
+    _require_admin_token(x_admin_token)
+    with member_connect() as db:
+        cursor = db.execute(
+            "UPDATE member_listings SET status='REJECTED',reviewed_at=? WHERE id=? AND status='PENDING_REVIEW'",
+            (int(time.time()), listing_id),
+        )
+        if cursor.rowcount != 1:
+            raise HTTPException(status_code=404, detail="Annonce introuvable ou déjà traitée")
+    return {"listing_id": listing_id, "status": "REJECTED"}
