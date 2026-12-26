@@ -60,6 +60,8 @@ jobs:
         run: gradle -p android --no-daemon testDebugUnitTest
 
       - name: Build debug APK
+        env:
+          KAMOU_API_BASE_URL: ${{ vars.KAMOU_API_BASE_URL }}
         run: gradle -p android --no-daemon assembleDebug
 
       - name: Upload debug APK
@@ -153,6 +155,7 @@ jobs:
           KAMOU_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.KAMOU_RELEASE_KEYSTORE_PASSWORD }}
           KAMOU_RELEASE_KEY_ALIAS: ${{ secrets.KAMOU_RELEASE_KEY_ALIAS }}
           KAMOU_RELEASE_KEY_PASSWORD: ${{ secrets.KAMOU_RELEASE_KEY_PASSWORD }}
+          KAMOU_API_BASE_URL: ${{ vars.KAMOU_API_BASE_URL }}
         run: gradle -p android --no-daemon assembleRelease
 
       - name: Upload signed release APK
