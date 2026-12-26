@@ -21,7 +21,7 @@ enum class LocationMatchLevel {
 object PublicationLocationMatcher {
     // Territoire officiel FODEM : les 19 communes de la Ville de Dakar, pas toute la région.
     private val DAKAR_19_COMMUNES = setOf(
-        "dakar plateau", "medina", "gueule tapee fass colobane", "fann point e amitie",
+        "dakar plateau", "medina", "gueule tapee fass colobane", "fann point e amitie", "fann amitie point e",
         "grand dakar", "biscuiterie", "hlm", "hann bel air", "sicap liberte",
         "dieuppeul derkle", "grand yoff", "patte d oie", "parcelles assainies",
         "camberene", "yoff", "ngor", "ouakam", "mermoz sacre coeur", "goree"
