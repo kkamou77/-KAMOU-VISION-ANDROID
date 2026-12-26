@@ -7,7 +7,7 @@ def test_cli_exports_complete_multicountry_registry_by_default(tmp_path, monkeyp
     monkeypatch.setattr("sys.argv", ["kamou-sources", "--output", str(target)])
     assert main() == 0
     data = json.loads(target.read_text(encoding="utf-8"))
-    assert data["validated_count"] == 34
+    assert data["validated_count"] == 35
     assert data["enabled_count"] == 3
     ids = {item["source_id"] for item in data["sources"]}
     assert "eu_immigration_portal_routes" in ids
@@ -24,6 +24,7 @@ def test_cli_exports_complete_multicountry_registry_by_default(tmp_path, monkeyp
     assert "ca_ircc_news_rss" in ids
     assert "ca_ircc_news_rss_fr" in ids
     assert "se_arbetsformedlingen_jobsearch" in ids
+    assert "sn_fodem_dakar" in ids
     french_feed = next(item for item in data["sources"] if item["source_id"] == "ca_ircc_news_rss_fr")
     assert french_feed["collection_enabled"] is True
 
