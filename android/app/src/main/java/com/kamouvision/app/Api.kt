@@ -147,6 +147,29 @@ object Api {
         return postJson(base, path, payload)
     }
 
+    fun registerMember(base: String, email: String, displayName: String, password: String): JSONObject =
+        postJson(base, "/api/v1/members/register", JSONObject().apply {
+            put("email", email.trim())
+            put("display_name", displayName.trim())
+            put("password", password)
+        })
+
+    fun loginMember(base: String, email: String, password: String): String {
+        val response = postJson(base, "/api/v1/members/login", JSONObject().apply {
+            put("email", email.trim())
+            put("password", password)
+        })
+        return response.optString("access_token").also {
+            require(it.isNotBlank()) { "Le serveur n'a pas fourni de session" }
+        }
+    }
+
+    fun createMarketplaceListing(
+        base: String,
+        bearerToken: String,
+        payload: JSONObject
+    ): JSONObject = postJson(base, "/api/v1/marketplace/listings", payload, bearerToken)
+
     fun get(base: String, path: String, bearerToken: String? = null): JSONObject {
         require(path.startsWith("/") && !path.startsWith("//")) { "Chemin API invalide" }
         val clean = normalizeBase(base)
