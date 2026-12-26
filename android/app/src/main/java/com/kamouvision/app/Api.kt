@@ -177,13 +177,18 @@ object Api {
         return postJson(base, path, payload)
     }
 
-    fun loginEmployer(base: String, email: String, password: String): JSONObject {
+    fun buildEmployerLoginRequest(email: String, password: String): Pair<String, JSONObject> {
         val cleanEmail = email.trim().lowercase(java.util.Locale.ROOT)
         require(cleanEmail.length in 6..254 && Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$").matches(cleanEmail)) { "Adresse e-mail invalide" }
         require(password.isNotEmpty() && password.length <= 128) { "Mot de passe invalide" }
-        return postJson(base, "/api/v1/employers/login", JSONObject().apply {
+        return "/api/v1/employers/login" to JSONObject().apply {
             put("email", cleanEmail); put("password", password)
-        })
+        }
+    }
+
+    fun loginEmployer(base: String, email: String, password: String): JSONObject {
+        val (path, payload) = buildEmployerLoginRequest(email, password)
+        return postJson(base, path, payload)
     }
 
     fun buildEmployerJobRequest(
@@ -219,10 +224,10 @@ object Api {
         return get(base, "/api/v1/employers/jobs", token)
     }
 
-    fun searchSenegalJobs(
-        base: String, regionCode: String? = null, city: String? = null, query: String? = null,
+    fun buildSenegalJobsPath(
+        regionCode: String? = null, city: String? = null, query: String? = null,
         latitude: Double? = null, longitude: Double? = null, radiusKm: Int = 25, limit: Int = 50
-    ): JSONObject {
+    ): String {
         require((latitude == null) == (longitude == null)) { "Latitude et longitude doivent être fournies ensemble" }
         require(radiusKm in 1..100 && limit in 1..100) { "Paramètres de recherche invalides" }
         if (latitude != null && longitude != null) require(
@@ -247,7 +252,12 @@ object Api {
             params += "radius_km=" + radiusKm.toString()
         }
         params += "limit=" + limit.toString()
-        return get(base, "/api/v1/senegal/jobs?" + params.joinToString("&"))
+        return "/api/v1/senegal/jobs?" + params.joinToString("&")
     }
+
+    fun searchSenegalJobs(
+        base: String, regionCode: String? = null, city: String? = null, query: String? = null,
+        latitude: Double? = null, longitude: Double? = null, radiusKm: Int = 25, limit: Int = 50
+    ): JSONObject = get(base, buildSenegalJobsPath(regionCode, city, query, latitude, longitude, radiusKm, limit))
 
 }
