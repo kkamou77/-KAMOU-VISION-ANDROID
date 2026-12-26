@@ -2,6 +2,7 @@ package com.kamouvision.app
 
 import java.text.Normalizer
 import java.util.Locale
+import java.time.LocalDate
 
 /**
  * Notification relevance for institutional employment publications.
@@ -43,6 +44,21 @@ object PublicationInterestMatcher {
                 .joinToString(" ")
         )
         return terms.any(searchable::contains)
+    }
+
+    /** Do not notify about a publication whose application deadline/status is closed. */
+    fun isWithinApplicationWindow(
+        publication: Opportunity,
+        today: LocalDate = LocalDate.now()
+    ): Boolean {
+        val status = normalize(publication.status)
+        if (status in setOf("closed", "cloture", "cloturee", "expire", "expiree", "rejected", "rejete")) {
+            return false
+        }
+        val deadline = publication.deadline.trim().take(10)
+        if (deadline.isBlank()) return true
+        val date = runCatching { LocalDate.parse(deadline) }.getOrNull() ?: return true
+        return !date.isBefore(today)
     }
 
     private fun tokenize(value: String): List<String> =
