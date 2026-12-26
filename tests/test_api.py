@@ -428,3 +428,92 @@ def test_job_reports_reject_invalid_reasons_and_unpublished_jobs(tmp_path, monke
     assert client.post("/api/v1/senegal/jobs/999/reports", json={
         "reason": "SCAM", "details": "Signalement"
     }).status_code == 404
+
+
+def test_member_marketplace_listing_requires_login_and_is_moderated(tmp_path, monkeypatch):
+    monkeypatch.setenv("KAMOU_MEMBER_DATABASE", str(tmp_path / "members.sqlite3"))
+    monkeypatch.setenv("KAMOU_EMPLOYER_TOKEN_SECRET", "test-secret-that-is-at-least-32-bytes-long")
+    monkeypatch.setenv("KAMOU_ADMIN_TOKEN", "admin-secret-that-is-at-least-32-bytes-long")
+    client = TestClient(api.app)
+    draft = {
+        "title": "Réfrigérateur à vendre",
+        "category": "Objets",
+        "description": "Réfrigérateur en bon état, disponible à Dakar.",
+        "price": 85000,
+        "currency": "XOF",
+        "country_code": "SN",
+        "country": "Sénégal",
+        "region": "Dakar",
+        "city": "Dakar",
+        "commune": "Médina",
+        "latitude": 14.675,
+        "longitude": -17.438,
+        "contact_phone": "+221700000000",
+        "image_urls": ["https://images.example.test/frigo.jpg"],
+    }
+    assert client.post("/api/v1/marketplace/listings", json=draft).status_code == 401
+    registered = client.post("/api/v1/members/register", json={
+        "email": "vendeur@example.sn",
+        "display_name": "Vendeur Dakar",
+        "password": "mot-de-passe-solide-2026",
+    })
+    assert registered.status_code == 201
+    login = client.post("/api/v1/members/login", json={
+        "email": "vendeur@example.sn",
+        "password": "mot-de-passe-solide-2026",
+    })
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    created = client.post("/api/v1/marketplace/listings", headers=headers, json=draft)
+    assert created.status_code == 201
+    listing_id = created.json()["listing_id"]
+    assert created.json()["status"] == "PENDING_REVIEW"
+    assert client.get("/api/v1/marketplace/listings").json()["count"] == 0
+    own = client.get("/api/v1/members/listings", headers=headers)
+    assert own.status_code == 200
+    assert own.json()["items"][0]["status"] == "PENDING_REVIEW"
+    pending = client.get(
+        "/api/v1/admin/marketplace/pending",
+        headers={"X-Admin-Token": "admin-secret-that-is-at-least-32-bytes-long"},
+    )
+    assert pending.status_code == 200
+    assert pending.json()["count"] == 1
+    published = client.post(
+        f"/api/v1/admin/marketplace/{listing_id}/publish",
+        headers={"X-Admin-Token": "admin-secret-that-is-at-least-32-bytes-long"},
+    )
+    assert published.status_code == 200
+    found = client.get("/api/v1/marketplace/listings", params={
+        "country_code": "SN", "city": "Dakar", "commune": "Médina",
+    })
+    assert found.status_code == 200
+    item = found.json()["items"][0]
+    assert item["title"] == "Réfrigérateur à vendre"
+    assert item["seller_name"] == "Vendeur Dakar"
+    assert item["image_urls"] == ["https://images.example.test/frigo.jpg"]
+
+
+def test_member_marketplace_rejects_bad_coordinates_and_unsafe_images(tmp_path, monkeypatch):
+    monkeypatch.setenv("KAMOU_MEMBER_DATABASE", str(tmp_path / "members.sqlite3"))
+    monkeypatch.setenv("KAMOU_EMPLOYER_TOKEN_SECRET", "test-secret-that-is-at-least-32-bytes-long")
+    client = TestClient(api.app)
+    client.post("/api/v1/members/register", json={
+        "email": "seller@example.sn",
+        "display_name": "Seller",
+        "password": "mot-de-passe-solide-2026",
+    })
+    token = client.post("/api/v1/members/login", json={
+        "email": "seller@example.sn",
+        "password": "mot-de-passe-solide-2026",
+    }).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    payload = {
+        "title": "Table à vendre", "category": "Maison",
+        "description": "Table en bois disponible immédiatement.",
+        "country_code": "SN", "country": "Sénégal", "city": "Dakar",
+        "latitude": 48.8566, "longitude": 2.3522,
+    }
+    assert client.post("/api/v1/marketplace/listings", headers=headers, json=payload).status_code == 422
+    payload["latitude"], payload["longitude"] = 14.7, -17.4
+    payload["image_urls"] = ["http://unsafe.example/image.jpg"]
+    assert client.post("/api/v1/marketplace/listings", headers=headers, json=payload).status_code == 422
