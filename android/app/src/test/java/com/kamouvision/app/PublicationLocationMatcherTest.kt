@@ -112,6 +112,13 @@ class PublicationLocationMatcherTest {
             )
         )
         assertEquals(
+            LocationMatchLevel.COMMUNE,
+            PublicationLocationMatcher.match(
+                fodem,
+                UserResidence(countryCode = "SN", country = "Sénégal", region = "Dakar", city = "Fann - Amitié - Point E")
+            )
+        )
+        assertEquals(
             LocationMatchLevel.NONE,
             PublicationLocationMatcher.match(
                 fodem,
