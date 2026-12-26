@@ -78,6 +78,12 @@ def test_dakar_municipal_portal_probe_reports_readable_page_without_enabling_sou
     assert "Actualités de la Ville" in page["preview"]
     assert all(row["url"].startswith("https://mairiedakar.sn/") for row in rows)
     assert any(row["url"].endswith("/robots.txt") for row in rows)
+    robots = next(row for row in rows if row["url"].endswith("/robots.txt"))
+    assert robots["status"] == "ROBOTS_POLICY_READABLE"
+    assert robots["content_signals"] == ["Content-Signal: search=yes, ai-input=yes, ai-train=no"]
+    feed = next(row for row in rows if row["url"].endswith("/feed/"))
+    assert feed["status"] == "VALID_XML_FEED"
+    assert feed["parseable_items"] == 1
 
 
 
@@ -87,6 +93,23 @@ def test_fodem_portal_probe_checks_official_pages_without_enabling_collection():
     class FakeFetcher:
         def fetch(self, url, source):
             assert source.permits(url)
+            if url.endswith("/robots.txt"):
+                return SimpleNamespace(
+                    http_status=200,
+                    content_type="text/plain",
+                    fetched=True,
+                    error=None,
+                    text="User-agent: *\\nAllow: /\\nContent-Signal: search=yes, ai-input=yes, ai-train=no\\n",
+                )
+            if url.endswith("/feed/"):
+                rss = """<?xml version="1.0"?><rss version="2.0"><channel><title>FODEM</title><item><title>Programme de formation</title><link>https://fodem.sn/formation/</link><description>Information municipale.</description><pubDate>Fri, 25 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>"""
+                return SimpleNamespace(
+                    http_status=200,
+                    content_type="application/rss+xml",
+                    fetched=True,
+                    error=None,
+                    text=rss,
+                )
             if url.endswith("/demande-de-financement/"):
                 return SimpleNamespace(
                     http_status=200,
