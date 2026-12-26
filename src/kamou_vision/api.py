@@ -240,6 +240,9 @@ def employer_connect():
         CREATE INDEX IF NOT EXISTS idx_employer_jobs_public
         ON employer_jobs(status, region_code, city, created_at)
     """)
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(member_listings)").fetchall()}
+    if "removed_at" not in columns:
+        db.execute("ALTER TABLE member_listings ADD COLUMN removed_at INTEGER")
     return db
 
 
@@ -826,7 +829,7 @@ def search_member_listings(
 ):
     if (latitude is None) != (longitude is None):
         raise HTTPException(status_code=422, detail="Latitude et longitude doivent être fournies ensemble")
-    clauses = ["l.status='PUBLISHED'"]
+    clauses = ["l.status='PUBLISHED'", "l.removed_at IS NULL"]
     params: list[object] = []
     for column, value in (("country_code", country_code), ("region", region), ("city", city),
                           ("commune", commune), ("category", category)):
@@ -871,13 +874,25 @@ def search_member_listings(
     return {"items": items, "count": len(items)}
 
 
+@app.post("/api/v1/members/listings/{listing_id}/remove")
+def remove_own_member_listing(listing_id: int, member_id: int = Depends(_current_member)):
+    with member_connect() as db:
+        cursor = db.execute(
+            "UPDATE member_listings SET removed_at=? WHERE id=? AND member_id=? AND removed_at IS NULL",
+            (int(time.time()), listing_id, member_id),
+        )
+        if cursor.rowcount != 1:
+            raise HTTPException(status_code=404, detail="Annonce introuvable ou déjà retirée")
+    return {"listing_id": listing_id, "status": "REMOVED"}
+
+
 @app.get("/api/v1/members/listings")
 def list_own_member_listings(member_id: int = Depends(_current_member)):
     with member_connect() as db:
         rows = db.execute(
             """SELECT id,title,category,description,price,currency,country_code,country,
                       region,city,commune,latitude,longitude,contact_phone,image_urls,
-                      created_at,reviewed_at,status
+                      created_at,reviewed_at,status,removed_at
                FROM member_listings WHERE member_id=? ORDER BY created_at DESC,id DESC""",
             (member_id,),
         ).fetchall()
@@ -896,7 +911,7 @@ def list_pending_member_listings(x_admin_token: str | None = Header(default=None
                       l.country,l.region,l.city,l.commune,l.latitude,l.longitude,l.contact_phone,
                       l.image_urls,l.created_at,m.display_name AS seller_name,m.email
                FROM member_listings l JOIN members m ON m.id=l.member_id
-               WHERE l.status='PENDING_REVIEW' ORDER BY l.created_at ASC,l.id ASC"""
+               WHERE l.status='PENDING_REVIEW' AND l.removed_at IS NULL ORDER BY l.created_at ASC,l.id ASC"""
         ).fetchall()
     items = [dict(row) for row in rows]
     for item in items:
