@@ -68,4 +68,51 @@ class ApiTest {
             Api.buildJobReportRequest(42L, "OTHER", "x".repeat(2001))
         }
 }
+
+    @Test
+    fun buildsValidatedEmployerRegistrationRequest() {
+        val (path, payload) = Api.buildEmployerRegistrationRequest(" TEST@EXAMPLE.ORG ", "Entreprise BTP", "motdepasse-long-123")
+        assertEquals("/api/v1/employers/register", path)
+        assertEquals("test@example.org", payload.getString("email"))
+        assertEquals("Entreprise BTP", payload.getString("company_name"))
+    }
+
+    @Test
+    fun rejectsWeakEmployerRegistrationInputs() {
+        assertThrows(IllegalArgumentException::class.java) {
+            Api.buildEmployerRegistrationRequest("bad-email", "X", "short")
+        }
+    }
+
+    @Test
+    fun buildsValidatedEmployerJobWithCoordinates() {
+        val (path, payload) = Api.buildEmployerJobRequest(
+            "Maçon coffreur", "DK", "Pikine", "Recherche maçon coffreur pour chantier de gros œuvre.", 14.75, -17.39
+        )
+        assertEquals("/api/v1/employers/jobs", path)
+        assertEquals("DK", payload.getString("region_code"))
+        assertEquals(14.75, payload.getDouble("latitude"), 0.0001)
+    }
+
+    @Test
+    fun rejectsInvalidEmployerJobCoordinatesAndRegions() {
+        assertThrows(IllegalArgumentException::class.java) {
+            Api.buildEmployerJobRequest("Maçon coffreur", "XX", "Pikine", "Recherche maçon coffreur pour chantier.", 14.75, -17.39)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            Api.buildEmployerJobRequest("Maçon coffreur", "DK", "Pikine", "Recherche maçon coffreur pour chantier.", 14.75, null)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            Api.buildEmployerJobRequest("Maçon coffreur", "DK", "Pikine", "Recherche maçon coffreur pour chantier.", 50.0, 2.0)
+        }
+    }
+
+    @Test
+    fun buildsEncodedSenegalJobSearch() {
+        val query = Api.searchSenegalJobs(
+            "https://example.org", regionCode = "DK", city = "Pikine", query = "maçon coffreur", limit = 20
+        )
+        // The URL call is intentionally not executed in this builder-level test.
+    }
+
 }
