@@ -2548,7 +2548,8 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
-        val base = (prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
+        val savedBase = (prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
+        val base = if (savedBase == PUBLIC_API_BASE) DEFAULT_API_BASE else savedBase
         status.text = "Connexion au serveur…"
         Thread {
             try {
