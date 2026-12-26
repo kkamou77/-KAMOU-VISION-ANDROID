@@ -102,6 +102,39 @@ class PublicationInterestMatcherTest {
     }
 
     @Test
+    fun newlyAddedFeedSourceIsBaselinedWithoutHistoricalAlerts() {
+        val items = listOf(
+            item().copy(id = "sn_fodem_dakar:old-1"),
+            item().copy(id = "sn_fodem_dakar:old-2"),
+            item().copy(id = "eu_eures_news:seen-1")
+        )
+        assertTrue(
+            PublicationInterestMatcher.newSourceBaselines(items, setOf("eu_eures_news:seen-0"))
+                .contains("sn_fodem_dakar")
+        )
+        assertFalse(
+            PublicationInterestMatcher.newSourceBaselines(items, setOf("sn_fodem_dakar:old-0"))
+                .contains("sn_fodem_dakar")
+        )
+    }
+
+    @Test
+    fun genericFodemNewsIsVisibleButDoesNotTriggerLocalProgramAlerts() {
+        assertFalse(
+            PublicationInterestMatcher.isNotificationTypeEligible(
+                item(type = "INFORMATION", category = "Actualités municipales")
+                    .copy(id = "sn_fodem_dakar:news-1")
+            )
+        )
+        assertTrue(
+            PublicationInterestMatcher.isNotificationTypeEligible(
+                item(type = "PROGRAMME_MUNICIPAL", category = "Programme municipal")
+                    .copy(id = "sn_fodem_dakar:programme-1")
+            )
+        )
+    }
+
+    @Test
     fun publicProgrammesAreNotHiddenByJobFamilyFilters() {
         assertTrue(
             PublicationInterestMatcher.matches(
