@@ -171,6 +171,61 @@ object Api {
         payload: JSONObject
     ): JSONObject = postJson(base, "/api/v1/marketplace/listings", payload, bearerToken)
 
+    fun uploadMarketplaceImage(
+        base: String,
+        bearerToken: String,
+        contentType: String,
+        bytes: ByteArray
+    ): JSONObject {
+        require(contentType in setOf("image/jpeg", "image/png", "image/webp")) {
+            "Format photo non pris en charge"
+        }
+        require(bytes.isNotEmpty() && bytes.size <= 5 * 1024 * 1024) {
+            "Chaque photo doit peser au maximum 5 Mo"
+        }
+        val clean = normalizeBase(base)
+        val conn = (URL(clean + "/api/v1/marketplace/images").openConnection() as HttpURLConnection).apply {
+            requestMethod = "PUT"
+            connectTimeout = 15000
+            readTimeout = 20000
+            instanceFollowRedirects = false
+            doOutput = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", contentType)
+            setRequestProperty("Authorization", "Bearer $bearerToken")
+            setFixedLengthStreamingMode(bytes.size)
+        }
+        try {
+            conn.outputStream.use { it.write(bytes) }
+            val code = conn.responseCode
+            require(code !in 300..399) { "Redirection API refusée (HTTP $code)" }
+            require(conn.url.protocol.equals("https", ignoreCase = true)) {
+                "Connexion non sécurisée refusée"
+            }
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val body = stream?.use { input ->
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(4096)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= 64 * 1024) { "Réponse API trop volumineuse" }
+                    output.write(buffer, 0, count)
+                }
+                output.toString(Charsets.UTF_8.name())
+            }.orEmpty()
+            require(code in 200..299) {
+                runCatching { JSONObject(body).optString("detail") }.getOrNull()
+                    ?.takeIf { it.isNotBlank() } ?: "Téléversement refusé (HTTP $code)"
+            }
+            return JSONObject(body)
+        } finally {
+            conn.disconnect()
+        }
+    }
+
     fun getMarketplaceListings(base: String): JSONObject =
         get(base, "/api/v1/marketplace/listings")
 
