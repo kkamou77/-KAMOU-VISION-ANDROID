@@ -660,21 +660,17 @@ class MainActivity : Activity() {
                 val base = prefs.getString("employer_api_base", "").orEmpty()
                 val regionCode = if (selectedRegion == "Toutes les régions") null else SenegalCoverage.regionCode(selectedRegion)
                 if (base.isBlank() || (selectedRegion != "Toutes les régions" && regionCode == null)) {
-                    Toast.makeText(this, "Le service d'annonces du Sénégal n'est pas encore connecté. La recherche manuelle reste disponible dès que le serveur sera hébergé.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Configurez l'adresse HTTPS du service employeurs pour consulter les annonces en ligne.", Toast.LENGTH_LONG).show()
+                    if (base.isBlank()) configureEmployerServer()
                     return@setPositiveButton
-                }
-                val queryParts = mutableListOf<String>()
-                if (regionCode != null) queryParts.add("region_code=" + java.net.URLEncoder.encode(regionCode, "UTF-8"))
-                if (selectedCity.isNotBlank()) queryParts.add("city=" + java.net.URLEncoder.encode(selectedCity, "UTF-8"))
-                if (selectedProfession.isNotBlank()) queryParts.add("q=" + java.net.URLEncoder.encode(selectedProfession, "UTF-8"))
-                if (nearbyLatitude != null && nearbyLongitude != null) {
-                    queryParts.add("latitude=" + nearbyLatitude)
-                    queryParts.add("longitude=" + nearbyLongitude)
-                    queryParts.add("radius_km=25")
                 }
                 Thread {
                     try {
-                        val response = Api.get(base, "/api/v1/senegal/jobs" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&"))
+                        val response = Api.searchSenegalJobs(
+                            base, regionCode, selectedCity.takeIf { it.isNotBlank() },
+                            selectedProfession.takeIf { it.isNotBlank() },
+                            nearbyLatitude, nearbyLongitude, radiusKm = 25, limit = 50
+                        )
                         val items = response.optJSONArray("items") ?: org.json.JSONArray()
                         runOnUiThread {
                             if (items.length() == 0) {
