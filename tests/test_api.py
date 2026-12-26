@@ -549,6 +549,19 @@ def test_member_marketplace_image_upload_is_authenticated_and_served(tmp_path, m
     assert served.content == image_bytes
     assert served.headers["content-type"] == "image/jpeg"
     assert served.headers["x-content-type-options"] == "nosniff"
+    draft = {
+        "title": "Chaise à vendre",
+        "category": "Maison",
+        "description": "Chaise en bon état disponible à Dakar.",
+        "country_code": "SN",
+        "country": "Sénégal",
+        "city": "Dakar",
+        "image_urls": [image_url],
+    }
+    created = client.post("/api/v1/marketplace/listings", json=draft, headers={"Authorization": f"Bearer {token}"})
+    assert created.status_code == 201
+    own = client.get("/api/v1/members/listings", headers={"Authorization": f"Bearer {token}"})
+    assert own.json()["items"][0]["image_urls"] == [image_url]
 
 
 def test_member_marketplace_image_upload_rejects_fake_or_oversized_images(tmp_path, monkeypatch):
