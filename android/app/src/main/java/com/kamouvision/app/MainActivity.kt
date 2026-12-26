@@ -1564,7 +1564,8 @@ class MainActivity : Activity() {
                                     )
                                     row.addView(state)
                                     if (!removed && listingId > 0) {
-                                        val removeButton = actionButton("Retirer cette annonce", {
+                                        lateinit var removeButton: View
+                                        removeButton = actionButton("Retirer cette annonce", {
                                             AlertDialog.Builder(this)
                                                 .setTitle("Retirer l'annonce ?")
                                                 .setMessage("Elle ne sera plus visible dans le fil public.")
