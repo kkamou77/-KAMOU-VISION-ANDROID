@@ -22,8 +22,8 @@ object OpportunityRepository {
     private const val PREFS_NAME = "kamou"
     private const val CACHE_KEY = "cached_feed"
 
-    fun fetchAndCache(context: Context, base: String): OpportunityFeed {
-        val payload = Api.get(base, Api.OPPORTUNITIES_PATH)
+    fun fetchAndCache(context: Context, base: String, path: String = Api.OPPORTUNITIES_PATH): OpportunityFeed {
+        val payload = Api.get(base, path)
         val feed = parse(payload)
         val prefs = context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -61,12 +61,12 @@ object OpportunityRepository {
             if (liveFeed.items.isNotEmpty() || sameEndpoint) {
                 OpportunityFetchResult(liveFeed, fallbackUsed = false)
             } else {
-                OpportunityFetchResult(fetchAndCache(context, publicBase), fallbackUsed = true)
+                OpportunityFetchResult(fetchAndCache(context, publicBase, Api.PUBLIC_OPPORTUNITIES_PATH), fallbackUsed = true)
             }
         } catch (primaryError: Exception) {
             if (sameEndpoint) throw primaryError
             try {
-                OpportunityFetchResult(fetchAndCache(context, publicBase), fallbackUsed = true)
+                OpportunityFetchResult(fetchAndCache(context, publicBase, Api.PUBLIC_OPPORTUNITIES_PATH), fallbackUsed = true)
             } catch (fallbackError: Exception) {
                 fallbackError.addSuppressed(primaryError)
                 throw fallbackError
