@@ -169,7 +169,19 @@ def probe_fodem_portal(fetcher: SafeFetcher) -> list[dict]:
         }
         if not result.fetched:
             return row
-        if result.content_type in {"text/html", "application/xhtml+xml"}:
+        if path == "/robots.txt":
+            directives = [
+                line.strip() for line in result.text.splitlines()
+                if line.strip() and (
+                    line.lstrip().casefold().startswith(("user-agent:", "allow:", "disallow:", "sitemap:", "content-signal:"))
+                )
+            ]
+            row["robots_directives"] = directives
+            row["content_signals"] = [
+                line for line in directives if line.casefold().startswith("content-signal:")
+            ]
+            row["status"] = "ROBOTS_POLICY_READABLE"
+        elif result.content_type in {"text/html", "application/xhtml+xml"}:
             lowered = result.text.casefold()
             row["keyword_hits"] = [
                 term for term in ("candidatures", "formation", "financement", "dakar")
@@ -179,7 +191,19 @@ def probe_fodem_portal(fetcher: SafeFetcher) -> list[dict]:
         elif result.content_type == "application/json":
             row["status"] = "JSON_ENDPOINT_READABLE"
         elif result.content_type in XML_TYPES:
-            row["status"] = "XML_ENDPOINT_READABLE"
+            try:
+                raw = result.text.encode("utf-8")
+                parsed = parse_feed(raw, source)
+                root = ET.fromstring(raw)
+                channel = root.find("channel")
+                nodes = channel.findall("item") if channel is not None else []
+                row["item_count"] = len(nodes)
+                row["parseable_items"] = len(parsed)
+                row["sample_items"] = [{"title": item.title, "url": item.url} for item in parsed[:5]]
+                row["status"] = "VALID_XML_FEED" if parsed else "VALID_XML_FEED_NO_USABLE_ITEMS"
+            except (ET.ParseError, ValueError) as exc:
+                row["status"] = "INVALID_XML_FEED"
+                row["error"] = str(exc)
         else:
             row["status"] = "UNEXPECTED_CONTENT_TYPE"
         return row
