@@ -36,7 +36,8 @@ data class Opportunity(
     val authorType: String = "INSTITUTIONAL",
     val authorName: String = "",
     val ownerId: String = "",
-    val contactPhone: String = ""
+    val contactPhone: String = "",
+    val imageUrls: List<String> = emptyList()
 )
 
 object Api {
@@ -221,6 +222,44 @@ object Api {
                     ?.takeIf { it.isNotBlank() } ?: "Téléversement refusé (HTTP $code)"
             }
             return JSONObject(body)
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    fun getMarketplaceImageBytes(base: String, imagePath: String): ByteArray {
+        require(Regex("^/api/v1/marketplace/images/[a-f0-9]{32}\\.(jpg|png|webp)$").matches(imagePath)) {
+            "Adresse de photo invalide"
+        }
+        val clean = normalizeBase(base)
+        val conn = (URL(clean + imagePath).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 12000
+            readTimeout = 15000
+            instanceFollowRedirects = false
+            setRequestProperty("Accept", "image/jpeg,image/png,image/webp")
+        }
+        try {
+            val code = conn.responseCode
+            require(code !in 300..399) { "Redirection photo refusée (HTTP $code)" }
+            require(conn.url.protocol.equals("https", ignoreCase = true)) { "Connexion photo non sécurisée" }
+            require(code == 200) { "Photo indisponible (HTTP $code)" }
+            require(conn.contentType?.substringBefore(";") in setOf("image/jpeg", "image/png", "image/webp")) {
+                "Le serveur n'a pas renvoyé une image autorisée"
+            }
+            return conn.inputStream.use { input ->
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= 5 * 1024 * 1024) { "Photo trop volumineuse" }
+                    output.write(buffer, 0, count)
+                }
+                output.toByteArray()
+            }
         } finally {
             conn.disconnect()
         }
