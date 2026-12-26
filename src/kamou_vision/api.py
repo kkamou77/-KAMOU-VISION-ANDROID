@@ -138,6 +138,7 @@ def senegal_localities(
             detail="Répertoire géographique temporairement indisponible. Réessayez ou saisissez la ville manuellement.",
         ) from exc
 
+@app.get("/api/v1/opportunities.json", include_in_schema=False)
 @app.get("/api/v1/opportunities")
 def opportunities(
     limit: int = Query(default=50, ge=1, le=200),
