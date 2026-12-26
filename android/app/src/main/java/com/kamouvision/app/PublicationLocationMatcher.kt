@@ -1,0 +1,74 @@
+package com.kamouvision.app
+
+import java.text.Normalizer
+import java.util.Locale
+
+/** Residence selected by the member; GPS coordinates are optional and never imply background tracking. */
+data class UserResidence(
+    val countryCode: String = "",
+    val country: String = "",
+    val region: String = "",
+    val city: String = "",
+    val commune: String = "",
+    val latitude: Double? = null,
+    val longitude: Double? = null
+)
+
+enum class LocationMatchLevel {
+    NONE, COUNTRY, REGION, CITY, COMMUNE
+}
+
+object PublicationLocationMatcher {
+    /**
+     * Match only on explicit structured place names/codes. A free-text address or
+     * approximate GPS point is not silently promoted to a commune-level match.
+     */
+    fun match(publication: Opportunity, residence: UserResidence): LocationMatchLevel {
+        if (same(publication.commune, residence.commune) &&
+            publication.commune.isNotBlank() && residence.commune.isNotBlank()
+        ) return LocationMatchLevel.COMMUNE
+
+        if (same(publication.city, residence.city) &&
+            publication.city.isNotBlank() && residence.city.isNotBlank()
+        ) return LocationMatchLevel.CITY
+
+        if (same(publication.region, residence.region) &&
+            publication.region.isNotBlank() && residence.region.isNotBlank()
+        ) return LocationMatchLevel.REGION
+
+        val sameCountryCode = same(publication.countryCode, residence.countryCode) &&
+            publication.countryCode.isNotBlank() && residence.countryCode.isNotBlank()
+        val sameCountryName = same(publication.country, residence.country) &&
+            publication.country.isNotBlank() && residence.country.isNotBlank()
+        return if (sameCountryCode || sameCountryName) LocationMatchLevel.COUNTRY
+        else LocationMatchLevel.NONE
+    }
+
+    /** Coordinates are usable only as a complete, in-range pair. */
+    fun hasValidCoordinates(publication: Opportunity): Boolean {
+        val lat = publication.latitude ?: return false
+        val lon = publication.longitude ?: return false
+        return lat.isFinite() && lon.isFinite() &&
+            lat in -90.0..90.0 && lon in -180.0..180.0
+    }
+
+    /** ISO 3166-1 alpha-2 country code to flag emoji; blank/invalid codes return empty. */
+    fun flagEmoji(countryCode: String): String {
+        val code = countryCode.trim().uppercase(Locale.ROOT)
+        if (!code.matches(Regex("[A-Z]{2}"))) return ""
+        return code.map { char ->
+            String(Character.toChars(0x1F1E6 + (char.code - 'A'.code)))
+        }.joinToString("")
+    }
+
+    private fun same(left: String, right: String): Boolean =
+        normalize(left).isNotBlank() && normalize(left) == normalize(right)
+
+    private fun normalize(value: String): String {
+        val decomposed = Normalizer.normalize(value.trim(), Normalizer.Form.NFD)
+        return decomposed.replace(Regex("\\p{Mn}+"), "")
+            .lowercase(Locale.ROOT)
+            .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+            .trim()
+    }
+}
