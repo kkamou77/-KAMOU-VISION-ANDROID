@@ -20,6 +20,11 @@ def test_scheduler_cli_uses_complete_multicountry_registry():
     )
     assert "api.io.canada.ca" in french_ircc.source.allowed_hosts
 
+    fodem = by_id["sn_fodem_dakar"]
+    assert fodem.registry.collection_enabled is True
+    assert fodem.policy.interval_minutes == 60
+    assert fodem.policy.priority == 20
+
     sweden = by_id["se_arbetsformedlingen_jobsearch"]
     assert sweden.registry.collection_enabled is True
     assert sweden.registry.source_kind == "job_board_api"
@@ -30,4 +35,4 @@ def test_scheduler_cli_uses_complete_multicountry_registry():
 def test_scheduler_cli_activates_only_the_validated_public_sources():
     sources = build_scheduled_sources()
     enabled = {item.registry.source_id for item in sources if item.registry.collection_enabled}
-    assert enabled == {"eu_eures_news", "ca_ircc_news_rss_fr", "se_arbetsformedlingen_jobsearch"}
+    assert enabled == {"eu_eures_news", "ca_ircc_news_rss_fr", "se_arbetsformedlingen_jobsearch", "sn_fodem_dakar"}
