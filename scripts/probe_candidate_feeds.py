@@ -111,6 +111,7 @@ def probe_dakar_municipal_portal(fetcher: SafeFetcher) -> list[dict]:
             "error": result.error,
             "status": "FETCH_FAILED",
             "content_chars": len(result.text),
+            "preview": result.text[:300],
         }
         if not result.fetched:
             return row
