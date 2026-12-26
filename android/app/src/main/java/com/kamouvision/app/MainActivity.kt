@@ -1402,6 +1402,18 @@ class MainActivity : Activity() {
                 }
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
                 val base = (prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
+                val usesStaticFeed = runCatching {
+                    Api.normalizeBase(base) == Api.normalizeBase(DEFAULT_API_BASE)
+                }.getOrDefault(false)
+                if (usesStaticFeed) {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                    Toast.makeText(
+                        this,
+                        "Le serveur de publication n'est pas encore configuré. L'adresse actuelle ne sert que le flux public.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@setOnClickListener
+                }
                 val selectedImages = marketplaceImageUris.toList()
                 val cleanDisplayName = displayName.text.toString().trim().ifBlank { "Membre KAMOU VISION" }
                 val payload = org.json.JSONObject().apply {
