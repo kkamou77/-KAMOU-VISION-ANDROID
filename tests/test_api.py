@@ -42,6 +42,9 @@ def test_opportunities_exposes_unverified_feed_items_without_inventing_employer_
     monkeypatch.setenv("KAMOU_DATABASE", str(path))
     response = TestClient(api.app).get("/api/v1/opportunities?limit=10")
     assert response.status_code == 200
+    alias_response = TestClient(api.app).get("/api/v1/opportunities.json?limit=10")
+    assert alias_response.status_code == 200
+    assert alias_response.json()["items"][0]["id"] == response.json()["items"][0]["id"]
     item = response.json()["items"][0]
     assert item["id"] == "source-a:item-1"
     assert item["status"] == "A_VERIFIER"
