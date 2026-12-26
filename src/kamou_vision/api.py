@@ -137,6 +137,49 @@ def senegal_localities(
             detail="Répertoire géographique temporairement indisponible. Réessayez ou saisissez la ville manuellement.",
         ) from exc
 
+def _feed_publication_metadata(source_id: str, title: str, summary: str) -> dict:
+    """Métadonnées territoriales vérifiées pour les flux institutionnels connus."""
+    if source_id != "sn_fodem_dakar":
+        return {
+            "country": "",
+            "country_code": "",
+            "region": "",
+            "city": "",
+            "location": "",
+            "publication_type": "INFORMATION",
+            "category": "Informations",
+            "source_name": "Source institutionnelle",
+            "source_reference_url": "",
+        }
+
+    searchable = f"{title} {summary}".casefold()
+    programme_terms = (
+        "incubasport", "dak’promess", "dak'promess", "dakpromess",
+        "appel à candidatures", "demande de financement", "financement",
+        "formation", "cepep", "coopérative", "cooperative", "programme",
+    )
+    is_programme = any(term in searchable for term in programme_terms)
+    if any(term in searchable for term in ("incubasport", "formation", "appel à candidatures")):
+        category = "Formation et appels à candidatures"
+    elif any(term in searchable for term in ("financement", "dak’promess", "dak'promess",
+                                               "dakpromess", "coopérative", "cooperative")):
+        category = "Financement et économie sociale"
+    else:
+        category = "Actualités municipales"
+
+    return {
+        "country": "Sénégal",
+        "country_code": "SN",
+        "region": "Dakar",
+        "city": "Dakar",
+        "location": "Dakar, Sénégal",
+        "publication_type": "PROGRAMME_MUNICIPAL" if is_programme else "INFORMATION",
+        "category": category,
+        "source_name": "FODEM — Fonds de Développement et de Solidarité Municipal",
+        "source_reference_url": "https://fodem.sn/",
+    }
+
+
 @app.get("/api/v1/opportunities")
 def opportunities(
     limit: int = Query(default=50, ge=1, le=200),
@@ -164,21 +207,33 @@ def opportunities(
             ).fetchall()
     except sqlite3.Error as exc:
         raise HTTPException(status_code=503, detail="Base de collecte indisponible") from exc
-    return {"items": [
-        {
+    items = []
+    for row in rows:
+        metadata = _feed_publication_metadata(row["source_id"], row["title"], row["summary"])
+        items.append({
             "id": f"{row['source_id']}:{row['item_id']}",
             "title": row["title"],
             "employer": "",
-            "country": "",
+            "country": metadata["country"],
+            "country_code": metadata["country_code"],
+            "region": metadata["region"],
+            "city": metadata["city"],
+            "location": metadata["location"],
             "status": row["verification_status"],
             "url": row["url"],
             "summary": row["summary"],
             "published_at": row["published_at"],
             "first_seen_at": row["first_seen_at"],
             "last_seen_at": row["last_seen_at"],
+            "collected_at": row["last_seen_at"],
+            "publication_type": metadata["publication_type"],
+            "category": metadata["category"],
+            "source_name": metadata["source_name"],
+            "source_reference_url": metadata["source_reference_url"],
+            "author_type": "INSTITUTIONAL",
             "source_id": row["source_id"],
-        } for row in rows
-    ]}
+        })
+    return {"items": items}
 
 
 # Annonces d'employeurs : stockage séparé du registre de collecte en lecture seule.
