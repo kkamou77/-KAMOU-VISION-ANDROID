@@ -19,6 +19,13 @@ enum class LocationMatchLevel {
 }
 
 object PublicationLocationMatcher {
+    // Territoire officiel FODEM : les 19 communes de la Ville de Dakar, pas toute la région.
+    private val DAKAR_19_COMMUNES = setOf(
+        "dakar plateau", "medina", "gueule tapee fass colobane", "fann point e amitie",
+        "grand dakar", "biscuiterie", "hlm", "hann bel air", "sicap liberte",
+        "dieuppeul derkle", "grand yoff", "patte d oie", "parcelles assainies",
+        "camberene", "yoff", "ngor", "ouakam", "mermoz sacre coeur", "goree"
+    )
     /**
      * Match only on explicit structured place names/codes. A free-text address or
      * approximate GPS point is not silently promoted to a commune-level match.
@@ -33,6 +40,17 @@ object PublicationLocationMatcher {
             residenceCountry.isNotBlank() &&
             !same(publicationCountry, residenceCountry)
         if (countryCodesConflict || countryNamesConflict) return LocationMatchLevel.NONE
+
+        if (publication.id.startsWith("sn_fodem_dakar:")) {
+            val residentCommune = normalize(residence.commune)
+            if (residentCommune.isNotBlank()) {
+                return if (residentCommune in DAKAR_19_COMMUNES) LocationMatchLevel.COMMUNE
+                else LocationMatchLevel.NONE
+            }
+            val residentCity = normalize(residence.city)
+            if (residentCity in DAKAR_19_COMMUNES) return LocationMatchLevel.COMMUNE
+            return if (residentCity == "dakar") LocationMatchLevel.CITY else LocationMatchLevel.NONE
+        }
 
         if (same(publication.commune, residence.commune) &&
             publication.commune.isNotBlank() && residence.commune.isNotBlank()
