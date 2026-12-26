@@ -102,3 +102,10 @@ Le portail ONDDL affiche une couche cartographique de 545 communes, alors que so
 La page officielle FODEM énumère le périmètre des 19 communes couvertes : Dakar-Plateau, Médina, Gueule Tapée-Fass-Colobane, Fann-Point E-Amitié, Grand Dakar, Biscuiterie, HLM, Hann Bel-Air, Sicap-Liberté, Dieuppeul-Derklé, Grand-Yoff, Patte d'Oie, Parcelles Assainies, Cambérène, Yoff, Ngor, Ouakam, Mermoz-Sacré-Cœur et Gorée. La page Géographie de la Ville de Dakar confirme les 19 communes réparties dans quatre arrondissements.
 
 Règle de ciblage Android : les annonces FODEM ne doivent pas être envoyées à toute la région administrative de Dakar. Elles correspondent à l'une des 19 communes listées, ou à une résidence dont la ville est explicitement « Dakar » sans commune plus précise. Si une commune est renseignée et ne fait pas partie des 19, le ciblage est refusé, même si la région est Dakar.
+
+
+### Fréquence de collecte et notification
+
+- Les quatre sources publiques actives (EURES, IRCC Canada FR, JobSearch Suède et FODEM Dakar) sont configurées pour une collecte horaire. FODEM reçoit la priorité 20; les autres sources actives la priorité 60.
+- Le workflow planifié s'exécute une fois par heure et respecte les intervalles de chaque source; les sondes diagnostiques des sources candidates ne tournent pas lors du cycle planifié.
+- L'application Android synchronise périodiquement avec WorkManager. Cela donne des mises à jour régulières, mais ne constitue pas une notification instantanée garantie; Firebase Cloud Messaging n'est pas encore configuré.
