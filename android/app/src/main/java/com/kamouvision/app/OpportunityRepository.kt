@@ -57,7 +57,12 @@ object OpportunityRepository {
             false
         }
         return try {
-            OpportunityFetchResult(fetchAndCache(context, configuredBase), fallbackUsed = false)
+            val liveFeed = fetchAndCache(context, configuredBase)
+            if (liveFeed.items.isNotEmpty() || sameEndpoint) {
+                OpportunityFetchResult(liveFeed, fallbackUsed = false)
+            } else {
+                OpportunityFetchResult(fetchAndCache(context, publicBase), fallbackUsed = true)
+            }
         } catch (primaryError: Exception) {
             if (sameEndpoint) throw primaryError
             try {
