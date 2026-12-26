@@ -2811,9 +2811,30 @@ class MainActivity : Activity() {
                     setPadding(0, 0, 0, dp(5))
                 })
             }
-            item.addView(text("${row.country}${if (row.location.isNotBlank()) " · ${row.location}" else ""}", 13f, MUTED).apply {
+            val offerLocation = row.location.trim()
+            val placeLabel = offerLocation.ifBlank { "Ville ou adresse non précisée" }
+            item.addView(text("📍 $placeLabel · ${row.country}", 13f, INK, true).apply {
                 setPadding(0, dp(10), 0, dp(4))
+                contentDescription = "Lieu de travail : $placeLabel, ${row.country}"
             })
+            val coordinates = Regex("^\\s*(-?\\d+(?:\\.\\d+)?)\\s*[,;]\\s*(-?\\d+(?:\\.\\d+)?)\\s*$").matchEntire(offerLocation)
+            val lat = coordinates?.groupValues?.get(1)?.toDoubleOrNull()
+            val lon = coordinates?.groupValues?.get(2)?.toDoubleOrNull()
+            val exact = lat != null && lon != null && lat in -90.0..90.0 && lon in -180.0..180.0
+            if (offerLocation.isNotBlank()) {
+                val mapQuery = if (exact) "$lat,$lon" else "$offerLocation, ${row.country}"
+                val mapUri = if (exact) Uri.parse("geo:$lat,$lon?q=$lat,$lon") else Uri.parse("geo:0,0?q=" + Uri.encode(mapQuery))
+                item.addView(text(if (exact) "Coordonnées GPS communiquées" else "Repérage par lieu indiqué — position exacte non confirmée", 11f, MUTED))
+                item.addView(actionButton("Voir sur la carte", {
+                    try {
+                        startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, mapUri), "Ouvrir le lieu de travail"))
+                    } catch (_: Exception) {
+                        Toast.makeText(this, "Aucune application de cartographie disponible.", Toast.LENGTH_LONG).show()
+                    }
+                }))
+            } else {
+                item.addView(text("GPS non communiqué par la source", 11f, MUTED))
+            }
             opportunityMatchScore(row)?.let { score ->
                 item.addView(text("Compatibilité indicative avec votre profil : $score %", 13f, GOLD, true).apply {
                     setPadding(0, dp(4), 0, dp(5))
@@ -3062,20 +3083,72 @@ class MainActivity : Activity() {
     }
 
     private fun countryBadge(country: String): TextView {
-        val key = country.lowercase(Locale.ROOT)
-        val code = when {
-            key.contains("ital") -> "IT"
-            key.contains("port") -> "PT"
-            key.contains("fran") -> "FR"
-            key.contains("allem") -> "DE"
-            key.contains("irland") -> "IE"
-            key.contains("esp") -> "ES"
-            key.contains("lux") -> "LU"
-            key.contains("belg") -> "BE"
-            key.contains("pays-bas") || key.contains("holland") -> "NL"
-            else -> "EU"
-        }
-        return text(code, 10f, GOLD, true).apply {
+        val key = normalizeMatchText(country)
+        val codes = mapOf(
+            "albanie" to "AL",
+            "andorre" to "AD",
+            "armenie" to "AM",
+            "autriche" to "AT",
+            "azerbaidjan" to "AZ",
+            "belgique" to "BE",
+            "bielorussie" to "BY",
+            "bosnie herzegovine" to "BA",
+            "bulgarie" to "BG",
+            "chypre" to "CY",
+            "croatie" to "HR",
+            "danemark" to "DK",
+            "espagne" to "ES",
+            "estonie" to "EE",
+            "finlande" to "FI",
+            "france" to "FR",
+            "georgie" to "GE",
+            "allemagne" to "DE",
+            "grece" to "GR",
+            "hongrie" to "HU",
+            "irlande" to "IE",
+            "islande" to "IS",
+            "italie" to "IT",
+            "kosovo" to "XK",
+            "lettonie" to "LV",
+            "liechtenstein" to "LI",
+            "lituanie" to "LT",
+            "luxembourg" to "LU",
+            "malte" to "MT",
+            "moldavie" to "MD",
+            "monaco" to "MC",
+            "montenegro" to "ME",
+            "norvege" to "NO",
+            "pays bas" to "NL",
+            "hollande" to "NL",
+            "pologne" to "PL",
+            "portugal" to "PT",
+            "roumanie" to "RO",
+            "royaume uni" to "GB",
+            "angleterre" to "GB",
+            "ecosse" to "GB",
+            "galles" to "GB",
+            "irlande du nord" to "GB",
+            "serbie" to "RS",
+            "slovaquie" to "SK",
+            "slovenie" to "SI",
+            "suede" to "SE",
+            "suisse" to "CH",
+            "tchequie" to "CZ",
+            "republique tcheque" to "CZ",
+            "macedoine du nord" to "MK",
+            "ukraine" to "UA",
+            "senegal" to "SN",
+            "mauritanie" to "MR",
+            "turquie" to "TR",
+            "russie" to "RU",
+            "saint marin" to "SM",
+            "vatican" to "VA"
+        )
+        val code = codes[key] ?: country.trim().uppercase(Locale.ROOT).takeIf { it.length == 2 && it.all { ch -> ch in 'A'..'Z' } }
+        val flag = if (code == null || code == "EU" || code == "XK") "🌍" else code.map { ch ->
+            String(Character.toChars(0x1F1E6 + (ch - 'A')))
+        }.joinToString("")
+        return text(flag, 22f, INK, false).apply {
             gravity = Gravity.CENTER
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.RECTANGLE
@@ -3083,7 +3156,7 @@ class MainActivity : Activity() {
                 cornerRadius = dp(8).toFloat()
                 setStroke(dp(1), GOLD)
             }
-            contentDescription = "Pays : $country"
+            contentDescription = if (code == null) "Pays non identifié : $country" else "Drapeau du pays : $country"
         }
     }
 
