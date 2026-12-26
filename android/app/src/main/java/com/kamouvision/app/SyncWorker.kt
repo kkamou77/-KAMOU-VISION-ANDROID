@@ -27,6 +27,11 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                 )
             }
             val feed = fetchResult.feed
+            // Public member listings are polled independently; an unavailable marketplace
+            // endpoint must not block institutional opportunity synchronization.
+            val marketplacePayload = withContext(Dispatchers.IO) {
+                runCatching { Api.getMarketplaceListings(base) }.getOrNull()
+            }
             val seen = prefs.getStringSet("seen_ids", emptySet())?.toMutableSet() ?: mutableSetOf()
             val fresh = mutableListOf<String>()
             val firstSync = !prefs.getBoolean("has_initial_sync", false)
@@ -52,6 +57,49 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                         LocationMatchLevel.NONE -> false
                     }
                     if (!firstSync && locationEligible) fresh.add(item.title)
+                    seen.add(id)
+                }
+            }
+
+            val listingArray = marketplacePayload?.optJSONArray("items")
+            if (listingArray != null) {
+                for (index in 0 until listingArray.length()) {
+                    val listing = listingArray.optJSONObject(index) ?: continue
+                    val listingId = listing.optLong("id", -1L)
+                    val title = listing.optString("title").trim()
+                    if (listingId <= 0 || title.isBlank()) continue
+                    val id = "member-marketplace-$listingId"
+                    if (seen.contains(id)) continue
+                    val publication = Opportunity(
+                        id = id,
+                        title = title,
+                        employer = listing.optString("seller_name"),
+                        country = listing.optString("country"),
+                        status = "PUBLIÉE",
+                        url = "",
+                        location = listOf(
+                            listing.optString("commune"),
+                            listing.optString("city"),
+                            listing.optString("region"),
+                            listing.optString("country")
+                        ).filter { it.isNotBlank() }.distinct().joinToString(", "),
+                        countryCode = listing.optString("country_code"),
+                        region = listing.optString("region"),
+                        city = listing.optString("city"),
+                        commune = listing.optString("commune"),
+                        latitude = if (!listing.isNull("latitude")) listing.optDouble("latitude").takeIf { it.isFinite() } else null,
+                        longitude = if (!listing.isNull("longitude")) listing.optDouble("longitude").takeIf { it.isFinite() } else null,
+                        authorType = "MEMBER",
+                        authorName = listing.optString("seller_name")
+                    )
+                    val match = PublicationLocationMatcher.match(publication, residence)
+                    val locationEligible = !hasResidence || when (match) {
+                        LocationMatchLevel.COMMUNE, LocationMatchLevel.CITY, LocationMatchLevel.REGION -> true
+                        LocationMatchLevel.COUNTRY -> residence.region.isBlank() &&
+                            residence.city.isBlank() && residence.commune.isBlank()
+                        LocationMatchLevel.NONE -> false
+                    }
+                    if (!firstSync && locationEligible) fresh.add("Annonce locale : $title")
                     seen.add(id)
                 }
             }
