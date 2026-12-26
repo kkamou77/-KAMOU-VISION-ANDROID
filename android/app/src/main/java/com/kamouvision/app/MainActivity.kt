@@ -456,7 +456,7 @@ class MainActivity : Activity() {
         root.addView(buildBottomNavigation(), params())
         setContentView(root)
         root.requestApplyInsets()
-        homeBannerFlipper.startFlipping()
+        // onResume pilote le défilement ; aucune animation avant le premier plan.
     }
 
     private fun showDiscoverTogether() {
@@ -1290,7 +1290,7 @@ class MainActivity : Activity() {
             setFlipInterval(6200)
             setInAnimation(this@MainActivity, android.R.anim.slide_in_left)
             setOutAnimation(this@MainActivity, android.R.anim.fade_out)
-            setAutoStart(true)
+            setAutoStart(false)
             isFocusable = true
             contentDescription = "Actualités et annonces défilantes automatiquement"
         }
@@ -1385,12 +1385,12 @@ class MainActivity : Activity() {
         if (homeBannerFlipper.childCount > 0) {
             homeBannerFlipper.displayedChild = previousPage.coerceAtMost(homeBannerFlipper.childCount - 1)
         }
-        if (wasFlipping && !isFinishing && !isDestroyed) homeBannerFlipper.startFlipping()
+        if (wasFlipping && !isFinishing && !isDestroyed && android.animation.ValueAnimator.areAnimatorsEnabled()) homeBannerFlipper.startFlipping()
     }
 
     override fun onResume() {
         super.onResume()
-        if (::homeBannerFlipper.isInitialized && homeBannerFlipper.childCount > 1) {
+        if (::homeBannerFlipper.isInitialized && homeBannerFlipper.childCount > 1 && android.animation.ValueAnimator.areAnimatorsEnabled()) {
             homeBannerFlipper.startFlipping()
         }
     }
