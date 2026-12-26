@@ -615,8 +615,10 @@ class MainActivity : Activity() {
                     if (location != null) {
                         nearbyLatitude = location.latitude
                         nearbyLongitude = location.longitude
-                        Toast.makeText(this, "Position actuelle obtenue. Recherche des offres géolocalisées dans un rayon de 25 km.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, "Position obtenue. Appuyez sur Rechercher pour consulter les offres dans un rayon de 25 km si le service est connecté.", Toast.LENGTH_LONG).show()
                     } else {
+                        nearbyLatitude = null
+                        nearbyLongitude = null
                         Toast.makeText(this, "Position indisponible : choisissez une région et une ville.", Toast.LENGTH_LONG).show()
                     }
                 }
@@ -630,7 +632,7 @@ class MainActivity : Activity() {
         }))
         layout.addView(actionButton("Voir la ville ou ma position sur la carte", {
             val query = if (nearbyLatitude != null && nearbyLongitude != null) {
-                "geo:${nearbyLatitude},${nearbyLongitude}?z=13"
+                "geo:${nearbyLatitude},${nearbyLongitude}?q=${nearbyLatitude},${nearbyLongitude}&z=13"
             } else {
                 val selectedRegion = regions.selectedItem?.toString().orEmpty()
                 val selectedCity = city.text.toString().trim()
@@ -2119,6 +2121,17 @@ class MainActivity : Activity() {
         askQuestion(0, 0)
     }
 
+    private fun showTrainingOpportunities() {
+        selectedJobTerms = listOf("formation", "apprentissage", "alternance", "stage", "apprenti", "perfectionnement")
+        selectedCountryFilter = ""
+        selectedContentCategory = ""
+        showFavoritesOnly = false
+        showTrackedOnly = false
+        if (::searchField.isInitialized) searchField.setText("")
+        renderOpportunities()
+        scrollToOpportunityFeed()
+    }
+
     private fun showLearningCenter() {
         val topics = arrayOf(
             "1. Les voies légales de mobilité",
@@ -2126,7 +2139,8 @@ class MainActivity : Activity() {
             "3. Préparer son projet et ses documents",
             "4. Reconnaître les arnaques et faux recruteurs",
             "5. Les dangers des routes irrégulières",
-            "6. Mes étapes avant de partir"
+            "6. Mes étapes avant de partir",
+            "7. Trouver une formation ou un apprentissage"
         )
         val explanations = arrayOf(
             "Il existe plusieurs voies possibles selon le pays et votre situation : emploi salarié avec autorisation, travail saisonnier, études, formation ou apprentissage, mobilité pour certaines professions, regroupement familial lorsque les conditions sont réunies et autres programmes prévus par la loi.\n\nAucune voie n'est automatique. Vérifiez toujours les critères officiels du pays de destination, votre nationalité, votre résidence légale et votre situation personnelle.",
@@ -2134,7 +2148,8 @@ class MainActivity : Activity() {
             "Préparez un passeport valide, un CV exact, les preuves de vos expériences, diplômes ou formations, références professionnelles si disponibles, et les documents demandés pour la procédure visée. Faites traduire ou légaliser les documents uniquement lorsque l'autorité compétente l'exige.\n\nNe fournissez jamais de faux diplôme, faux contrat ou fausse expérience. Les exigences varient selon le pays, le métier et le type de visa.",
             "Méfiez-vous des promesses de visa garanti, des contrats sans employeur identifiable, des adresses électroniques douteuses, des demandes de paiement sur un compte personnel et des pressions pour payer immédiatement.\n\nVérifiez l'existence de l'entreprise dans les registres officiels, contactez-la par ses coordonnées publiques et confirmez l'offre auprès de l'employeur. Un paiement à un intermédiaire ne garantit ni emploi ni visa. Ne remettez pas votre passeport original à un recruteur.",
             "Les traversées maritimes et les trajets clandestins dans le désert exposent à des risques graves : noyade, déshydratation, violences, exploitation, abandon et disparition. Les passeurs ne garantissent ni sécurité ni arrivée.\n\nCette application encourage les démarches légales et la recherche d'informations fiables. Si une personne est en danger immédiat, contactez les services d'urgence ou les autorités compétentes du lieu où elle se trouve.",
-            "Avant tout départ : 1) identifier une voie légale adaptée ; 2) vérifier les règles sur un site gouvernemental ; 3) vérifier l'employeur et le contrat ; 4) confirmer l'autorisation et le visa requis ; 5) calculer les frais réels et prévoir un budget ; 6) conserver des copies de ses documents et les coordonnées utiles.\n\nNe démissionnez pas, ne vendez pas vos biens et ne payez pas de frais importants sur la base d'une simple promesse."
+            "Avant tout départ : 1) identifier une voie légale adaptée ; 2) vérifier les règles sur un site gouvernemental ; 3) vérifier l'employeur et le contrat ; 4) confirmer l'autorisation et le visa requis ; 5) calculer les frais réels et prévoir un budget ; 6) conserver des copies de ses documents et les coordonnées utiles.\n\nNe démissionnez pas, ne vendez pas vos biens et ne payez pas de frais importants sur la base d'une simple promesse.",
+            "Recherchez des formations professionnelles, apprentissages, stages et possibilités de perfectionnement. Vérifiez auprès de l'organisme les conditions d'admission, la durée, le coût, la langue, les documents et le financement. Pour une formation à l'étranger, vérifiez séparément les conditions de séjour et de travail. Les résultats du flux ne garantissent ni admission ni prise en charge."
         )
         AlertDialog.Builder(this)
             .setTitle("Centre d'information KAMOU VISION")
@@ -2144,6 +2159,7 @@ class MainActivity : Activity() {
                     .setMessage(explanations[index] + "\n\nÀ retenir : les règles changent et dépendent de chaque pays. Cette information est pédagogique et ne remplace pas une décision officielle ni un conseil juridique adapté.")
                     .setPositiveButton("Compris", null)
                     .setNeutralButton("Voir les démarches par pays") { _, _ -> showVisaGuides() }
+                    .apply { if (index == 6) setNegativeButton("Voir les formations") { _, _ -> showTrainingOpportunities() } }
                     .show()
             }
             .setNegativeButton("Fermer", null)
