@@ -868,7 +868,10 @@ class MainActivity : Activity() {
                             SecureSessionStore.save(this@MainActivity, token)
                             prefs.edit()
                                 .putString("employer_email", emailValue)
-                                .putString("employer_company", companyValue)
+                                .putString(
+                                    "employer_company",
+                                    if (register) companyValue else prefs.getString("employer_company", "").orEmpty()
+                                )
                                 .apply()
                             Toast.makeText(this, if (register) "Compte créé et connexion établie." else "Connexion réussie.", Toast.LENGTH_LONG).show()
                             dialog.dismiss()
