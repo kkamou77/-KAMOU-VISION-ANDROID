@@ -1348,6 +1348,9 @@ class MainActivity : Activity() {
 
     private fun updateHomeBanners() {
         if (!::homeBannerFlipper.isInitialized) return
+        val wasFlipping = homeBannerFlipper.isFlipping
+        val previousPage = homeBannerFlipper.displayedChild
+        homeBannerFlipper.stopFlipping()
         homeBannerFlipper.removeAllViews()
         val latest = opportunities
             .filter { it.title.isNotBlank() }
@@ -1379,6 +1382,22 @@ class MainActivity : Activity() {
             ),
             android.widget.FrameLayout.LayoutParams(-1, dp(166))
         )
+        if (homeBannerFlipper.childCount > 0) {
+            homeBannerFlipper.displayedChild = previousPage.coerceAtMost(homeBannerFlipper.childCount - 1)
+        }
+        if (wasFlipping && !isFinishing && !isDestroyed) homeBannerFlipper.startFlipping()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::homeBannerFlipper.isInitialized && homeBannerFlipper.childCount > 1) {
+            homeBannerFlipper.startFlipping()
+        }
+    }
+
+    override fun onPause() {
+        if (::homeBannerFlipper.isInitialized) homeBannerFlipper.stopFlipping()
+        super.onPause()
     }
 
     private fun scrollToOpportunityResults() {
