@@ -96,3 +96,10 @@ Le portail ONDDL affiche une couche cartographique de 545 communes, alors que so
 - Décision technique : activer la collecte RSS FODEM uniquement pour recherche et affichage de référence, avec titre/date/description/lien et attribution à la source. Aucun contenu FODEM ne doit être envoyé à un prompt LLM, utilisé pour entraîner un modèle ou paraphrasé de manière générative. Le filtrage et le classement de KAMOU VISION restent déterministes.
 - La page IncubaSport consultée par le probe affiche explicitement « candidatures closes » et une clôture au 15 septembre 2026 : cet appel ne doit pas être présenté comme ouvert.
 - Le portail `mairiedakar.sn` reste désactivé : le collecteur ne reçoit que « Dakar Mairie » (12 caractères) pour ses pages candidates.
+
+
+### Ciblage territorial FODEM — les 19 communes de la Ville de Dakar
+
+La page officielle FODEM énumère le périmètre des 19 communes couvertes : Dakar-Plateau, Médina, Gueule Tapée-Fass-Colobane, Fann-Point E-Amitié, Grand Dakar, Biscuiterie, HLM, Hann Bel-Air, Sicap-Liberté, Dieuppeul-Derklé, Grand-Yoff, Patte d'Oie, Parcelles Assainies, Cambérène, Yoff, Ngor, Ouakam, Mermoz-Sacré-Cœur et Gorée. La page Géographie de la Ville de Dakar confirme les 19 communes réparties dans quatre arrondissements.
+
+Règle de ciblage Android : les annonces FODEM ne doivent pas être envoyées à toute la région administrative de Dakar. Elles correspondent à l'une des 19 communes listées, ou à une résidence dont la ville est explicitement « Dakar » sans commune plus précise. Si une commune est renseignée et ne fait pas partie des 19, le ciblage est refusé, même si la région est Dakar.
