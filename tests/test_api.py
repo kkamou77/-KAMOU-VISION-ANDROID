@@ -517,3 +517,59 @@ def test_member_marketplace_rejects_bad_coordinates_and_unsafe_images(tmp_path, 
     payload["latitude"], payload["longitude"] = 14.7, -17.4
     payload["image_urls"] = ["http://unsafe.example/image.jpg"]
     assert client.post("/api/v1/marketplace/listings", headers=headers, json=payload).status_code == 422
+
+
+def test_member_marketplace_image_upload_is_authenticated_and_served(tmp_path, monkeypatch):
+    monkeypatch.setenv("KAMOU_MEMBER_DATABASE", str(tmp_path / "members.sqlite3"))
+    monkeypatch.setenv("KAMOU_MEDIA_DIRECTORY", str(tmp_path / "media"))
+    monkeypatch.setenv("KAMOU_EMPLOYER_TOKEN_SECRET", "test-secret-that-is-at-least-32-bytes-long")
+    client = TestClient(api.app)
+    image_bytes = bytes.fromhex("FFD8FF") + b"test-jpeg-payload"
+    assert client.put(
+        "/api/v1/marketplace/images",
+        content=image_bytes,
+        headers={"Content-Type": "image/jpeg"},
+    ).status_code == 401
+    client.post("/api/v1/members/register", json={
+        "email": "photo@example.sn",
+        "display_name": "Photo Seller",
+        "password": "mot-de-passe-solide-2026",
+    })
+    token = client.post("/api/v1/members/login", json={
+        "email": "photo@example.sn",
+        "password": "mot-de-passe-solide-2026",
+    }).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "image/jpeg"}
+    uploaded = client.put("/api/v1/marketplace/images", content=image_bytes, headers=headers)
+    assert uploaded.status_code == 201
+    image_url = uploaded.json()["image_url"]
+    assert image_url.startswith("/api/v1/marketplace/images/")
+    served = client.get(image_url)
+    assert served.status_code == 200
+    assert served.content == image_bytes
+    assert served.headers["content-type"] == "image/jpeg"
+    assert served.headers["x-content-type-options"] == "nosniff"
+
+
+def test_member_marketplace_image_upload_rejects_fake_or_oversized_images(tmp_path, monkeypatch):
+    monkeypatch.setenv("KAMOU_MEMBER_DATABASE", str(tmp_path / "members.sqlite3"))
+    monkeypatch.setenv("KAMOU_MEDIA_DIRECTORY", str(tmp_path / "media"))
+    monkeypatch.setenv("KAMOU_EMPLOYER_TOKEN_SECRET", "test-secret-that-is-at-least-32-bytes-long")
+    client = TestClient(api.app)
+    client.post("/api/v1/members/register", json={
+        "email": "photo2@example.sn",
+        "display_name": "Photo Seller",
+        "password": "mot-de-passe-solide-2026",
+    })
+    token = client.post("/api/v1/members/login", json={
+        "email": "photo2@example.sn",
+        "password": "mot-de-passe-solide-2026",
+    }).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "image/jpeg"}
+    assert client.put("/api/v1/marketplace/images", content=b"not-an-image", headers=headers).status_code == 422
+    assert client.put(
+        "/api/v1/marketplace/images",
+        content=bytes.fromhex("FFD8FF") + b"x" * (5 * 1024 * 1024),
+        headers=headers,
+    ).status_code == 413
+    assert not list((tmp_path / "media").glob("*")) if (tmp_path / "media").exists() else True
