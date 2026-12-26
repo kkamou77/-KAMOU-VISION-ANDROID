@@ -268,6 +268,19 @@ object Api {
     fun getMarketplaceListings(base: String): JSONObject =
         get(base, "/api/v1/marketplace/listings")
 
+    fun getMemberListings(base: String, bearerToken: String): JSONObject =
+        get(base, "/api/v1/members/listings", bearerToken)
+
+    fun removeMemberListing(base: String, bearerToken: String, listingId: Long): JSONObject {
+        require(listingId > 0) { "Identifiant d'annonce invalide" }
+        return postJson(
+            base,
+            "/api/v1/members/listings/$listingId/remove",
+            JSONObject(),
+            bearerToken
+        )
+    }
+
     fun get(base: String, path: String, bearerToken: String? = null): JSONObject {
         require(path.startsWith("/") && !path.startsWith("//")) { "Chemin API invalide" }
         val clean = normalizeBase(base)
