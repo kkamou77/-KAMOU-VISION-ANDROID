@@ -254,6 +254,30 @@ DAKAR_MUNICIPAL_REGISTRY: tuple[RegistryEntry, ...] = (
         feed_url=None,
         publisher_reference_url="https://mairiedakar.sn/",
     ),
+    RegistryEntry(
+        source_id="sn_fodem_dakar",
+        publisher="FODEM — Fonds de Développement et de Solidarité Municipal de la Ville de Dakar",
+        official_domain="fodem.sn",
+        reference_url="https://fodem.sn/",
+        source_kind="government_news",
+        documentary_status="DOMAINE_ET_REFERENCE_VERIFIES",
+        checked_on="2026-12-26",
+        can_support=("programme_municipal", "formation", "accompagnement_entrepreneurial",
+                     "financement_local", "appel_a_candidatures"),
+        cannot_support=("offre_d_emploi_active_sans_avis_explicite", "financement_garanti",
+                        "visa_ou_permis_de_travail", "eligibilite_individuelle_non_verifiee"),
+        access_policy=(
+            "Site officiel du FODEM, fonds municipal de la Ville de Dakar. Il présente des "
+            "programmes et services de formation, d'accompagnement et de financement. Les "
+            "montants et critères affichés sont des conditions de dispositif, pas une promesse "
+            "d'octroi. Aucun flux RSS, endpoint API ou droit de collecte automatisée n'a encore "
+            "été confirmé. Collecte désactivée jusqu'à validation du point d'accès, de robots.txt "
+            "et des règles d'accès."
+        ),
+        collection_enabled=False,
+        feed_url=None,
+        publisher_reference_url="https://fodem.sn/",
+    ),
 )
 
 # Registre historique des sources opérationnelles (Europe + portails nationaux).
