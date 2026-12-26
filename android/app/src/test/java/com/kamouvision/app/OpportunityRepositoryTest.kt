@@ -80,6 +80,40 @@ class OpportunityRepositoryTest {
     }
 
     @Test
+    fun parsesOptionalStructuredLocationAndUserPublisherFields() {
+        val listing = item()
+            .put("country_code", "sn")
+            .put("region", "Dakar")
+            .put("city", "Dakar")
+            .put("commune", "Médina")
+            .put("latitude", 14.675)
+            .put("longitude", -17.438)
+            .put("author_type", "USER")
+            .put("author_name", "Vendeur")
+            .put("owner_id", "member-42")
+
+        val parsed = OpportunityRepository.parse(feed(listing)).items.single()
+        assertEquals("SN", parsed.countryCode)
+        assertEquals("Dakar", parsed.region)
+        assertEquals("Dakar", parsed.city)
+        assertEquals("Médina", parsed.commune)
+        assertEquals(14.675, parsed.latitude!!, 0.000001)
+        assertEquals(-17.438, parsed.longitude!!, 0.000001)
+        assertEquals("USER", parsed.authorType)
+        assertEquals("Vendeur", parsed.authorName)
+        assertEquals("member-42", parsed.ownerId)
+    }
+
+    @Test
+    fun oldFeedWithoutStructuredLocationRemainsCompatible() {
+        val parsed = OpportunityRepository.parse(feed(item())).items.single()
+        assertEquals("", parsed.countryCode)
+        assertEquals("", parsed.city)
+        assertEquals(null, parsed.latitude)
+        assertEquals("INSTITUTIONAL", parsed.authorType)
+    }
+
+    @Test
     fun rejectsUnsupportedSchemaVersion() {
         assertThrows(IllegalArgumentException::class.java) {
             OpportunityRepository.parse(feed(item(), version = 2))
