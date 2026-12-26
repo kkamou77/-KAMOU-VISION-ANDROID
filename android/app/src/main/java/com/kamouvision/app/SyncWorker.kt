@@ -30,10 +30,28 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
             val seen = prefs.getStringSet("seen_ids", emptySet())?.toMutableSet() ?: mutableSetOf()
             val fresh = mutableListOf<String>()
             val firstSync = !prefs.getBoolean("has_initial_sync", false)
+            val residence = UserResidence(
+                countryCode = prefs.getString("profile_country_code", "").orEmpty(),
+                country = prefs.getString("profile_country", "").orEmpty(),
+                region = prefs.getString("profile_region", "").orEmpty(),
+                city = prefs.getString("profile_city", "").orEmpty(),
+                commune = prefs.getString("profile_commune", "").orEmpty()
+            )
+            val hasResidence = listOf(
+                residence.countryCode, residence.country, residence.region,
+                residence.city, residence.commune
+            ).any { it.isNotBlank() }
             for (item in feed.items) {
                 val id = item.id
                 if (id.isNotBlank() && !seen.contains(id)) {
-                    if (!firstSync) fresh.add(item.title)
+                    val match = PublicationLocationMatcher.match(item, residence)
+                    val locationEligible = !hasResidence || when (match) {
+                        LocationMatchLevel.COMMUNE, LocationMatchLevel.CITY, LocationMatchLevel.REGION -> true
+                        LocationMatchLevel.COUNTRY -> residence.region.isBlank() &&
+                            residence.city.isBlank() && residence.commune.isBlank()
+                        LocationMatchLevel.NONE -> false
+                    }
+                    if (!firstSync && locationEligible) fresh.add(item.title)
                     seen.add(id)
                 }
             }
