@@ -28,10 +28,10 @@ def build_scheduled_sources(entries: tuple[RegistryEntry, ...] | None = None) ->
         source = Source(entry.source_id, entry.publisher,
                         f"https://{host}/", frozenset(allowed_hosts), entry.source_kind)
         # FODEM publie des dispositifs locaux sensibles aux dates; l'actualiser à chaque cycle horaire.
-        policy = (
-            SchedulePolicy(interval_minutes=60, priority=20)
-            if entry.source_id == "sn_fodem_dakar"
-            else SchedulePolicy()
+        # Les sources actives sont vérifiées à chaque cycle horaire; FODEM passe en priorité.
+        policy = SchedulePolicy(
+            interval_minutes=60,
+            priority=20 if entry.source_id == "sn_fodem_dakar" else 60,
         )
         scheduled.append(ScheduledSource(entry, source, policy))
     return scheduled
