@@ -1296,6 +1296,7 @@ class MainActivity : Activity() {
         val region = field("Région")
         val city = field("Ville")
         val commune = field("Commune / quartier")
+        val phone = field("Téléphone de contact (facultatif)", android.text.InputType.TYPE_CLASS_PHONE)
         val displayName = field("Votre nom public")
         val email = field("Votre adresse e-mail", android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
         val password = field("Mot de passe (12 caractères minimum)", android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD)
@@ -1304,7 +1305,7 @@ class MainActivity : Activity() {
         val gpsStatus = text("Localisation GPS facultative : non utilisée", 11f, MUTED)
         listOf(
             title, category, description, price, currency, countryCode, country,
-            region, city, commune, displayName, email, password
+            region, city, commune, phone, displayName, email, password
         ).forEach { form.addView(it, params().apply { bottomMargin = dp(3) }) }
         form.addView(actionButton("Ajouter ma position GPS (facultatif)", {
             val locate = {
@@ -1371,6 +1372,7 @@ class MainActivity : Activity() {
                     put("region", region.text.toString().trim())
                     put("city", cleanCity)
                     put("commune", commune.text.toString().trim())
+                    put("contact_phone", phone.text.toString().trim())
                     if (latitude != null && longitude != null) {
                         put("latitude", latitude!!)
                         put("longitude", longitude!!)
