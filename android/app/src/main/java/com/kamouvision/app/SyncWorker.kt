@@ -49,6 +49,7 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
             val interestTerms = prefs.getStringSet("profile_interest_terms", emptySet())?.toSet() ?: emptySet()
             val profileProfession = prefs.getString("profile_profession", "").orEmpty()
             val profileSkills = prefs.getString("profile_skills", "").orEmpty()
+            val sourceBaselines = PublicationInterestMatcher.newSourceBaselines(feed.items, seen)
             for (item in feed.items) {
                 val id = item.id
                 if (id.isNotBlank() && !seen.contains(id)) {
@@ -59,14 +60,19 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                             residence.city.isBlank() && residence.commune.isBlank()
                         LocationMatchLevel.NONE -> false
                     }
-                    val interestEligible = PublicationInterestMatcher.matches(
-                        item, interestTerms, profileProfession, profileSkills
-                    ) && PublicationInterestMatcher.isWithinApplicationWindow(item)
-                    if (!firstSync && locationEligible && interestEligible) {
+                    val notificationTypeEligible =
+                        PublicationInterestMatcher.isNotificationTypeEligible(item)
+                    val interestEligible = notificationTypeEligible &&
+                        PublicationInterestMatcher.matches(item, interestTerms, profileProfession, profileSkills) &&
+                        PublicationInterestMatcher.isWithinApplicationWindow(item)
+                    val sourceBaseline = id.substringBefore(':') in sourceBaselines
+                    if (!firstSync && !sourceBaseline && locationEligible && interestEligible) {
                         fresh.add(item.title)
                         seen.add(id)
-                    } else if (firstSync) {
-                        // Évite un flot de notifications lors de la première synchronisation.
+                    } else if (firstSync || sourceBaseline || !notificationTypeEligible) {
+                        // Évite les alertes historiques lors de l'activation d'une source et les actualités hors programme.
+                        seen.add(id)
+                    } else if (locationEligible && interestEligible) {
                         seen.add(id)
                     }
                 }
