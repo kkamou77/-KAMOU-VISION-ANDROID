@@ -673,13 +673,27 @@ def _current_member(authorization: str | None = Header(default=None)) -> int:
         raise HTTPException(status_code=401, detail="Session invalide ou expirée") from exc
 
 
+def _is_safe_public_https_url(value: str) -> bool:
+    try:
+        parsed = urllib.parse.urlsplit(value.strip())
+        return (
+            parsed.scheme.lower() == "https"
+            and bool(parsed.hostname)
+            and parsed.username is None
+            and parsed.password is None
+            and parsed.port in (None, 443)
+        )
+    except ValueError:
+        return False
+
+
 def _safe_listing_images(urls: list[str]) -> list[str]:
     if len(urls) > 5:
         raise HTTPException(status_code=422, detail="Cinq photos maximum")
     clean: list[str] = []
     for value in urls:
         url = value.strip()
-        if not Api.isSafeHttpsUrl(url):
+        if not _is_safe_public_https_url(url):
             raise HTTPException(status_code=422, detail="Chaque photo doit utiliser une adresse HTTPS valide")
         if url not in clean:
             clean.append(url)
