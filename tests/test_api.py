@@ -42,11 +42,54 @@ def test_opportunities_exposes_unverified_feed_items_without_inventing_employer_
     monkeypatch.setenv("KAMOU_DATABASE", str(path))
     response = TestClient(api.app).get("/api/v1/opportunities?limit=10")
     assert response.status_code == 200
+    alias_response = TestClient(api.app).get("/api/v1/opportunities.json?limit=10")
+    assert alias_response.status_code == 200
+    assert alias_response.json()["items"][0]["id"] == response.json()["items"][0]["id"]
     item = response.json()["items"][0]
     assert item["id"] == "source-a:item-1"
     assert item["status"] == "A_VERIFIER"
     assert item["employer"] == ""
     assert item["country"] == ""
+
+
+def test_fodem_feed_items_are_exposed_as_local_municipal_programmes_or_information(tmp_path, monkeypatch):
+    path = tmp_path / "collection.sqlite3"
+    with sqlite3.connect(path) as db:
+        db.executescript("""
+        CREATE TABLE feed_items (
+            source_id TEXT, item_id TEXT, title TEXT, url TEXT, summary TEXT,
+            published_at TEXT, verification_status TEXT, first_seen_at TEXT, last_seen_at TEXT
+        );
+        INSERT INTO feed_items VALUES
+            ('sn_fodem_dakar', 'programme-1', 'DAK’PROMESS : Lancement du programme pour 500 coopératives',
+             'https://fodem.sn/dakpromess-lancement/', 'Programme municipal de Dakar.',
+             '2026-12-20T10:00:00+00:00', 'A_VERIFIER', '2026-12-20T10:00:00+00:00', '2026-12-20T10:00:00+00:00'),
+            ('sn_fodem_dakar', 'news-1', 'Délégation malgache en visite au FODEM',
+             'https://fodem.sn/delegation-visite/', 'Partage d’expériences sur la microfinance.',
+             '2026-12-19T10:00:00+00:00', 'A_VERIFIER', '2026-12-19T10:00:00+00:00', '2026-12-19T10:00:00+00:00'),
+            ('sn_fodem_dakar', 'closed-1', 'Appel à candidatures clos : 589 dossiers reçus',
+             'https://fodem.sn/incubasport/actualites/cloture-appel-candidatures-2026/',
+             'Candidatures closes le 15 septembre 2026.',
+             '2026-12-18T10:00:00+00:00', 'A_VERIFIER', '2026-12-18T10:00:00+00:00', '2026-12-18T10:00:00+00:00');
+        """)
+    monkeypatch.setenv("KAMOU_DATABASE", str(path))
+    response = TestClient(api.app).get("/api/v1/opportunities?limit=10")
+    assert response.status_code == 200
+    items = {item["id"]: item for item in response.json()["items"]}
+    programme = items["sn_fodem_dakar:programme-1"]
+    assert programme["publication_type"] == "PROGRAMME_MUNICIPAL"
+    assert programme["country_code"] == "SN"
+    assert programme["country"] == "Sénégal"
+    assert programme["region"] == "Dakar"
+    assert programme["city"] == "Dakar"
+    assert programme["source_name"].startswith("FODEM")
+    assert programme["source_reference_url"] == "https://fodem.sn/"
+    information = items["sn_fodem_dakar:news-1"]
+    assert information["publication_type"] == "INFORMATION"
+    assert information["country_code"] == "SN"
+    closed = items["sn_fodem_dakar:closed-1"]
+    assert closed["publication_type"] == "PROGRAMME_MUNICIPAL"
+    assert closed["status"] == "CLOTURE"
 
 
 def test_opportunities_support_status_and_literal_text_filters(tmp_path, monkeypatch):
@@ -428,3 +471,167 @@ def test_job_reports_reject_invalid_reasons_and_unpublished_jobs(tmp_path, monke
     assert client.post("/api/v1/senegal/jobs/999/reports", json={
         "reason": "SCAM", "details": "Signalement"
     }).status_code == 404
+
+
+def test_member_marketplace_listing_requires_login_and_is_moderated(tmp_path, monkeypatch):
+    monkeypatch.setenv("KAMOU_MEMBER_DATABASE", str(tmp_path / "members.sqlite3"))
+    monkeypatch.setenv("KAMOU_EMPLOYER_TOKEN_SECRET", "test-secret-that-is-at-least-32-bytes-long")
+    monkeypatch.setenv("KAMOU_ADMIN_TOKEN", "admin-secret-that-is-at-least-32-bytes-long")
+    client = TestClient(api.app)
+    draft = {
+        "title": "Réfrigérateur à vendre",
+        "category": "Objets",
+        "description": "Réfrigérateur en bon état, disponible à Dakar.",
+        "price": 85000,
+        "currency": "XOF",
+        "country_code": "SN",
+        "country": "Sénégal",
+        "region": "Dakar",
+        "city": "Dakar",
+        "commune": "Médina",
+        "latitude": 14.675,
+        "longitude": -17.438,
+        "contact_phone": "+221700000000",
+        "image_urls": ["https://images.example.test/frigo.jpg"],
+    }
+    assert client.post("/api/v1/marketplace/listings", json=draft).status_code == 401
+    registered = client.post("/api/v1/members/register", json={
+        "email": "vendeur@example.sn",
+        "display_name": "Vendeur Dakar",
+        "password": "mot-de-passe-solide-2026",
+    })
+    assert registered.status_code == 201
+    login = client.post("/api/v1/members/login", json={
+        "email": "vendeur@example.sn",
+        "password": "mot-de-passe-solide-2026",
+    })
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    created = client.post("/api/v1/marketplace/listings", headers=headers, json=draft)
+    assert created.status_code == 201
+    listing_id = created.json()["listing_id"]
+    assert created.json()["status"] == "PENDING_REVIEW"
+    assert client.get("/api/v1/marketplace/listings").json()["count"] == 0
+    own = client.get("/api/v1/members/listings", headers=headers)
+    assert own.status_code == 200
+    assert own.json()["items"][0]["status"] == "PENDING_REVIEW"
+    pending = client.get(
+        "/api/v1/admin/marketplace/pending",
+        headers={"X-Admin-Token": "admin-secret-that-is-at-least-32-bytes-long"},
+    )
+    assert pending.status_code == 200
+    assert pending.json()["count"] == 1
+    published = client.post(
+        f"/api/v1/admin/marketplace/{listing_id}/publish",
+        headers={"X-Admin-Token": "admin-secret-that-is-at-least-32-bytes-long"},
+    )
+    assert published.status_code == 200
+    found = client.get("/api/v1/marketplace/listings", params={
+        "country_code": "SN", "city": "Dakar", "commune": "Médina",
+    })
+    assert found.status_code == 200
+    item = found.json()["items"][0]
+    assert item["title"] == "Réfrigérateur à vendre"
+    assert item["seller_name"] == "Vendeur Dakar"
+    assert item["image_urls"] == ["https://images.example.test/frigo.jpg"]
+    removed = client.post(f"/api/v1/members/listings/{listing_id}/remove", headers=headers)
+    assert removed.status_code == 200
+    assert removed.json()["status"] == "REMOVED"
+    assert client.get("/api/v1/marketplace/listings").json()["count"] == 0
+    own_after_removal = client.get("/api/v1/members/listings", headers=headers)
+    assert own_after_removal.json()["items"][0]["removed_at"] is not None
+
+
+def test_member_marketplace_rejects_bad_coordinates_and_unsafe_images(tmp_path, monkeypatch):
+    monkeypatch.setenv("KAMOU_MEMBER_DATABASE", str(tmp_path / "members.sqlite3"))
+    monkeypatch.setenv("KAMOU_EMPLOYER_TOKEN_SECRET", "test-secret-that-is-at-least-32-bytes-long")
+    client = TestClient(api.app)
+    client.post("/api/v1/members/register", json={
+        "email": "seller@example.sn",
+        "display_name": "Seller",
+        "password": "mot-de-passe-solide-2026",
+    })
+    token = client.post("/api/v1/members/login", json={
+        "email": "seller@example.sn",
+        "password": "mot-de-passe-solide-2026",
+    }).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    payload = {
+        "title": "Table à vendre", "category": "Maison",
+        "description": "Table en bois disponible immédiatement.",
+        "country_code": "SN", "country": "Sénégal", "city": "Dakar",
+        "latitude": 48.8566, "longitude": 2.3522,
+    }
+    assert client.post("/api/v1/marketplace/listings", headers=headers, json=payload).status_code == 422
+    payload["latitude"], payload["longitude"] = 14.7, -17.4
+    payload["image_urls"] = ["http://unsafe.example/image.jpg"]
+    assert client.post("/api/v1/marketplace/listings", headers=headers, json=payload).status_code == 422
+
+
+def test_member_marketplace_image_upload_is_authenticated_and_served(tmp_path, monkeypatch):
+    monkeypatch.setenv("KAMOU_MEMBER_DATABASE", str(tmp_path / "members.sqlite3"))
+    monkeypatch.setenv("KAMOU_MEDIA_DIRECTORY", str(tmp_path / "media"))
+    monkeypatch.setenv("KAMOU_EMPLOYER_TOKEN_SECRET", "test-secret-that-is-at-least-32-bytes-long")
+    client = TestClient(api.app)
+    image_bytes = bytes.fromhex("FFD8FF") + b"test-jpeg-payload"
+    assert client.put(
+        "/api/v1/marketplace/images",
+        content=image_bytes,
+        headers={"Content-Type": "image/jpeg"},
+    ).status_code == 401
+    client.post("/api/v1/members/register", json={
+        "email": "photo@example.sn",
+        "display_name": "Photo Seller",
+        "password": "mot-de-passe-solide-2026",
+    })
+    token = client.post("/api/v1/members/login", json={
+        "email": "photo@example.sn",
+        "password": "mot-de-passe-solide-2026",
+    }).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "image/jpeg"}
+    uploaded = client.put("/api/v1/marketplace/images", content=image_bytes, headers=headers)
+    assert uploaded.status_code == 201
+    image_url = uploaded.json()["image_url"]
+    assert image_url.startswith("/api/v1/marketplace/images/")
+    served = client.get(image_url)
+    assert served.status_code == 200
+    assert served.content == image_bytes
+    assert served.headers["content-type"] == "image/jpeg"
+    assert served.headers["x-content-type-options"] == "nosniff"
+    draft = {
+        "title": "Chaise à vendre",
+        "category": "Maison",
+        "description": "Chaise en bon état disponible à Dakar.",
+        "country_code": "SN",
+        "country": "Sénégal",
+        "city": "Dakar",
+        "image_urls": [image_url],
+    }
+    created = client.post("/api/v1/marketplace/listings", json=draft, headers={"Authorization": f"Bearer {token}"})
+    assert created.status_code == 201
+    own = client.get("/api/v1/members/listings", headers={"Authorization": f"Bearer {token}"})
+    assert own.json()["items"][0]["image_urls"] == [image_url]
+
+
+def test_member_marketplace_image_upload_rejects_fake_or_oversized_images(tmp_path, monkeypatch):
+    monkeypatch.setenv("KAMOU_MEMBER_DATABASE", str(tmp_path / "members.sqlite3"))
+    monkeypatch.setenv("KAMOU_MEDIA_DIRECTORY", str(tmp_path / "media"))
+    monkeypatch.setenv("KAMOU_EMPLOYER_TOKEN_SECRET", "test-secret-that-is-at-least-32-bytes-long")
+    client = TestClient(api.app)
+    client.post("/api/v1/members/register", json={
+        "email": "photo2@example.sn",
+        "display_name": "Photo Seller",
+        "password": "mot-de-passe-solide-2026",
+    })
+    token = client.post("/api/v1/members/login", json={
+        "email": "photo2@example.sn",
+        "password": "mot-de-passe-solide-2026",
+    }).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "image/jpeg"}
+    assert client.put("/api/v1/marketplace/images", content=b"not-an-image", headers=headers).status_code == 422
+    assert client.put(
+        "/api/v1/marketplace/images",
+        content=bytes.fromhex("FFD8FF") + b"x" * (5 * 1024 * 1024),
+        headers=headers,
+    ).status_code == 413
+    assert not list((tmp_path / "media").glob("*")) if (tmp_path / "media").exists() else True

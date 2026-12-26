@@ -1,6 +1,6 @@
 # Déploiement public KAMOU VISION — serveur persistant
 
-Ce paquet prépare un déploiement Docker avec HTTPS automatique et volume persistant pour les comptes employeurs et les annonces. Il ne crée pas lui-même un compte chez un hébergeur et ne fournit pas de nom de domaine.
+Ce paquet prépare un déploiement Docker avec HTTPS automatique et volume persistant pour les comptes employeurs, les comptes membres, les annonces et les photos. Il ne crée pas lui-même un compte chez un hébergeur et ne fournit pas de nom de domaine.
 
 ## Prérequis
 
@@ -22,15 +22,16 @@ Caddy obtient et renouvelle automatiquement le certificat TLS. Le service API n'
 
 ## Persistance et sauvegardes
 
-- `kamou_data` contient `collection.sqlite3` et `employers.sqlite3`.
-- Les comptes employeurs et les annonces survivent aux redémarrages du conteneur grâce au volume Docker.
+- `kamou_data` contient `collection.sqlite3`, `employers.sqlite3`, `members.sqlite3` et le répertoire `marketplace_media/`.
+- Les comptes employeurs, les comptes membres, les annonces et les photos survivent aux redémarrages du conteneur grâce au volume Docker.
+- Les photos sont limitées à JPEG/PNG/WebP, cinq fichiers maximum par annonce et 5 Mo par fichier.
 - Sauvegarder régulièrement le volume `kamou_data` et tester la restauration sur une copie.
 - Ne pas utiliser un disque éphémère d'une plateforme d'hébergement.
 
 ## Contrôle avant ouverture publique
 
 - Remplacer les secrets d'exemple.
-- Tester inscription, connexion, dépôt d'annonce, statut `PENDING_REVIEW`, modération et recherche publique.
+- Tester inscription membre, connexion, dépôt d'annonce avec photos, statut `PENDING_REVIEW`, modération, recherche publique, contact vendeur et retrait par le propriétaire.
 - Mettre en place une procédure d'administration/modération sûre, une limitation de débit, une vérification de l'entreprise et une procédure de signalement.
 - Configurer des sauvegardes restaurables et surveiller les journaux.
 - Ne jamais exposer le jeton administrateur dans l'application Android.

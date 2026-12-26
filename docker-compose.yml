@@ -8,6 +8,8 @@ services:
       PORT: "8080"
       KAMOU_DATABASE: /data/collection.sqlite3
       KAMOU_EMPLOYER_DATABASE: /data/employers.sqlite3
+      KAMOU_MEMBER_DATABASE: /data/members.sqlite3
+      KAMOU_MEDIA_DIRECTORY: /data/marketplace_media
     volumes:
       - kamou_data:/data
     expose:

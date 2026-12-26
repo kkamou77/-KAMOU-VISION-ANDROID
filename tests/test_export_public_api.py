@@ -200,6 +200,67 @@ def test_ircc_news_feed_excludes_unrelated_stale_and_duplicate_announcements():
     assert {item["id"] for item in result} == {"new", "other-source"}
 
 
+def test_public_export_includes_fodem_municipal_programme_and_dakar_locality(tmp_path: Path):
+    from datetime import datetime, timezone
+    from kamou_vision.collection.feed_connector import FeedCollection
+    from kamou_vision.collection.feeds import FeedItem
+    from kamou_vision.collection.store import CollectionStore
+
+    db_path = tmp_path / "collection.sqlite3"
+    items = (
+        FeedItem(
+            "sn_fodem_dakar",
+            "DAK’PROMESS : Lancement du programme pour 500 coopératives",
+            "https://fodem.sn/dakpromess-lancement/",
+            "Programme municipal de Dakar pour les coopératives.",
+            datetime(2026, 12, 20, 10, 0, tzinfo=timezone.utc),
+            "dakpromess-1",
+            "fodem-dakpromess-1",
+        ),
+        FeedItem(
+            "sn_fodem_dakar",
+            "Appel à candidatures clos : 589 dossiers reçus",
+            "https://fodem.sn/incubasport/actualites/cloture-appel-candidatures-2026/",
+            "Candidatures closes le 15 septembre 2026.",
+            datetime(2026, 12, 18, 10, 0, tzinfo=timezone.utc),
+            "incubasport-closed-1",
+            "fodem-incubasport-closed-1",
+        ),
+    )
+    collection = FeedCollection(
+        "sn_fodem_dakar",
+        "https://fodem.sn/feed/",
+        True,
+        datetime(2026, 12, 20, tzinfo=timezone.utc),
+        200,
+        "application/rss+xml",
+        2,
+        items,
+    )
+    with CollectionStore(db_path) as store:
+        store.record(collection)
+
+    exported = export_items(
+        db_path,
+        tmp_path / "no-curated-offers.json",
+        today=date(2026, 12, 26),
+        announcements_path=tmp_path / "no-announcements.json",
+    )
+    programme = next(item for item in exported if item["id"] == "sn_fodem_dakar:dakpromess-1")
+    assert programme["publication_type"] == "PROGRAMME_MUNICIPAL"
+    assert programme["country_code"] == "SN"
+    assert programme["country"] == "Sénégal"
+    assert programme["region"] == "Dakar"
+    assert programme["city"] == "Dakar"
+    assert programme["location"] == "Dakar, Sénégal"
+    assert programme["source_name"].startswith("FODEM")
+    assert programme["source_reference_url"] == "https://fodem.sn/"
+
+    closed = next(item for item in exported if item["id"] == "sn_fodem_dakar:incubasport-closed-1")
+    assert closed["publication_type"] == "PROGRAMME_MUNICIPAL"
+    assert closed["status"] == "CLOTURE"
+
+
 def test_raw_feed_items_expose_collection_date_not_a_fake_human_verification(tmp_path: Path):
     from kamou_vision.collection.store import CollectionStore
 

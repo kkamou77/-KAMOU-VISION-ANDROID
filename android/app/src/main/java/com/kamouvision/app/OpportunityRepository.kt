@@ -114,6 +114,13 @@ object OpportunityRepository {
         }
     }
 
+
+    private fun JSONObject.optionalCoordinate(key: String): Double? {
+        if (!has(key) || isNull(key)) return null
+        val value = optDouble(key, Double.NaN)
+        return value.takeIf { it.isFinite() }
+    }
+
     fun parse(payload: JSONObject): OpportunityFeed {
         require(payload.optInt("schema_version", -1) == 1) {
             "Version du format API non prise en charge"
@@ -156,7 +163,16 @@ object OpportunityRepository {
                     sourceReferenceUrl,
                     item.optString("published_at", ""),
                     item.optString("collected_at", item.optString("last_seen_at", "")),
-                    item.optString("deadline", "")
+                    item.optString("deadline", ""),
+                    item.optString("country_code", "").trim().uppercase(java.util.Locale.ROOT),
+                    item.optString("region", "").trim(),
+                    item.optString("city", "").trim(),
+                    item.optString("commune", "").trim(),
+                    item.optionalCoordinate("latitude"),
+                    item.optionalCoordinate("longitude"),
+                    item.optString("author_type", "INSTITUTIONAL").trim().uppercase(java.util.Locale.ROOT),
+                    item.optString("author_name", "").trim(),
+                    item.optString("owner_id", "").trim()
                 )
             )
         }

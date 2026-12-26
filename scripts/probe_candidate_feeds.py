@@ -80,6 +80,159 @@ def probe(entry, fetcher: SafeFetcher) -> dict:
     return row
 
 
+def probe_dakar_municipal_portal(fetcher: SafeFetcher) -> list[dict]:
+    """Teste les pages et points d'entrée courants du portail municipal, sans activer de collecte."""
+    base = "https://mairiedakar.sn"
+    source = Source(
+        "sn_dakar_city_municipality",
+        "Ville de Dakar — publications officielles",
+        base + "/",
+        frozenset({"mairiedakar.sn"}),
+        "government_news",
+    )
+    paths = (
+        "/robots.txt",
+        "/publications/actualites",
+        "/feed/",
+        "/rss.xml",
+        "/sitemap.xml",
+        "/sitemap_index.xml",
+        "/wp-json/wp/v2/posts?per_page=5",
+    )
+
+    def inspect(path: str) -> dict:
+        url = base + path
+        result = fetcher.fetch(url, source)
+        row = {
+            "url": url,
+            "http_status": result.http_status,
+            "content_type": result.content_type,
+            "fetched": result.fetched,
+            "error": result.error,
+            "status": "FETCH_FAILED",
+            "content_chars": len(result.text),
+            "preview": result.text[:300],
+        }
+        if not result.fetched:
+            return row
+        if path == "/robots.txt" and result.content_type == "text/plain":
+            directives = [
+                line.strip() for line in result.text.splitlines()
+                if line.strip() and line.lstrip().casefold().startswith(
+                    ("user-agent:", "allow:", "disallow:", "sitemap:", "content-signal:")
+                )
+            ]
+            row["robots_directives"] = directives
+            row["content_signals"] = [
+                line for line in directives if line.casefold().startswith("content-signal:")
+            ]
+            row["status"] = "ROBOTS_POLICY_READABLE"
+        elif path == "/robots.txt" and result.content_type in {"text/html", "application/xhtml+xml"}:
+            row["status"] = "ROBOTS_NOT_FOUND_HTML_FALLBACK"
+        elif result.content_type in {"text/html", "application/xhtml+xml"}:
+            lowered = result.text.casefold()
+            row["keyword_hits"] = [
+                term for term in ("appel à candidatures", "formation", "jeunesse", "programme")
+                if term in lowered
+            ]
+            row["status"] = "HTML_PAGE_READABLE"
+        elif result.content_type == "application/json":
+            row["status"] = "JSON_ENDPOINT_READABLE"
+        elif result.content_type in XML_TYPES:
+            row["status"] = "XML_ENDPOINT_READABLE"
+        else:
+            row["status"] = "UNEXPECTED_CONTENT_TYPE"
+        return row
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return list(pool.map(inspect, paths))
+
+
+def probe_fodem_portal(fetcher: SafeFetcher) -> list[dict]:
+    """Teste le portail officiel FODEM et ses points d'entrée possibles, sans activer la collecte."""
+    base = "https://fodem.sn"
+    source = Source(
+        "sn_fodem_dakar",
+        "FODEM — Fonds de Développement et de Solidarité Municipal",
+        base + "/",
+        frozenset({"fodem.sn"}),
+        "government_news",
+    )
+    paths = (
+        "/robots.txt",
+        "/",
+        "/incubasport/actualites/cloture-appel-candidatures-2026/",
+        "/demande-de-financement/",
+        "/feed/",
+        "/sitemap.xml",
+    )
+
+    def inspect(path: str) -> dict:
+        url = base + path
+        result = fetcher.fetch(url, source)
+        row = {
+            "source_id": "sn_fodem_dakar",
+            "url": url,
+            "http_status": result.http_status,
+            "content_type": result.content_type,
+            "fetched": result.fetched,
+            "error": result.error,
+            "status": "FETCH_FAILED",
+            "content_chars": len(result.text),
+            "preview": result.text[:300],
+        }
+        if not result.fetched:
+            return row
+        if path == "/robots.txt":
+            directives = [
+                line.strip() for line in result.text.splitlines()
+                if line.strip() and (
+                    line.lstrip().casefold().startswith(("user-agent:", "allow:", "disallow:", "sitemap:", "content-signal:"))
+                )
+            ]
+            row["robots_directives"] = directives
+            row["content_signals"] = [
+                line for line in directives if line.casefold().startswith("content-signal:")
+            ]
+            row["status"] = "ROBOTS_POLICY_READABLE"
+        elif result.content_type in {"text/html", "application/xhtml+xml"}:
+            lowered = result.text.casefold()
+            row["keyword_hits"] = [
+                term for term in ("candidatures", "formation", "financement", "dakar")
+                if term in lowered
+            ]
+            row["status"] = "HTML_PAGE_READABLE"
+        elif result.content_type == "application/json":
+            row["status"] = "JSON_ENDPOINT_READABLE"
+        elif result.content_type in XML_TYPES:
+            try:
+                raw = result.text.encode("utf-8")
+                parsed = parse_feed(raw, source)
+                root = ET.fromstring(raw)
+                channel = root.find("channel")
+                nodes = channel.findall("item") if channel is not None else []
+                row["item_count"] = len(nodes)
+                row["parseable_items"] = len(parsed)
+                row["sample_items"] = [
+                    {
+                        "title": item.title,
+                        "url": item.url,
+                        "published_at": item.published_at.isoformat() if item.published_at else "",
+                    }
+                    for item in parsed[:10]
+                ]
+                row["status"] = "VALID_XML_FEED" if parsed else "VALID_XML_FEED_NO_USABLE_ITEMS"
+            except (ET.ParseError, ValueError) as exc:
+                row["status"] = "INVALID_XML_FEED"
+                row["error"] = str(exc)
+        else:
+            row["status"] = "UNEXPECTED_CONTENT_TYPE"
+        return row
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return list(pool.map(inspect, paths))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default="data/candidate_feed_probe.json")
@@ -94,6 +247,8 @@ def main() -> int:
         "checked_at": datetime.now(timezone.utc).isoformat(),
         "note": "Diagnostic only: aucune source n'est activée automatiquement.",
         "results": results,
+        "municipal_portal_probe": probe_dakar_municipal_portal(fetcher),
+        "fodem_portal_probe": probe_fodem_portal(fetcher),
     }
     target = Path(args.output)
     target.parent.mkdir(parents=True, exist_ok=True)

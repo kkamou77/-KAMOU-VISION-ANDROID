@@ -225,10 +225,66 @@ SWEDEN_JOBTECH_REGISTRY: tuple[RegistryEntry, ...] = (
 )
 
 
+# Portail officiel de la Ville de Dakar : actualités, programmes et appels à candidatures.
+# Le site publie des pages municipales datées et des programmes locaux (ex. CPS, CEPEM,
+# IncubaSport), mais aucun flux RSS/API public n'a encore été validé. Source candidate
+# documentée; ne pas activer la collecte tant que le mode d'accès et les règles du site
+# ne sont pas vérifiés par un test réseau et une revue technique.
+DAKAR_MUNICIPAL_REGISTRY: tuple[RegistryEntry, ...] = (
+    RegistryEntry(
+        source_id="sn_dakar_city_municipality",
+        publisher="Ville de Dakar — publications officielles",
+        official_domain="mairiedakar.sn",
+        reference_url="https://mairiedakar.sn/publications/actualites",
+        source_kind="government_news",
+        documentary_status="DOMAINE_ET_REFERENCE_VERIFIES",
+        checked_on="2026-12-26",
+        can_support=("annonce_municipale", "programme_local", "formation", "appel_a_candidatures", "evenement_local"),
+        cannot_support=("offre_d_emploi_active_sans_avis_explicite", "recrutement_depuis_le_senegal_hors_source",
+                        "visa_ou_permis_de_travail", "eligibilite_individuelle_non_precisee"),
+        access_policy=(
+            "Portail municipal officiel présentant les publications de la Ville de Dakar. "
+            "La page Actualités est consultable et indexée publiquement. Les pages de programmes "
+            "peuvent indiquer des conditions locales, dates de dépôt et formulaires. Aucun flux "
+            "RSS, endpoint API ou droit de collecte automatisée n'a encore été confirmé. "
+            "Conserver la source et la date; vérifier l'échéance et l'éligibilité sur la page "
+            "municipale originale. Collecte désactivée jusqu'à validation technique et des règles d'accès."
+        ),
+        collection_enabled=False,
+        feed_url=None,
+        publisher_reference_url="https://mairiedakar.sn/",
+    ),
+    RegistryEntry(
+        source_id="sn_fodem_dakar",
+        publisher="FODEM — Fonds de Développement et de Solidarité Municipal de la Ville de Dakar",
+        official_domain="fodem.sn",
+        reference_url="https://fodem.sn/",
+        source_kind="government_news",
+        documentary_status="DOMAINE_ET_REFERENCE_VERIFIES",
+        checked_on="2026-12-26",
+        can_support=("programme_municipal", "formation", "accompagnement_entrepreneurial",
+                     "financement_local", "appel_a_candidatures"),
+        cannot_support=("offre_d_emploi_active_sans_avis_explicite", "financement_garanti",
+                        "visa_ou_permis_de_travail", "eligibilite_individuelle_non_verifiee"),
+        access_policy=(
+            "Site officiel du FODEM, fonds municipal de la Ville de Dakar. Le flux RSS /feed/ "
+            "est valide (10 éléments parseables). robots.txt autorise la recherche (search=yes), "
+            "interdit l'entraînement IA (ai-train=no) et limite l'usage à la référence "
+            "(use=reference). Collecter uniquement les titres, dates, descriptions et liens pour "
+            "recherche/affichage avec source; ne jamais envoyer le contenu dans un prompt LLM, "
+            "entraîner un modèle ou produire une paraphrase générative. Le classement dans "
+            "KAMOU VISION reste déterministe et lié à la source originale."
+        ),
+        collection_enabled=True,
+        feed_url="https://fodem.sn/feed/",
+        publisher_reference_url="https://fodem.sn/",
+    ),
+)
+
 # Registre historique des sources opérationnelles (Europe + portails nationaux).
 # Le catalogue européen central est ajouté par complete_registry() afin d'éviter
 # une dépendance circulaire avec europe_catalog.py.
-ALL_REGISTRY: tuple[RegistryEntry, ...] = ITALY_REGISTRY + SPAIN_REGISTRY + PORTUGAL_REGISTRY + EURES_NEWS_REGISTRY + SWEDEN_JOBTECH_REGISTRY
+ALL_REGISTRY: tuple[RegistryEntry, ...] = ITALY_REGISTRY + SPAIN_REGISTRY + PORTUGAL_REGISTRY + EURES_NEWS_REGISTRY + SWEDEN_JOBTECH_REGISTRY + DAKAR_MUNICIPAL_REGISTRY
 
 
 def complete_registry() -> tuple[RegistryEntry, ...]:

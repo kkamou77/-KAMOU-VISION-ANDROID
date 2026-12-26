@@ -27,14 +27,101 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
                 )
             }
             val feed = fetchResult.feed
+            // Public member listings are polled independently; an unavailable marketplace
+            // endpoint must not block institutional opportunity synchronization.
+            val marketplacePayload = withContext(Dispatchers.IO) {
+                runCatching { Api.getMarketplaceListings(base) }.getOrNull()
+            }
             val seen = prefs.getStringSet("seen_ids", emptySet())?.toMutableSet() ?: mutableSetOf()
             val fresh = mutableListOf<String>()
             val firstSync = !prefs.getBoolean("has_initial_sync", false)
+            val residence = UserResidence(
+                countryCode = prefs.getString("profile_country_code", "").orEmpty(),
+                country = prefs.getString("profile_country", "").orEmpty(),
+                region = prefs.getString("profile_region", "").orEmpty(),
+                city = prefs.getString("profile_city", "").orEmpty(),
+                commune = prefs.getString("profile_commune", "").orEmpty()
+            )
+            val hasResidence = listOf(
+                residence.countryCode, residence.country, residence.region,
+                residence.city, residence.commune
+            ).any { it.isNotBlank() }
+            val interestTerms = prefs.getStringSet("profile_interest_terms", emptySet())?.toSet() ?: emptySet()
+            val profileProfession = prefs.getString("profile_profession", "").orEmpty()
+            val profileSkills = prefs.getString("profile_skills", "").orEmpty()
+            val sourceBaselines = PublicationInterestMatcher.newSourceBaselines(feed.items, seen)
             for (item in feed.items) {
                 val id = item.id
                 if (id.isNotBlank() && !seen.contains(id)) {
-                    if (!firstSync) fresh.add(item.title)
-                    seen.add(id)
+                    val match = PublicationLocationMatcher.match(item, residence)
+                    val locationEligible = !hasResidence || when (match) {
+                        LocationMatchLevel.COMMUNE, LocationMatchLevel.CITY, LocationMatchLevel.REGION -> true
+                        LocationMatchLevel.COUNTRY -> residence.region.isBlank() &&
+                            residence.city.isBlank() && residence.commune.isBlank()
+                        LocationMatchLevel.NONE -> false
+                    }
+                    val notificationTypeEligible =
+                        PublicationInterestMatcher.isNotificationTypeEligible(item)
+                    val interestEligible = notificationTypeEligible &&
+                        PublicationInterestMatcher.matches(item, interestTerms, profileProfession, profileSkills) &&
+                        PublicationInterestMatcher.isWithinApplicationWindow(item)
+                    val sourceBaseline = id.substringBefore(':') in sourceBaselines
+                    if (!firstSync && !sourceBaseline && locationEligible && interestEligible) {
+                        fresh.add(item.title)
+                        seen.add(id)
+                    } else if (firstSync || sourceBaseline || !notificationTypeEligible) {
+                        // Évite les alertes historiques lors de l'activation d'une source et les actualités hors programme.
+                        seen.add(id)
+                    } else if (locationEligible && interestEligible) {
+                        seen.add(id)
+                    }
+                }
+            }
+
+            val listingArray = marketplacePayload?.optJSONArray("items")
+            if (listingArray != null) {
+                for (index in 0 until listingArray.length()) {
+                    val listing = listingArray.optJSONObject(index) ?: continue
+                    val listingId = listing.optLong("id", -1L)
+                    val title = listing.optString("title").trim()
+                    if (listingId <= 0 || title.isBlank()) continue
+                    val id = "member-marketplace-$listingId"
+                    if (seen.contains(id)) continue
+                    val publication = Opportunity(
+                        id = id,
+                        title = title,
+                        employer = listing.optString("seller_name"),
+                        country = listing.optString("country"),
+                        status = "PUBLIÉE",
+                        url = "",
+                        location = listOf(
+                            listing.optString("commune"),
+                            listing.optString("city"),
+                            listing.optString("region"),
+                            listing.optString("country")
+                        ).filter { it.isNotBlank() }.distinct().joinToString(", "),
+                        countryCode = listing.optString("country_code"),
+                        region = listing.optString("region"),
+                        city = listing.optString("city"),
+                        commune = listing.optString("commune"),
+                        latitude = if (!listing.isNull("latitude")) listing.optDouble("latitude").takeIf { it.isFinite() } else null,
+                        longitude = if (!listing.isNull("longitude")) listing.optDouble("longitude").takeIf { it.isFinite() } else null,
+                        authorType = "MEMBER",
+                        authorName = listing.optString("seller_name")
+                    )
+                    val match = PublicationLocationMatcher.match(publication, residence)
+                    val locationEligible = !hasResidence || when (match) {
+                        LocationMatchLevel.COMMUNE, LocationMatchLevel.CITY, LocationMatchLevel.REGION -> true
+                        LocationMatchLevel.COUNTRY -> residence.region.isBlank() &&
+                            residence.city.isBlank() && residence.commune.isBlank()
+                        LocationMatchLevel.NONE -> false
+                    }
+                    if (!firstSync && locationEligible) {
+                        fresh.add("Annonce locale : $title")
+                        seen.add(id)
+                    } else if (firstSync) {
+                        seen.add(id)
+                    }
                 }
             }
             prefs.edit().putStringSet("seen_ids", seen).putBoolean("has_initial_sync", true).apply()

@@ -57,3 +57,60 @@ Le portail ONDDL affiche une couche cartographique de 545 communes, alors que so
 - Le code de recherche des annonces employeurs accepte la région et la ville saisie librement.
 - Le référentiel complet des communes, villes, quartiers et villages n'est pas encore importé dans l'application.
 - Aucun nombre d'entrées locales ne doit être présenté comme une couverture complète tant que les fichiers sources n'ont pas été récupérés, validés et intégrés.
+
+
+## 5. Ville de Dakar — portail municipal officiel
+
+- Portail : https://mairiedakar.sn/
+- Publications / actualités : https://mairiedakar.sn/publications/actualites
+- Références de programmes : https://mairiedakar.sn/certificats-professionnels ; https://mairiedakar.sn/cepem
+- Le portail publie des informations municipales datées et des appels locaux. Exemple observé : IncubaSport, appel à candidatures de la Ville de Dakar via le FODEM, ouvert aux jeunes et porteurs de projets de Dakar (publication du 31 août 2026). La page CPS décrit une campagne de candidature du 13 au 19 juillet 2026 et la réserve aux jeunes résidant à Dakar; cette campagne est indiquée comme clôturée. Ces pages illustrent pourquoi les annonces municipales doivent conserver leur période, leurs critères territoriaux et leur statut.
+- La page Actualités est lisible dans l'index public. Aucun flux RSS, endpoint API ou autorisation de collecte automatisée n'a été confirmé à la date du 26 décembre 2026. Les chemins RSS, sitemap et WordPress API sont seulement des points d'entrée candidats à tester par le diagnostic CI; un code HTTP réussi ne suffira pas à lui seul à autoriser une collecte.
+- Statut dans le registre : `sn_dakar_city_municipality`, source officielle documentée, **collecte désactivée** jusqu'à validation du point d'accès, des règles de consultation et de la qualité du parsing.
+- Règle d'affichage KAMOU VISION : distinguer `PROGRAMME_MUNICIPAL`, `FORMATION`, `APPEL_A_CANDIDATURES`, `EVENEMENT_LOCAL` et `INFORMATION`; ne pas transformer une actualité municipale en offre d'emploi. Extraire explicitement commune/ville, public visé, période de dépôt, coût, pièces, formulaire officiel et date de vérification. Si la période est échue, afficher « Clôturé » et ne pas envoyer une alerte de candidature active.
+- Pour un ciblage local, une publication de la Ville de Dakar peut être proposée aux personnes dont la résidence correspond au territoire et aux conditions déclarées par le programme. Ne pas déduire l'éligibilité personnelle à partir de la seule ville de résidence.
+
+
+### FODEM — Fonds de Développement et de Solidarité Municipal
+
+- Site officiel : https://fodem.sn/
+- Page de financement : https://fodem.sn/demande-de-financement/
+- Actualités IncubaSport : https://fodem.sn/incubasport/actualites/
+- FODEM se présente comme un organisme municipal de la Ville de Dakar au service des jeunes et des femmes entrepreneurs. Ses pages présentent des programmes de formation, d'accompagnement, de formalisation et de financement.
+- La page de demande de financement indique, entre autres, une condition de domiciliation dans l'une des 19 communes de Dakar, un projet économique identifié et un accompagnement FODEM. Les montants affichés (entrepreneur individuel : 200 000 à 2 500 000 FCFA; GIE : 200 000 à 5 000 000 FCFA) doivent être présentés comme des plafonds de dispositif et non comme un financement garanti.
+- La page de clôture IncubaSport confirme que l'appel 2026 a fermé le 15 septembre 2026; il ne doit pas être affiché comme candidature ouverte.
+- Registre : `sn_fodem_dakar`, source municipale active en mode recherche/référence uniquement; aucune utilisation pour entraînement ou génération IA.
+
+
+### Diagnostic technique CI — 26 décembre 2026
+
+- Le portail `mairiedakar.sn` répond en HTTP 200 mais le collecteur sécurisé ne reçoit que le texte de titre « Dakar Mairie » (12 caractères) pour Actualités, `/feed/`, `/rss.xml`, les sitemaps, `/wp-json` et `/robots.txt`. Il reste une référence officielle consultable via l'index public, mais il n'est pas exploitable par le collecteur direct actuel.
+- Le site `fodem.sn` est directement lisible par le collecteur sécurisé : page d'accueil, page de financement et page de clôture IncubaSport. `/feed/` répond en RSS 2.0 (`application/rss+xml`) avec 10 éléments parseables; `/robots.txt` a été lu et ses directives `Content-Signal` vérifiées. La source est active pour recherche et affichage de référence seulement.
+
+
+### Décision d'activation FODEM — 26 décembre 2026
+
+- Le test réseau CI a confirmé `https://fodem.sn/feed/` en RSS 2.0, avec 10 éléments et 10 éléments parseables.
+- `robots.txt` donne `Content-Signal: search=yes,ai-train=no,use=reference`, `User-agent: *` avec `Allow: /`, et limite le blocage global au répertoire `/wp-admin/` (les robots IA nommés sont explicitement bloqués).
+- Décision technique : activer la collecte RSS FODEM uniquement pour recherche et affichage de référence, avec titre/date/description/lien et attribution à la source. Aucun contenu FODEM ne doit être envoyé à un prompt LLM, utilisé pour entraîner un modèle ou paraphrasé de manière générative. Le filtrage et le classement de KAMOU VISION restent déterministes.
+- La page IncubaSport consultée par le probe affiche explicitement « candidatures closes » et une clôture au 15 septembre 2026 : cet appel ne doit pas être présenté comme ouvert.
+- Le portail `mairiedakar.sn` reste désactivé : le collecteur ne reçoit que « Dakar Mairie » (12 caractères) pour ses pages candidates.
+
+
+### Ciblage territorial FODEM — les 19 communes de la Ville de Dakar
+
+La page officielle FODEM énumère le périmètre des 19 communes couvertes : Dakar-Plateau, Médina, Gueule Tapée-Fass-Colobane, Fann-Point E-Amitié, Grand Dakar, Biscuiterie, HLM, Hann Bel-Air, Sicap-Liberté, Dieuppeul-Derklé, Grand-Yoff, Patte d'Oie, Parcelles Assainies, Cambérène, Yoff, Ngor, Ouakam, Mermoz-Sacré-Cœur et Gorée. La page Géographie de la Ville de Dakar confirme les 19 communes réparties dans quatre arrondissements.
+
+Règle de ciblage Android : les annonces FODEM ne doivent pas être envoyées à toute la région administrative de Dakar. Elles correspondent à l'une des 19 communes listées, ou à une résidence dont la ville est explicitement « Dakar » sans commune plus précise. Si une commune est renseignée et ne fait pas partie des 19, le ciblage est refusé, même si la région est Dakar.
+
+
+### Fréquence de collecte et notification
+
+- Les quatre sources publiques actives (EURES, IRCC Canada FR, JobSearch Suède et FODEM Dakar) sont configurées pour une collecte horaire. FODEM reçoit la priorité 20; les autres sources actives la priorité 60.
+- Le workflow planifié s'exécute une fois par heure et respecte les intervalles de chaque source; les sondes diagnostiques des sources candidates ne tournent pas lors du cycle planifié.
+- L'application Android synchronise périodiquement avec WorkManager. Cela donne des mises à jour régulières, mais ne constitue pas une notification instantanée garantie; Firebase Cloud Messaging n'est pas encore configuré.
+
+
+### Publication des métadonnées dans les deux API
+
+Le même module déterministe `kamou_vision.publication_metadata` est utilisé par l'API dynamique et par l'export JSON statique Android. Les éléments FODEM gardent ainsi le même type `PROGRAMME_MUNICIPAL`, la localisation Sénégal/Dakar, le lien de source et le statut `CLOTURE` si le texte annonce explicitement la fermeture d'un appel. Cette cohérence évite qu'un programme soit correctement ciblé dans l'API serveur mais perdu dans le flux statique utilisé par l'application.

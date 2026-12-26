@@ -23,10 +23,11 @@ import java.util.concurrent.TimeUnit
 
 class MainActivity : Activity() {
     companion object {
-        const val DEFAULT_API_BASE = "https://raw.githubusercontent.com/kkamou77/-KAMOU-VISION-ANDROID/main/docs"
+        const val DEFAULT_API_BASE = BuildConfig.API_BASE_URL
         private const val VOICE_REQUEST = 710
         private const val BACKUP_EXPORT_REQUEST = 711
         private const val BACKUP_IMPORT_REQUEST = 712
+        private const val MARKETPLACE_IMAGES_REQUEST = 713
     }
 
     private val darkMode: Boolean get() = true
@@ -59,6 +60,10 @@ class MainActivity : Activity() {
     private var followedCommunityGroupIds: Set<String> = emptySet()
     // Jeton employeur conservé uniquement en mémoire, jamais en clair dans SharedPreferences.
     private var employerAccessToken: String = ""
+    // Session membre gardée en mémoire uniquement pendant l’exécution de l’application.
+    private var memberAccessToken: String = ""
+    private val marketplaceImageUris = mutableListOf<Uri>()
+    private var marketplaceImagePreview: TextView? = null
     private var pendingLocationAction: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -73,6 +78,8 @@ class MainActivity : Activity() {
         favoriteIds = prefs.getStringSet("favorite_ids", emptySet())?.toSet() ?: emptySet()
         likedOpportunityIds = prefs.getStringSet("liked_opportunity_ids", emptySet())?.toSet() ?: emptySet()
         followedCommunityGroupIds = prefs.getStringSet("followed_community_group_ids", emptySet())?.toSet() ?: emptySet()
+        memberAccessToken = SecureSessionStore.read(this)
+        selectedJobTerms = prefs.getStringSet("profile_interest_terms", emptySet())?.toList() ?: emptyList()
         try {
             val saved = org.json.JSONObject(prefs.getString("application_statuses", "{}") ?: "{}")
             saved.keys().forEach { key -> applicationStatuses[key] = saved.optString(key) }
@@ -1117,6 +1124,7 @@ class MainActivity : Activity() {
                     Toast.makeText(this, "Renseignez l'employeur, le poste et la ville.", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
+                val selectedImages = marketplaceImageUris.toList()
                 val payload = org.json.JSONObject().apply {
                     put("company", companyName)
                     put("job", jobTitle)
@@ -1264,6 +1272,377 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun readMarketplaceImage(uri: Uri): Pair<String, ByteArray> {
+        val rawType = contentResolver.getType(uri)?.lowercase(Locale.ROOT).orEmpty()
+        val contentType = when (rawType) {
+            "image/jpg", "image/jpeg" -> "image/jpeg"
+            "image/png" -> "image/png"
+            "image/webp" -> "image/webp"
+            else -> throw IllegalArgumentException("Choisissez une photo JPEG, PNG ou WebP.")
+        }
+        val bytes = java.io.ByteArrayOutputStream()
+        contentResolver.openInputStream(uri)?.use { input ->
+            val buffer = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                require(total <= 5 * 1024 * 1024) { "Chaque photo doit peser au maximum 5 Mo." }
+                bytes.write(buffer, 0, count)
+            }
+        } ?: throw IllegalArgumentException("Impossible de lire cette photo.")
+        return contentType to bytes.toByteArray()
+    }
+
+    private fun showMarketplaceComposer() {
+        marketplaceImageUris.clear()
+        marketplaceImagePreview = null
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(4))
+        }
+        fun field(hintText: String, inputType: Int = android.text.InputType.TYPE_CLASS_TEXT): EditText =
+            EditText(this).apply {
+                hint = hintText
+                this.inputType = inputType
+                setSingleLine(inputType != (android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE))
+                setTextColor(INK)
+                setHintTextColor(MUTED)
+            }
+        val title = field("Titre : réfrigérateur à vendre")
+        val category = field("Catégorie : objets, maison, véhicule, service…")
+        val description = field("Description de l’annonce")
+        description.minLines = 3
+        description.maxLines = 5
+        description.setSingleLine(false)
+        description.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        val price = field("Prix (facultatif)", android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        val currency = field("Devise (XOF par défaut)")
+        currency.setText("XOF")
+        val countryCode = field("Code pays ISO (SN, FR, IT…)")
+        countryCode.setText("SN")
+        val country = field("Pays")
+        country.setText("Sénégal")
+        val region = field("Région")
+        val city = field("Ville")
+        val commune = field("Commune / quartier")
+        val phone = field("Téléphone de contact (facultatif)", android.text.InputType.TYPE_CLASS_PHONE)
+        val displayName = field("Votre nom public")
+        val email = field("Votre adresse e-mail", android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
+        val password = field("Mot de passe (12 caractères minimum)", android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD)
+        var latitude: Double? = null
+        var longitude: Double? = null
+        val gpsStatus = text("Localisation GPS facultative : non utilisée", 11f, MUTED)
+        listOf(
+            title, category, description, price, currency, countryCode, country,
+            region, city, commune, phone, displayName, email, password
+        ).forEach { form.addView(it, params().apply { bottomMargin = dp(3) }) }
+        val imagePreview = text("Aucune photo sélectionnée (5 maximum, 5 Mo par photo)", 11f, MUTED)
+        marketplaceImagePreview = imagePreview
+        form.addView(actionButton("Choisir des photos dans la galerie", {
+            val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "image/*"
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            }
+            startActivityForResult(picker, MARKETPLACE_IMAGES_REQUEST)
+        }))
+        form.addView(imagePreview)
+        form.addView(actionButton("Ajouter ma position GPS (facultatif)", {
+            val locate = {
+                SenegalLocation.requestCurrent(this) { location ->
+                    if (location != null) {
+                        latitude = location.latitude
+                        longitude = location.longitude
+                        gpsStatus.text = "Position ajoutée à l’annonce"
+                        gpsStatus.setTextColor(GOLD)
+                    } else {
+                        latitude = null
+                        longitude = null
+                        gpsStatus.text = "Position indisponible : la ville et la commune restent utilisables"
+                    }
+                }
+            }
+            if (!SenegalLocation.hasPermission(this)) {
+                pendingLocationAction = locate
+                requestPermissions(
+                    arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), 714
+                )
+            } else locate()
+        }))
+        form.addView(gpsStatus)
+        val scroll = ScrollView(this).apply { addView(form) }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Publier une annonce")
+            .setMessage("Vendez un objet, proposez un service ou publiez une annonce. La localisation est saisie manuellement ; le GPS est facultatif.")
+            .setView(scroll)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Envoyer pour validation", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val cleanTitle = title.text.toString().trim()
+                val cleanDescription = description.text.toString().trim()
+                val cleanCity = city.text.toString().trim()
+                val code = countryCode.text.toString().trim().uppercase(Locale.ROOT)
+                val cleanEmail = email.text.toString().trim()
+                val cleanPassword = password.text.toString()
+                if (cleanTitle.length < 3 || category.text.isNullOrBlank() ||
+                    cleanDescription.length < 10 || cleanCity.length < 2 ||
+                    country.text.isNullOrBlank() || !code.matches(Regex("[A-Z]{2}")) ||
+                    cleanEmail.isBlank() || cleanPassword.length < 12
+                ) {
+                    Toast.makeText(this, "Complétez le titre, la catégorie, la description, le pays, la ville et vos identifiants.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                val priceValue = price.text.toString().trim().takeIf { it.isNotBlank() }?.toDoubleOrNull()
+                if (price.text.isNotBlank() && (priceValue == null || priceValue < 0)) {
+                    price.error = "Prix invalide"
+                    return@setOnClickListener
+                }
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                val base = (prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
+                val usesStaticFeed = runCatching {
+                    Api.normalizeBase(base) == Api.normalizeBase(DEFAULT_API_BASE)
+                }.getOrDefault(false)
+                if (usesStaticFeed) {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                    Toast.makeText(
+                        this,
+                        "Le serveur de publication n'est pas encore configuré. L'adresse actuelle ne sert que le flux public.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@setOnClickListener
+                }
+                val selectedImages = marketplaceImageUris.toList()
+                val cleanDisplayName = displayName.text.toString().trim().ifBlank { "Membre KAMOU VISION" }
+                val payload = org.json.JSONObject().apply {
+                    put("title", cleanTitle)
+                    put("category", category.text.toString().trim())
+                    put("description", cleanDescription)
+                    if (priceValue != null) put("price", priceValue)
+                    put("currency", currency.text.toString().trim().uppercase(Locale.ROOT).ifBlank { "XOF" })
+                    put("country_code", code)
+                    put("country", country.text.toString().trim())
+                    put("region", region.text.toString().trim())
+                    put("city", cleanCity)
+                    put("commune", commune.text.toString().trim())
+                    put("contact_phone", phone.text.toString().trim())
+                    if (latitude != null && longitude != null) {
+                        put("latitude", latitude!!)
+                        put("longitude", longitude!!)
+                    }
+                }
+                Thread {
+                    try {
+                        var token = memberAccessToken
+                        if (token.isBlank()) {
+                            try {
+                                Api.registerMember(base, cleanEmail, cleanDisplayName, cleanPassword)
+                            } catch (error: ApiHttpException) {
+                                if (error.statusCode != 409) throw error
+                                // Seul un compte déjà existant passe directement par la connexion.
+                            }
+                            token = Api.loginMember(base, cleanEmail, cleanPassword)
+                            memberAccessToken = token
+                            SecureSessionStore.save(this, token)
+                        }
+                        fun uploadAndPublish(sessionToken: String): org.json.JSONObject {
+                            val uploadedImages = org.json.JSONArray()
+                            selectedImages.forEach { imageUri ->
+                                val (mimeType, imageBytes) = readMarketplaceImage(imageUri)
+                                val upload = Api.uploadMarketplaceImage(base, sessionToken, mimeType, imageBytes)
+                                uploadedImages.put(upload.getString("image_url"))
+                            }
+                            payload.put("image_urls", uploadedImages)
+                            return Api.createMarketplaceListing(base, sessionToken, payload)
+                        }
+                        val result = try {
+                            uploadAndPublish(token)
+                        } catch (error: ApiHttpException) {
+                            if (error.statusCode != 401) throw error
+                            // Renouvelle une session expirée/révoquée une seule fois avec les identifiants saisis.
+                            token = Api.loginMember(base, cleanEmail, cleanPassword)
+                            memberAccessToken = token
+                            SecureSessionStore.save(this, token)
+                            uploadAndPublish(token)
+                        }
+                        runOnUiThread {
+                            dialog.dismiss()
+                            Toast.makeText(this, result.optString("message", "Annonce envoyée pour modération."), Toast.LENGTH_LONG).show()
+                        }
+                    } catch (error: Exception) {
+                        runOnUiThread {
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                            Toast.makeText(this, error.message ?: "Publication impossible. Vérifiez le serveur et vos identifiants.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }.start()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showMyMarketplaceListings() {
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(4))
+        }
+        val email = EditText(this).apply {
+            hint = "Adresse e-mail du compte"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            setSingleLine(true)
+            setTextColor(INK)
+            setHintTextColor(MUTED)
+        }
+        val password = EditText(this).apply {
+            hint = "Mot de passe"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
+            setTextColor(INK)
+            setHintTextColor(MUTED)
+        }
+        form.addView(email)
+        form.addView(password)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Mes annonces")
+            .setMessage("Connectez-vous pour consulter vos annonces et retirer celles que vous ne souhaitez plus afficher.")
+            .setView(form)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Afficher mes annonces", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val cleanEmail = email.text.toString().trim()
+                val cleanPassword = password.text.toString()
+                if (cleanEmail.isBlank() || cleanPassword.isBlank()) {
+                    Toast.makeText(this, "Saisissez votre adresse e-mail et votre mot de passe.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                val base = (prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
+                val usesStaticFeed = runCatching {
+                    Api.normalizeBase(base) == Api.normalizeBase(DEFAULT_API_BASE)
+                }.getOrDefault(false)
+                if (usesStaticFeed) {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                    Toast.makeText(this, "Le serveur des comptes et des annonces n'est pas encore configuré.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                Thread {
+                    try {
+                        var token = memberAccessToken
+                        val listings = if (token.isNotBlank()) {
+                            try {
+                                Api.getMemberListings(base, token)
+                            } catch (error: ApiHttpException) {
+                                if (error.statusCode != 401) throw error
+                                token = Api.loginMember(base, cleanEmail, cleanPassword)
+                                memberAccessToken = token
+                                SecureSessionStore.save(this, token)
+                                Api.getMemberListings(base, token)
+                            }
+                        } else {
+                            token = Api.loginMember(base, cleanEmail, cleanPassword)
+                            memberAccessToken = token
+                            SecureSessionStore.save(this, token)
+                            Api.getMemberListings(base, token)
+                        }
+                        runOnUiThread {
+                            dialog.dismiss()
+                            val items = listings.optJSONArray("items")
+                            val list = LinearLayout(this).apply {
+                                orientation = LinearLayout.VERTICAL
+                                setPadding(dp(14), dp(10), dp(14), dp(10))
+                            }
+                            if (items == null || items.length() == 0) {
+                                list.addView(text("Vous n'avez pas encore publié d'annonce.", 14f, MUTED))
+                            } else {
+                                for (index in 0 until items.length()) {
+                                    val item = items.optJSONObject(index) ?: continue
+                                    val listingId = item.optLong("id", -1L)
+                                    val row = LinearLayout(this).apply {
+                                        orientation = LinearLayout.VERTICAL
+                                        setPadding(dp(10), dp(10), dp(10), dp(10))
+                                        background = android.graphics.drawable.GradientDrawable().apply {
+                                            setColor(SURFACE)
+                                            cornerRadius = dp(12).toFloat()
+                                            setStroke(dp(1), BORDER)
+                                        }
+                                    }
+                                    row.addView(text(item.optString("title"), 15f, INK, true))
+                                    row.addView(text(
+                                        listOf(item.optString("commune"), item.optString("city"), item.optString("country"))
+                                            .filter { it.isNotBlank() }.distinct().joinToString(", "),
+                                        12f, MUTED
+                                    ))
+                                    val removed = !item.isNull("removed_at") && item.has("removed_at")
+                                    val state = text(
+                                        if (removed) "Annonce retirée" else "Statut : ${item.optString("status")}",
+                                        12f, if (removed) MUTED else GOLD, true
+                                    )
+                                    row.addView(state)
+                                    if (!removed && listingId > 0) {
+                                        lateinit var removeButton: View
+                                        removeButton = actionButton("Retirer cette annonce", {
+                                            AlertDialog.Builder(this)
+                                                .setTitle("Retirer l'annonce ?")
+                                                .setMessage("Elle ne sera plus visible dans le fil public.")
+                                                .setNegativeButton("Garder", null)
+                                                .setPositiveButton("Retirer") { _, _ ->
+                                                    removeButtonSafe(base, token, listingId, state) {
+                                                        state.text = "Annonce retirée"
+                                                        state.setTextColor(MUTED)
+                                                        removeButton.visibility = View.GONE
+                                                    }
+                                                }
+                                                .show()
+                                        })
+                                        row.addView(removeButton)
+                                    }
+                                    list.addView(row, params().apply { bottomMargin = dp(8) })
+                                }
+                            }
+                            val scroll = ScrollView(this).apply { addView(list) }
+                            AlertDialog.Builder(this)
+                                .setTitle("Mes annonces (${items?.length() ?: 0})")
+                                .setView(scroll)
+                                .setPositiveButton("Fermer", null)
+                                .show()
+                        }
+                    } catch (error: Exception) {
+                        runOnUiThread {
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                            Toast.makeText(this, error.message ?: "Impossible de charger vos annonces.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }.start()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun removeButtonSafe(
+        base: String,
+        token: String,
+        listingId: Long,
+        state: TextView,
+        onRemoved: () -> Unit
+    ) {
+        Thread {
+            try {
+                Api.removeMemberListing(base, token, listingId)
+                runOnUiThread { onRemoved() }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    Toast.makeText(this, error.message ?: "Retrait impossible.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
+    }
+
     private fun buildSocialComposer(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -1298,6 +1677,12 @@ class MainActivity : Activity() {
             actions.addView(button, LinearLayout.LayoutParams(0, dp(38), 1f))
         }
         addView(actions)
+        addView(actionButton("Vendre un objet / publier une annonce", { showMarketplaceComposer() }, primary = true).apply {
+            setTextSize(13f)
+        }, params().apply { topMargin = dp(8) })
+        addView(actionButton("Mes annonces", { showMyMarketplaceListings() }).apply {
+            setTextSize(13f)
+        }, params().apply { topMargin = dp(6) })
     }
 
     private fun buildHomeBannerCarousel(): ViewFlipper {
@@ -1871,6 +2256,10 @@ class MainActivity : Activity() {
             "languages" to "Langues parlées",
             "nationality" to "Nationalité",
             "country" to "Pays de résidence actuel",
+            "country_code" to "Code pays ISO (SN, FR, IT…)",
+            "region" to "Région de résidence",
+            "city" to "Ville de résidence pour les alertes locales",
+            "commune" to "Commune / quartier de résidence",
             "email" to "Adresse e-mail (facultatif)",
             "phone" to "Téléphone (facultatif)"
         )
@@ -1976,18 +2365,52 @@ class MainActivity : Activity() {
                     .setNegativeButton("Annuler", null)
                     .create()
                 fun applyCountry(selection: String) {
+                    // Keep multilingual terms because official feeds often retain the employer's language.
                     selectedJobTerms = when (which) {
-                        0 -> listOf("maçon", "maçonnerie", "bâtiment", "coffreur", "ferrailleur")
-                        1 -> listOf("agriculture", "agricole", "élevage", "ferme", "saisonnier")
-                        2 -> listOf("usine", "production", "ouvrier", "fabrication", "industrie")
-                        3 -> listOf("hôtel", "restaurant", "cuisine", "serveur", "hôtellerie")
-                        4 -> listOf("nettoyage", "agent", "propreté", "entretien")
-                        5 -> listOf("transport", "logistique", "chauffeur", "entrepôt", "magasinier")
-                        6 -> listOf("pêche", "marin", "poisson", "aquaculture", "manutention")
-                        7 -> listOf("service", "manutention", "emballage", "conditionnement", "préparateur", "agent")
-                        8 -> listOf("formation", "apprentissage", "alternance", "stage", "apprenti")
+                        0 -> listOf(
+                            "maçon", "maçonnerie", "bâtiment", "coffreur", "ferrailleur", "gros œuvre",
+                            "construction", "mason", "bricklayer", "concrete worker", "formwork", "rebar",
+                            "murare", "betongarbetare", "armerare", "muratore", "carpentiere",
+                            "pedreiro", "cofrador", "armador", "construção"
+                        )
+                        1 -> listOf(
+                            "agriculture", "agricole", "agricoltura", "élevage", "ferme", "saisonnier",
+                            "farm worker", "farm labourer", "greenhouse", "livestock", "agricultural worker"
+                        )
+                        2 -> listOf(
+                            "usine", "production", "ouvrier", "fabrication", "industrie", "factory",
+                            "manufacturing", "warehouse", "packaging", "lagermedarbetare", "lagerarbetare"
+                        )
+                        3 -> listOf(
+                            "hôtel", "hotel", "restaurant", "cuisine", "serveur", "hôtellerie",
+                            "hospitality", "waiter", "chef", "kock", "kitchen"
+                        )
+                        4 -> listOf(
+                            "nettoyage", "agent", "propreté", "entretien", "cleaning", "cleaner",
+                            "lokalvård", "städtjänst", "janitor"
+                        )
+                        5 -> listOf(
+                            "transport", "logistique", "chauffeur", "entrepôt", "magasinier",
+                            "logistics", "driver", "warehouse worker", "forklift", "truck driver"
+                        )
+                        6 -> listOf(
+                            "pêche", "marin", "poisson", "aquaculture", "manutention", "fishing",
+                            "fishery", "fish processing", "seafood", "maritime"
+                        )
+                        7 -> listOf(
+                            "service", "manutention", "emballage", "conditionnement", "préparateur",
+                            "agent", "handling", "packer", "packing", "general worker"
+                        )
+                        8 -> listOf(
+                            "formation", "apprentissage", "alternance", "stage", "apprenti",
+                            "training", "apprenticeship", "apprentice", "vocational"
+                        )
                         else -> emptyList()
                     }
+                    prefs.edit()
+                        .putStringSet("profile_interest_terms", selectedJobTerms.toSet())
+                        .putString("profile_interest_label", job)
+                        .apply()
                     selectedCountryFilter = when {
                         selection == "Tous les pays" -> ""
                         selection.endsWith(" — tous les pays") -> {
@@ -2498,6 +2921,32 @@ class MainActivity : Activity() {
             if (!spoken.isNullOrBlank()) searchField.setText(spoken)
             return
         }
+        if (requestCode == MARKETPLACE_IMAGES_REQUEST) {
+            val selected = mutableListOf<Uri>()
+            val clip = data?.clipData
+            if (clip != null) {
+                for (index in 0 until minOf(clip.itemCount, 5)) {
+                    selected.add(clip.getItemAt(index).uri)
+                }
+            } else {
+                data?.data?.let { selected.add(it) }
+            }
+            marketplaceImageUris.clear()
+            marketplaceImageUris.addAll(selected.distinct().take(5))
+            marketplaceImageUris.forEach { selectedUri ->
+                runCatching {
+                    contentResolver.takePersistableUriPermission(
+                        selectedUri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                }
+            }
+            marketplaceImagePreview?.text = if (marketplaceImageUris.isEmpty()) {
+                "Aucune photo sélectionnée"
+            } else {
+                "${marketplaceImageUris.size} photo(s) sélectionnée(s) · JPEG, PNG ou WebP · 5 Mo maximum chacune"
+            }
+            return
+        }
         val uri = data?.data ?: return
         try {
             when (requestCode) {
@@ -2546,6 +2995,89 @@ class MainActivity : Activity() {
         renderOpportunities()
     }
 
+    private fun loadMarketplaceThumbnail(base: String, imagePath: String, target: ImageView) {
+        Thread {
+            try {
+                val bytes = Api.getMarketplaceImageBytes(base, imagePath)
+                val bitmap = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    ?: throw IllegalArgumentException("Image illisible")
+                runOnUiThread {
+                    target.setImageBitmap(bitmap)
+                    target.contentDescription = "Photo de l'annonce"
+                }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    target.contentDescription = "Photo indisponible"
+                }
+            }
+        }.start()
+    }
+
+    private fun fetchMarketplaceOpportunities(base: String): List<Opportunity> {
+        val payload = Api.getMarketplaceListings(base)
+        val items = payload.optJSONArray("items") ?: return emptyList()
+        val mapped = ArrayList<Opportunity>(items.length())
+        for (index in 0 until items.length()) {
+            val item = items.optJSONObject(index) ?: continue
+            val id = item.optLong("id", -1L)
+            val title = item.optString("title").trim()
+            if (id <= 0 || title.isBlank()) continue
+            val city = item.optString("city").trim()
+            val commune = item.optString("commune").trim()
+            val region = item.optString("region").trim()
+            val country = item.optString("country").trim()
+            val location = listOf(commune, city, region, country)
+                .filter { it.isNotBlank() }.distinct().joinToString(", ")
+            val lat = if (item.has("latitude") && !item.isNull("latitude")) item.optDouble("latitude").takeIf { it.isFinite() } else null
+            val lon = if (item.has("longitude") && !item.isNull("longitude")) item.optDouble("longitude").takeIf { it.isFinite() } else null
+            val price = if (item.has("price") && !item.isNull("price")) {
+                val amount = item.optDouble("price")
+                if (amount.isFinite()) " · ${java.lang.String.format(java.util.Locale.FRANCE, "%,.0f", amount)} ${item.optString("currency", "XOF")}" else ""
+            } else ""
+            val description = item.optString("description").trim()
+            val images = item.optJSONArray("image_urls")
+            val imageUrls = buildList {
+                if (images != null) {
+                    for (imageIndex in 0 until images.length()) {
+                        val imagePath = images.optString(imageIndex).trim()
+                        if (imagePath.startsWith("/api/v1/marketplace/images/")) add(imagePath)
+                    }
+                }
+            }.take(5)
+            val imageCount = imageUrls.size
+            mapped.add(
+                Opportunity(
+                    id = "member-marketplace-$id",
+                    title = title,
+                    employer = item.optString("seller_name").ifBlank { "Membre KAMOU VISION" },
+                    country = country,
+                    status = "PUBLIÉE",
+                    url = "",
+                    summary = description + price + if (imageCount > 0) " · $imageCount photo(s)" else "",
+                    location = location,
+                    publicationType = "MEMBER_LISTING",
+                    category = item.optString("category").ifBlank { "Annonces des membres" },
+                    sourceName = "Marketplace KAMOU VISION",
+                    publishedAt = item.optLong("created_at", 0L).takeIf { it > 0 }?.let {
+                        java.time.Instant.ofEpochSecond(it).toString()
+                    }.orEmpty(),
+                    countryCode = item.optString("country_code"),
+                    region = region,
+                    city = city,
+                    commune = commune,
+                    latitude = lat,
+                    longitude = lon,
+                    authorType = "MEMBER",
+                    authorName = item.optString("seller_name"),
+                    ownerId = "",
+                    contactPhone = item.optString("contact_phone"),
+                    imageUrls = imageUrls
+                )
+            )
+        }
+        return mapped
+    }
+
     private fun refresh() {
         val base = (prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
         status.text = "Connexion au serveur…"
@@ -2553,15 +3085,20 @@ class MainActivity : Activity() {
             try {
                 val fetchResult = OpportunityRepository.fetchAndCacheWithFallback(this, base, DEFAULT_API_BASE)
                 val feed = fetchResult.feed
+                // Marketplace is additive: a marketplace outage never hides official opportunities.
+                val marketplace = runCatching { fetchMarketplaceOpportunities(base) }.getOrElse { emptyList() }
+                val combined = uniqueOpportunities(feed.items + marketplace)
                 runOnUiThread {
-                    opportunities = uniqueOpportunities(feed.items)
+                    opportunities = combined
                     val generatedAt = feed.generatedAt
                         .replace("T", " ").take(19).ifBlank { "date inconnue" }
                     val updatedLabel = generatedAt.takeIf { it != "date inconnue" }?.let { " · $it UTC" }.orEmpty()
+                    val total = combined.size
+                    val memberCount = marketplace.size
                     status.text = when {
-                        fetchResult.fallbackUsed -> "Flux public chargé · ${feed.items.size} publications$updatedLabel"
-                        feed.items.isEmpty() -> "Aucune publication dans le flux$updatedLabel"
-                        else -> "Connexion Internet OK · ${feed.items.size} publications chargées$updatedLabel"
+                        fetchResult.fallbackUsed -> "Flux public chargé · $total publications dont $memberCount annonces de membres$updatedLabel"
+                        total == 0 -> "Aucune publication disponible$updatedLabel"
+                        else -> "Connexion Internet OK · $total publications dont $memberCount annonces de membres$updatedLabel"
                     }
                     renderOpportunities()
                 }
@@ -2655,7 +3192,11 @@ class MainActivity : Activity() {
                 normalizeMatchText(row.employer),
                 normalizeMatchText(row.country)
             ).joinToString("|")
-            val key = if (urlKey.isNotBlank()) "url:$urlKey" else "content:$contentKey"
+            val key = when {
+                urlKey.isNotBlank() -> "url:$urlKey"
+                row.id.startsWith("member-marketplace-") -> "id:${row.id}"
+                else -> "content:$contentKey"
+            }
             key.isNotBlank() && seen.add(key)
         }
     }
@@ -2801,6 +3342,16 @@ class MainActivity : Activity() {
             item.addView(text(publicationDateLabel, 12f, MUTED).apply {
                 setPadding(0, 0, 0, dp(3))
             })
+            if (row.authorType.equals("MEMBER", ignoreCase = true) && row.contactPhone.isNotBlank()) {
+                item.addView(actionButton("Contacter le vendeur", {
+                    val cleanPhone = row.contactPhone.trim()
+                    try {
+                        startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", cleanPhone, null)))
+                    } catch (_: Exception) {
+                        Toast.makeText(this, "Impossible d'ouvrir le composeur téléphonique.", Toast.LENGTH_LONG).show()
+                    }
+                }, true).apply { layoutParams = params().apply { topMargin = dp(6); bottomMargin = dp(6) } })
+            }
             val freshnessLabel = publicationFreshnessLabel(row.publishedAt)
             val freshnessColor = if (freshnessLabel.startsWith("Information ancienne") ||
                 freshnessLabel.startsWith("Date inconnue")) {
@@ -2831,8 +3382,10 @@ class MainActivity : Activity() {
                 contentDescription = "Lieu de travail : $placeLabel, ${row.country}"
             })
             val coordinates = Regex("^\\s*(-?\\d+(?:\\.\\d+)?)\\s*[,;]\\s*(-?\\d+(?:\\.\\d+)?)\\s*$").matchEntire(offerLocation)
-            val lat = coordinates?.groupValues?.get(1)?.toDoubleOrNull()
-            val lon = coordinates?.groupValues?.get(2)?.toDoubleOrNull()
+            val parsedLat = coordinates?.groupValues?.get(1)?.toDoubleOrNull()
+            val parsedLon = coordinates?.groupValues?.get(2)?.toDoubleOrNull()
+            val lat = row.latitude ?: parsedLat
+            val lon = row.longitude ?: parsedLon
             val exact = lat != null && lon != null && lat in -90.0..90.0 && lon in -180.0..180.0
             if (offerLocation.isNotBlank()) {
                 val mapQuery = if (exact) "$lat,$lon" else "$offerLocation, ${row.country}"
@@ -2848,6 +3401,30 @@ class MainActivity : Activity() {
             } else {
                 item.addView(text("GPS non communiqué par la source", 11f, MUTED))
             }
+            if (row.authorType.equals("MEMBER", ignoreCase = true) && row.imageUrls.isNotEmpty()) {
+                val photoStrip = android.widget.HorizontalScrollView(this).apply {
+                    isHorizontalScrollBarEnabled = false
+                    setPadding(0, dp(8), 0, dp(8))
+                }
+                val photoRow = horizontalRow()
+                row.imageUrls.take(5).forEachIndexed { imageIndex, imagePath ->
+                    val thumbnail = ImageView(this).apply {
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        setBackgroundColor(SURFACE)
+                        contentDescription = "Photo ${imageIndex + 1} de l'annonce"
+                    }
+                    photoRow.addView(thumbnail, LinearLayout.LayoutParams(dp(112), dp(112)).apply {
+                        rightMargin = dp(8)
+                    })
+                    loadMarketplaceThumbnail(
+                        (prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE },
+                        imagePath,
+                        thumbnail
+                    )
+                }
+                photoStrip.addView(photoRow)
+                item.addView(photoStrip)
+            }
             opportunityMatchScore(row)?.let { score ->
                 item.addView(text("Compatibilité indicative avec votre profil : $score %", 13f, GOLD, true).apply {
                     setPadding(0, dp(4), 0, dp(5))
@@ -2860,7 +3437,26 @@ class MainActivity : Activity() {
                 }, params().apply { bottomMargin = dp(8) })
             }
             val isGovernmentProgram = row.publicationType == "PROGRAMME_GOUVERNEMENTAL"
+            val isMunicipalProgram = row.publicationType == "PROGRAMME_MUNICIPAL"
+            val normalizedProgramStatus = normalizeMatchText(row.status)
+            val isMunicipalProgramClosed = normalizedProgramStatus.contains("clot") ||
+                normalizedProgramStatus.contains("closed") || normalizedProgramStatus.contains("expired")
+            val isMunicipalProgramPastDeadline = normalizedProgramStatus == "a reverifier" ||
+                normalizedProgramStatus.contains("expire")
+            if (isMunicipalProgram) {
+                item.addView(text("PROGRAMME MUNICIPAL", 11f, GOLD, true).apply {
+                    setPadding(0, dp(3), 0, dp(5))
+                })
+            }
             val statusText = when {
+                row.authorType.equals("MEMBER", ignoreCase = true) ->
+                    "Annonce publiée après modération — confirmer la disponibilité avec le vendeur"
+                isMunicipalProgram && isMunicipalProgramClosed ->
+                    "Programme municipal clôturé — consulter la source pour les prochaines sessions"
+                isMunicipalProgram && isMunicipalProgramPastDeadline ->
+                    "Date limite annoncée passée — vérifier le statut sur le portail municipal"
+                isMunicipalProgram ->
+                    "Programme municipal — vérifier le public visé, la commune, les conditions et les dates"
                 isGovernmentProgram && row.status == "A_REVÉRIFIER" ->
                     "Échéance annoncée passée — statut actuel à confirmer sur la source officielle"
                 isGovernmentProgram && row.status == "OUVERT_AUX_EMPLOYEURS" ->
@@ -2869,7 +3465,9 @@ class MainActivity : Activity() {
                     "Statut : ${row.status}"
                 else -> "À vérifier — ne signifie pas que l'embauche ou le visa est confirmé"
             }
-            val statusColor = if ((isGovernmentProgram && row.status == "OUVERT_AUX_EMPLOYEURS") ||
+            val statusColor = if (row.authorType.equals("MEMBER", ignoreCase = true) ||
+                isMunicipalProgram ||
+                (isGovernmentProgram && row.status == "OUVERT_AUX_EMPLOYEURS") ||
                 (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true))) {
                 GOLD
             } else 0xFFD4AF37.toInt()
