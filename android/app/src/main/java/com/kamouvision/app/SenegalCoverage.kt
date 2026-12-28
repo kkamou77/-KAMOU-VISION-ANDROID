@@ -7,8 +7,11 @@ import android.location.Location
 import android.location.LocationManager
 import android.location.LocationListener
 import android.os.Build
+import android.os.CancellationSignal
+import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
+import java.util.concurrent.atomic.AtomicBoolean
 import java.text.Normalizer
 import java.util.Locale
 
@@ -68,6 +71,9 @@ object SenegalCoverage {
  * ou ACCESS_FINE_LOCATION avant d'appeler lastKnown().
  */
 object SenegalLocation {
+    private const val LOCATION_TIMEOUT_MS = 15_000L
+    private const val MAX_LAST_KNOWN_AGE_MS = 30 * 60 * 1000L
+
     fun hasPermission(context: Context): Boolean {
         val coarse = ContextCompat.checkSelfPermission(
             context, Manifest.permission.ACCESS_COARSE_LOCATION
@@ -78,6 +84,17 @@ object SenegalLocation {
         return coarse || fine
     }
 
+    /** Pure timestamp check, kept separate so freshness rules can be unit-tested. */
+    internal fun isRecentLocationTimestamp(locationTimeMs: Long, nowMs: Long, maxAgeMs: Long = MAX_LAST_KNOWN_AGE_MS): Boolean {
+        val age = nowMs - locationTimeMs
+        return maxAgeMs >= 0 && age in 0..maxAgeMs
+    }
+
+    /**
+     * Obtain one current fix only after an explicit user action.
+     * Every path completes once, times out after 15 seconds, and falls back only
+     * to a last-known fix no older than 30 minutes. No background updates are kept.
+     */
     fun requestCurrent(context: Context, callback: (Location?) -> Unit) {
         if (!hasPermission(context)) {
             callback(null)
@@ -96,28 +113,48 @@ object SenegalLocation {
             callback(lastKnown(context))
             return
         }
+
+        val handler = Handler(Looper.getMainLooper())
+        val completed = AtomicBoolean(false)
+        var cancellationSignal: CancellationSignal? = null
+        var listener: LocationListener? = null
+        lateinit var timeout: Runnable
+        fun finish(location: Location?) {
+            if (!completed.compareAndSet(false, true)) return
+            handler.removeCallbacks(timeout)
+            try { cancellationSignal?.cancel() } catch (_: Exception) {}
+            try { listener?.let { manager.removeUpdates(it) } } catch (_: Exception) {}
+            val now = System.currentTimeMillis()
+            val fresh = location?.takeIf { isRecentLocationTimestamp(it.time, now) }
+            callback(fresh ?: lastKnown(context))
+        }
+        timeout = Runnable { finish(null) }
+        handler.postDelayed(timeout, LOCATION_TIMEOUT_MS)
+
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                manager.getCurrentLocation(provider, null, context.mainExecutor) { location ->
-                    callback(location ?: lastKnown(context))
+                val signal = CancellationSignal()
+                cancellationSignal = signal
+                manager.getCurrentLocation(provider, signal, context.mainExecutor) { location ->
+                    finish(location)
                 }
             } else {
                 @Suppress("DEPRECATION")
-                manager.requestSingleUpdate(provider, object : LocationListener {
-                    override fun onLocationChanged(location: Location) {
-                        try { manager.removeUpdates(this) } catch (_: Exception) {}
-                        callback(location)
-                    }
+                val singleListener = object : LocationListener {
+                    override fun onLocationChanged(location: Location) = finish(location)
                     @Deprecated("Deprecated by Android")
                     override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
                     override fun onProviderEnabled(provider: String) {}
-                    override fun onProviderDisabled(provider: String) {}
-                }, Looper.getMainLooper())
+                    override fun onProviderDisabled(provider: String) = finish(null)
+                }
+                listener = singleListener
+                @Suppress("DEPRECATION")
+                manager.requestSingleUpdate(provider, singleListener, Looper.getMainLooper())
             }
         } catch (_: SecurityException) {
-            callback(null)
+            finish(null)
         } catch (_: Exception) {
-            callback(lastKnown(context))
+            finish(null)
         }
     }
 
@@ -126,13 +163,13 @@ object SenegalLocation {
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
             ?: return null
         return try {
+            val now = System.currentTimeMillis()
             val providers = manager.getProviders(true)
             providers.mapNotNull { provider ->
                 try { manager.getLastKnownLocation(provider) }
                 catch (_: SecurityException) { null }
             }.maxByOrNull { it.time }?.takeIf { location ->
-                val age = System.currentTimeMillis() - location.time
-                age in 0..(6 * 60 * 60 * 1000L)
+                isRecentLocationTimestamp(location.time, now)
             }
         } catch (_: SecurityException) {
             null
