@@ -68,13 +68,27 @@ class SenegalLocationFreshnessTest {
     }
 
     @Test
-    fun rejectsLastKnownFixOlderThanThirtyMinutes() {
-        assertFalse(SenegalLocation.isRecentLocationTimestamp(1_000_000L, 1_000_000L + 30 * 60 * 1000L + 1))
+    fun rejectsLastKnownFixOlderThanTwoMinutes() {
+        assertFalse(SenegalLocation.isRecentLocationTimestamp(1_000_000L, 1_000_000L + 2 * 60 * 1000L + 1))
     }
 
     @Test
     fun rejectsFutureTimestampsAndNegativeAgeLimits() {
         assertFalse(SenegalLocation.isRecentLocationTimestamp(2_000_000L, 1_000_000L))
         assertFalse(SenegalLocation.isRecentLocationTimestamp(1_000_000L, 1_000_000L, -1))
+    }
+
+    @Test
+    fun acceptsKnownAccuracyWithinFiveKilometres() {
+        assertTrue(SenegalLocation.isAcceptableAccuracy(750f))
+        assertTrue(SenegalLocation.isAcceptableAccuracy(5_000f))
+    }
+
+    @Test
+    fun rejectsMissingInvalidOrExcessiveAccuracy() {
+        assertFalse(SenegalLocation.isAcceptableAccuracy(100f, hasAccuracy = false))
+        assertFalse(SenegalLocation.isAcceptableAccuracy(0f))
+        assertFalse(SenegalLocation.isAcceptableAccuracy(Float.NaN))
+        assertFalse(SenegalLocation.isAcceptableAccuracy(5_001f))
     }
 }
