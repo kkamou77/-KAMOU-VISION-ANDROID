@@ -104,7 +104,11 @@ class MainActivity : Activity() {
             if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
                 action?.invoke()
             } else {
-                Toast.makeText(this, "La localisation est facultative. Vous pouvez continuer en choisissant une région et une ville.", Toast.LENGTH_LONG).show()
+                AlertDialog.Builder(this)
+                    .setTitle("Localisation non autorisée")
+                    .setMessage("La localisation est facultative. Aucune position n'a été partagée. Vous pouvez continuer en choisissant une région et une ville.")
+                    .setPositiveButton("Continuer sans GPS", null)
+                    .show()
             }
         }
     }
