@@ -38,3 +38,23 @@ class SenegalCoverageTest {
         assertEquals(null, SenegalCoverage.regionCode("Région inconnue"))
     }
 }
+
+
+class SenegalEmployerServiceConfigTest {
+    @Test
+    fun missingEndpointStaysUnconfigured() {
+        org.junit.Assert.assertNull(SenegalEmployerServiceConfig.configuredBase(null))
+        org.junit.Assert.assertNull(SenegalEmployerServiceConfig.configuredBase(""))
+        org.junit.Assert.assertNull(SenegalEmployerServiceConfig.configuredBase("   "))
+    }
+
+    @Test
+    fun acceptsOnlyAnExplicitHttpsEmployerEndpoint() {
+        assertEquals("https://employers.example.sn", SenegalEmployerServiceConfig.configuredBase(" https://employers.example.sn/ "))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsAnInsecureEmployerEndpoint() {
+        SenegalEmployerServiceConfig.configuredBase("http://employers.example.sn")
+    }
+}
