@@ -118,7 +118,7 @@ object SenegalLocation {
         val completed = AtomicBoolean(false)
         var cancellationSignal: CancellationSignal? = null
         var listener: LocationListener? = null
-        lateinit var timeout: Runnable
+        var timeout = Runnable { }
         fun finish(location: Location?) {
             if (!completed.compareAndSet(false, true)) return
             handler.removeCallbacks(timeout)
