@@ -2570,16 +2570,10 @@ class MainActivity : Activity() {
                 val feed = fetchResult.feed
                 runOnUiThread {
                     opportunities = uniqueOpportunities(feed.items)
-                    val generatedAt = feed.generatedAt
-                        .replace("T", " ").take(19).ifBlank { "date inconnue" }
-                    val updatedLabel = generatedAt.takeIf { it != "date inconnue" }?.let { " · $it UTC" }.orEmpty()
                     status.visibility = View.GONE
                     renderOpportunities()
                 }
             } catch (e: Exception) {
-                val reason = (e.localizedMessage ?: e.javaClass.simpleName)
-                    .replace("\\s+".toRegex(), " ")
-                    .take(140)
                 runOnUiThread {
                     status.text = if (opportunities.isEmpty()) {
                         "Impossible de charger les publications. Vérifiez votre connexion Internet puis réessayez."
