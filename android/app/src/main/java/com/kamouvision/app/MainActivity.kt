@@ -496,8 +496,8 @@ class MainActivity : Activity() {
                     System.currentTimeMillis() - cachedAt < 30L * 24 * 60 * 60 * 1000) {
                     org.json.JSONObject(cachedJson)
                 } else {
-                    val employerApi = prefs.getString("employer_api_base", DEFAULT_API_BASE).orEmpty().ifBlank { DEFAULT_API_BASE }
-                    val fresh = if (employerApi.isNotBlank()) {
+                    val employerApi = SenegalEmployerServiceConfig.configuredBase(prefs.getString("employer_api_base", null))
+                    val fresh = if (employerApi != null) {
                         Api.get(employerApi, "/api/v1/senegal/localities?q=$encoded&level=commune,ville&limit=100")
                     } else {
                         val communeResults = Api.get("https://apps.orvlabs.com", "/v1/geographie?q=$encoded&level=commune&per_page=100")
@@ -598,32 +598,57 @@ class MainActivity : Activity() {
         }
         var nearbyLatitude: Double? = null
         var nearbyLongitude: Double? = null
+        val regionOptions = listOf("Toutes les régions") + SenegalCoverage.regions
+        val savedRegion = prefs.getString("senegal_search_region", "Toutes les régions").orEmpty()
         val regions = Spinner(this).apply {
             adapter = ArrayAdapter(
                 this@MainActivity,
                 android.R.layout.simple_spinner_dropdown_item,
-                listOf("Toutes les régions") + SenegalCoverage.regions
+                regionOptions
             )
+            setSelection(regionOptions.indexOf(savedRegion).coerceAtLeast(0))
         }
-        val city = EditText(this).apply { hint = "Ville ou commune"; setSingleLine(true) }
-        val profession = EditText(this).apply { hint = "Métier recherché"; setSingleLine(true) }
+        val city = EditText(this).apply {
+            hint = "Ville ou commune"
+            setSingleLine(true)
+            setText(prefs.getString("senegal_search_city", ""))
+        }
+        val profession = EditText(this).apply {
+            hint = "Métier recherché"
+            setSingleLine(true)
+            setText(prefs.getString("senegal_search_profession", ""))
+        }
+        val employerServiceAvailable = runCatching {
+            SenegalEmployerServiceConfig.configuredBase(prefs.getString("employer_api_base", null))
+        }.getOrNull() != null
+        layout.addView(text(
+            if (employerServiceAvailable) "Service local configuré : vous pouvez rechercher les annonces publiées."
+            else "Le service d'annonces employeurs du Sénégal n'est pas encore hébergé. Les critères peuvent être préparés, mais aucune annonce locale ne peut encore être consultée.",
+            11f, GOLD
+        ))
         layout.addView(text("Région", 12f, GOLD, true))
         layout.addView(regions, params())
         layout.addView(city, params())
         layout.addView(actionButton("Choisir une ville ou commune", { chooseSenegalLocality(city, regions) }))
         layout.addView(text("Répertoire ANSD · RGPH-5 2023 · via 221 · licence CC-BY 4.0", 10f, MUTED))
         layout.addView(profession, params())
+        val gpsStatus = text("GPS facultatif : aucune position n'est partagée avant votre action.", 11f, MUTED)
+        layout.addView(gpsStatus)
         layout.addView(actionButton("Utiliser ma position GPS", {
             val locate = {
                 SenegalLocation.requestCurrent(this) { location ->
                     if (location != null) {
                         nearbyLatitude = location.latitude
                         nearbyLongitude = location.longitude
-                        Toast.makeText(this, "Position obtenue. Appuyez sur Rechercher pour consulter les offres dans un rayon de 25 km si le service est connecté.", Toast.LENGTH_LONG).show()
+                        gpsStatus.text = if (employerServiceAvailable) {
+                            "Position obtenue. Elle servira uniquement à cette recherche, dans un rayon de 25 km."
+                        } else {
+                            "Position obtenue pour cette session. La recherche restera indisponible tant que le service local ne sera pas hébergé."
+                        }
                     } else {
                         nearbyLatitude = null
                         nearbyLongitude = null
-                        Toast.makeText(this, "Position indisponible : choisissez une région et une ville.", Toast.LENGTH_LONG).show()
+                        gpsStatus.text = "Position GPS indisponible. Choisissez une région et une ville."
                     }
                 }
             }
@@ -659,11 +684,30 @@ class MainActivity : Activity() {
                 val selectedRegion = regions.selectedItem?.toString().orEmpty()
                 val selectedCity = city.text.toString().trim()
                 val selectedProfession = profession.text.toString().trim()
-                val base = prefs.getString("employer_api_base", DEFAULT_API_BASE).orEmpty().ifBlank { DEFAULT_API_BASE }
+                prefs.edit()
+                    .putString("senegal_search_region", selectedRegion)
+                    .putString("senegal_search_city", selectedCity)
+                    .putString("senegal_search_profession", selectedProfession)
+                    .apply()
+                val base = runCatching {
+                    SenegalEmployerServiceConfig.configuredBase(prefs.getString("employer_api_base", null))
+                }.getOrNull()
                 val regionCode = if (selectedRegion == "Toutes les régions") null else SenegalCoverage.regionCode(selectedRegion)
-                if (base.isBlank() || (selectedRegion != "Toutes les régions" && regionCode == null)) {
-                    Toast.makeText(this, "Configurez l'adresse HTTPS du service employeurs pour consulter les annonces en ligne.", Toast.LENGTH_LONG).show()
-                    if (base.isBlank()) configureEmployerServer()
+                if (base == null) {
+                    AlertDialog.Builder(this)
+                        .setTitle("Recherche locale indisponible")
+                        .setMessage("Le service d'annonces employeurs du Sénégal n'est pas encore hébergé. Aucun appel réseau n'a été effectué et aucune annonce n'est inventée. Vos critères sont conservés sur ce téléphone. Vous pourrez relancer la recherche lorsque le service HTTPS sera opérationnel.")
+                        .setPositiveButton("Compris", null)
+                        .setNegativeButton("Configurer le serveur") { _, _ -> configureEmployerServer() }
+                        .show()
+                    return@setPositiveButton
+                }
+                if (selectedRegion != "Toutes les régions" && regionCode == null) {
+                    AlertDialog.Builder(this)
+                        .setTitle("Région non reconnue")
+                        .setMessage("Choisissez une région dans la liste pour lancer la recherche.")
+                        .setPositiveButton("Fermer", null)
+                        .show()
                     return@setPositiveButton
                 }
                 Thread {
@@ -737,7 +781,11 @@ class MainActivity : Activity() {
                         }
                     } catch (error: Exception) {
                         runOnUiThread {
-                            Toast.makeText(this, error.message ?: "Recherche impossible pour le moment.", Toast.LENGTH_LONG).show()
+                            AlertDialog.Builder(this)
+                                .setTitle("Recherche impossible")
+                                .setMessage(error.message ?: "Le service d'annonces locales est temporairement indisponible. Vos critères sont conservés pour une nouvelle tentative.")
+                                .setPositiveButton("Fermer", null)
+                                .show()
                         }
                     }
                 }.start()
@@ -782,18 +830,26 @@ class MainActivity : Activity() {
 
     private fun configureEmployerServer() {
         val field = EditText(this).apply {
-            hint = DEFAULT_API_BASE
+            hint = "https://api.votre-domaine.sn"
             setSingleLine(true)
-            setText(prefs.getString("employer_api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE)
+            setText(prefs.getString("employer_api_base", "") ?: "")
         }
         AlertDialog.Builder(this)
             .setTitle("Connexion au service employeurs")
-            .setMessage("Le service KAMOU VISION est préconfiguré. Vous pouvez conserver cette adresse ou saisir une autre adresse HTTPS.")
+            .setMessage("Le service employeurs n'est pas encore hébergé publiquement. N'enregistrez une adresse que lorsqu'un serveur HTTPS opérationnel vous aura été communiqué.")
             .setView(field)
             .setNegativeButton("Annuler", null)
             .setPositiveButton("Enregistrer") { _, _ ->
                 try {
-                    val base = Api.normalizeBase(field.text.toString())
+                    val enteredBase = field.text.toString().trim()
+                    if (enteredBase.isBlank()) {
+                        prefs.edit().remove("employer_api_base").apply()
+                        employerAccessToken = ""
+                        SecureSessionStore.clear(this)
+                        Toast.makeText(this, "Service employeurs laissé non configuré.", Toast.LENGTH_LONG).show()
+                        return@setPositiveButton
+                    }
+                    val base = Api.normalizeBase(enteredBase)
                     prefs.edit().putString("employer_api_base", base).apply()
                     employerAccessToken = ""
                     SecureSessionStore.clear(this)
@@ -807,7 +863,7 @@ class MainActivity : Activity() {
     }
 
     private fun showEmployerAccountForm(register: Boolean) {
-        val base = prefs.getString("employer_api_base", DEFAULT_API_BASE).orEmpty().ifBlank { DEFAULT_API_BASE }
+        val base = SenegalEmployerServiceConfig.configuredBase(prefs.getString("employer_api_base", null)).orEmpty()
         if (base.isBlank()) {
             AlertDialog.Builder(this)
                 .setTitle("Serveur employeur non configuré")
@@ -892,7 +948,7 @@ class MainActivity : Activity() {
     }
 
     private fun showEmployerJobComposer() {
-        val base = prefs.getString("employer_api_base", DEFAULT_API_BASE).orEmpty().ifBlank { DEFAULT_API_BASE }
+        val base = SenegalEmployerServiceConfig.configuredBase(prefs.getString("employer_api_base", null)).orEmpty()
         val token = employerAccessToken
         if (base.isBlank() || token.isBlank()) {
             Toast.makeText(this, "Connexion employeur requise.", Toast.LENGTH_LONG).show()
@@ -995,7 +1051,7 @@ class MainActivity : Activity() {
     }
 
     private fun showEmployerListings() {
-        val base = prefs.getString("employer_api_base", DEFAULT_API_BASE).orEmpty().ifBlank { DEFAULT_API_BASE }
+        val base = SenegalEmployerServiceConfig.configuredBase(prefs.getString("employer_api_base", null)).orEmpty()
         val token = employerAccessToken
         if (base.isBlank() || token.isBlank()) {
             Toast.makeText(this, "Connexion employeur requise.", Toast.LENGTH_LONG).show()
