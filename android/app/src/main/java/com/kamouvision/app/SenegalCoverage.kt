@@ -141,3 +141,15 @@ object SenegalLocation {
         }
     }
 }
+
+
+/** Configuration explicite du service local d'annonces employeurs.
+ * Aucune adresse API publique ne doit être utilisée comme serveur employeur par défaut.
+ */
+object SenegalEmployerServiceConfig {
+    fun configuredBase(savedBase: String?): String? {
+        val value = savedBase?.trim().orEmpty()
+        if (value.isBlank()) return null
+        return Api.normalizeBase(value)
+    }
+}
