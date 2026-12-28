@@ -32,13 +32,14 @@ class MainActivity : Activity() {
 
     private val darkMode: Boolean get() = true
     // Identité KAMOU VISION : bleu profond, blanc et or.
-    private val NAVY: Int get() = 0xFF123F78.toInt()
-    private val INK: Int get() = 0xFFFFFFFF.toInt()
-    private val MUTED: Int get() = 0xFFC5D0DF.toInt()
-    private val BG: Int get() = 0xFF071B3D.toInt()
-    private val GOLD: Int get() = 0xFFD6B45A.toInt()
-    private val SURFACE: Int get() = 0xFF102D55.toInt()
-    private val BORDER: Int get() = 0xFF37669B.toInt()
+    private val NAVY: Int get() = 0xFF173A60.toInt()
+    private val INK: Int get() = 0xFFF5F3EC.toInt()
+    private val MUTED: Int get() = 0xFFBAC7D8.toInt()
+    private val BG: Int get() = 0xFF071426.toInt()
+    private val GOLD: Int get() = 0xFFD6AE55.toInt()
+    private val GOLD_LIGHT: Int get() = 0xFFE9D29A.toInt()
+    private val SURFACE: Int get() = 0xFF10243D.toInt()
+    private val BORDER: Int get() = 0xFF294563.toInt()
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private lateinit var status: TextView
@@ -71,6 +72,7 @@ class MainActivity : Activity() {
             window.isNavigationBarContrastEnforced = false
         }
         window.decorView.systemUiVisibility = 0
+        employerAccessToken = SecureSessionStore.read(this)
         favoriteIds = prefs.getStringSet("favorite_ids", emptySet())?.toSet() ?: emptySet()
         likedOpportunityIds = prefs.getStringSet("liked_opportunity_ids", emptySet())?.toSet() ?: emptySet()
         followedCommunityGroupIds = prefs.getStringSet("followed_community_group_ids", emptySet())?.toSet() ?: emptySet()
@@ -102,7 +104,11 @@ class MainActivity : Activity() {
             if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
                 action?.invoke()
             } else {
-                Toast.makeText(this, "La localisation est facultative. Vous pouvez continuer en choisissant une région et une ville.", Toast.LENGTH_LONG).show()
+                AlertDialog.Builder(this)
+                    .setTitle("Localisation non autorisée")
+                    .setMessage("La localisation est facultative. Aucune position n'a été partagée. Vous pouvez continuer en choisissant une région et une ville.")
+                    .setPositiveButton("Continuer sans GPS", null)
+                    .show()
             }
         }
     }
@@ -254,7 +260,7 @@ class MainActivity : Activity() {
         })
 
         // Recherche placée tôt dans le parcours, avec recherche vocale conservée.
-        content.addView(text("QUE RECHERCHEZ-VOUS ?", 12f, 0xFFD4AF37.toInt(), true).apply {
+        content.addView(text("QUE RECHERCHEZ-VOUS ?", 12f, 0xFFD6AE55.toInt(), true).apply {
             setPadding(dp(2), dp(5), 0, dp(8))
         })
         val searchRow = horizontalRow()
@@ -279,7 +285,7 @@ class MainActivity : Activity() {
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(SURFACE)
                 cornerRadius = dp(14).toFloat()
-                setStroke(dp(1), 0xFFD4AF37.toInt())
+                setStroke(dp(1), 0xFFD6AE55.toInt())
             }
             contentDescription = "Rechercher un métier, un pays ou une entreprise"
             addTextChangedListener(object : android.text.TextWatcher {
@@ -331,7 +337,7 @@ class MainActivity : Activity() {
                 contentDescription = null
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }, LinearLayout.LayoutParams(dp(18), dp(18)).apply { bottomMargin = dp(1) })
-            val value = text("0", 19f, 0xFFD4AF37.toInt(), true)
+            val value = text("0", 19f, 0xFFD6AE55.toInt(), true)
             dashboardValues.add(value)
             tile.addView(value)
             tile.addView(text(label, 9.5f, MUTED, true).apply { gravity = Gravity.CENTER })
@@ -369,7 +375,7 @@ class MainActivity : Activity() {
         content.addView(dashboardRow, params().apply { bottomMargin = dp(14) })
 
         val profileCard = card()
-        profileCard.addView(text("MON PROJET PROFESSIONNEL", 12f, 0xFFD4AF37.toInt(), true))
+        profileCard.addView(text("MON PROJET PROFESSIONNEL", 12f, 0xFFD6AE55.toInt(), true))
         val completion = profileCompletionPercent()
         profileCard.addView(text(
             if (completion == 0) "Commencez votre projet professionnel" else "Votre profil : $completion % complété",
@@ -383,7 +389,7 @@ class MainActivity : Activity() {
         profileCard.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             progress = profileCompletionPercent()
-            progressTintList = android.content.res.ColorStateList.valueOf(0xFFD4AF37.toInt())
+            progressTintList = android.content.res.ColorStateList.valueOf(0xFFD6AE55.toInt())
             progressBackgroundTintList = android.content.res.ColorStateList.valueOf(BORDER)
         }, params().apply { bottomMargin = dp(10) })
         profileCard.addView(actionButton("Modifier mon profil", ::showProfileEditor, true))
@@ -401,16 +407,17 @@ class MainActivity : Activity() {
         content.addView(discoverCard, params().apply { topMargin = dp(12); bottomMargin = dp(12) })
 
         // Etat de synchronisation visible, sans prendre la place d'une grande carte.
-        status = text("Connexion au serveur…", 12f, 0xFFF0D99A.toInt(), true).apply {
+        status = text("Connexion au serveur…", 12f, GOLD_LIGHT, true).apply {
             setPadding(dp(12), dp(10), dp(12), dp(10))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(BG)
                 cornerRadius = dp(11).toFloat()
-                setStroke(dp(1), 0xFF8C742D.toInt())
+                setStroke(dp(1), 0xFF294563.toInt())
             }
         }
         // Le statut réseau reste visible : l'utilisateur sait si le flux vient réellement d'être chargé.
-        status.visibility = View.VISIBLE
+        // Les détails techniques restent masqués sur l'accueil; seules les erreurs utiles sont affichées.
+        status.visibility = View.GONE
         content.addView(status, params().apply { bottomMargin = dp(8) })
 
         val heading = horizontalRow()
@@ -426,7 +433,7 @@ class MainActivity : Activity() {
         })
 
         val alerts = card()
-        alerts.addView(text("CENTRE D’ALERTES", 12f, 0xFFD4AF37.toInt(), true))
+        alerts.addView(text("CENTRE D’ALERTES", 12f, 0xFFD6AE55.toInt(), true))
         alerts.addView(text("Retrouvez les rappels de candidatures et les notifications importantes.", 13f, INK).apply {
             setPadding(0, dp(6), 0, dp(10))
         })
@@ -493,8 +500,8 @@ class MainActivity : Activity() {
                     System.currentTimeMillis() - cachedAt < 30L * 24 * 60 * 60 * 1000) {
                     org.json.JSONObject(cachedJson)
                 } else {
-                    val employerApi = prefs.getString("employer_api_base", "").orEmpty()
-                    val fresh = if (employerApi.isNotBlank()) {
+                    val employerApi = SenegalEmployerServiceConfig.configuredBase(prefs.getString("employer_api_base", null))
+                    val fresh = if (employerApi != null) {
                         Api.get(employerApi, "/api/v1/senegal/localities?q=$encoded&level=commune,ville&limit=100")
                     } else {
                         val communeResults = Api.get("https://apps.orvlabs.com", "/v1/geographie?q=$encoded&level=commune&per_page=100")
@@ -595,32 +602,57 @@ class MainActivity : Activity() {
         }
         var nearbyLatitude: Double? = null
         var nearbyLongitude: Double? = null
+        val regionOptions = listOf("Toutes les régions") + SenegalCoverage.regions
+        val savedRegion = prefs.getString("senegal_search_region", "Toutes les régions").orEmpty()
         val regions = Spinner(this).apply {
             adapter = ArrayAdapter(
                 this@MainActivity,
                 android.R.layout.simple_spinner_dropdown_item,
-                listOf("Toutes les régions") + SenegalCoverage.regions
+                regionOptions
             )
+            setSelection(regionOptions.indexOf(savedRegion).coerceAtLeast(0))
         }
-        val city = EditText(this).apply { hint = "Ville ou commune"; setSingleLine(true) }
-        val profession = EditText(this).apply { hint = "Métier recherché"; setSingleLine(true) }
+        val city = EditText(this).apply {
+            hint = "Ville ou commune"
+            setSingleLine(true)
+            setText(prefs.getString("senegal_search_city", ""))
+        }
+        val profession = EditText(this).apply {
+            hint = "Métier recherché"
+            setSingleLine(true)
+            setText(prefs.getString("senegal_search_profession", ""))
+        }
+        val employerServiceAvailable = runCatching {
+            SenegalEmployerServiceConfig.configuredBase(prefs.getString("employer_api_base", null))
+        }.getOrNull() != null
+        layout.addView(text(
+            if (employerServiceAvailable) "Service local configuré : vous pouvez rechercher les annonces publiées."
+            else "Le service d'annonces employeurs du Sénégal n'est pas encore hébergé. Les critères peuvent être préparés, mais aucune annonce locale ne peut encore être consultée.",
+            11f, GOLD
+        ))
         layout.addView(text("Région", 12f, GOLD, true))
         layout.addView(regions, params())
         layout.addView(city, params())
         layout.addView(actionButton("Choisir une ville ou commune", { chooseSenegalLocality(city, regions) }))
         layout.addView(text("Répertoire ANSD · RGPH-5 2023 · via 221 · licence CC-BY 4.0", 10f, MUTED))
         layout.addView(profession, params())
+        val gpsStatus = text("GPS facultatif : aucune position n'est partagée avant votre action.", 11f, MUTED)
+        layout.addView(gpsStatus)
         layout.addView(actionButton("Utiliser ma position GPS", {
             val locate = {
                 SenegalLocation.requestCurrent(this) { location ->
                     if (location != null) {
                         nearbyLatitude = location.latitude
                         nearbyLongitude = location.longitude
-                        Toast.makeText(this, "Position obtenue. Appuyez sur Rechercher pour consulter les offres dans un rayon de 25 km si le service est connecté.", Toast.LENGTH_LONG).show()
+                        gpsStatus.text = if (employerServiceAvailable) {
+                            "Position obtenue. Elle servira uniquement à cette recherche, dans un rayon de 25 km."
+                        } else {
+                            "Position obtenue pour cette session. La recherche restera indisponible tant que le service local ne sera pas hébergé."
+                        }
                     } else {
                         nearbyLatitude = null
                         nearbyLongitude = null
-                        Toast.makeText(this, "Position indisponible : choisissez une région et une ville.", Toast.LENGTH_LONG).show()
+                        gpsStatus.text = "Position GPS indisponible. Choisissez une région et une ville."
                     }
                 }
             }
@@ -656,24 +688,39 @@ class MainActivity : Activity() {
                 val selectedRegion = regions.selectedItem?.toString().orEmpty()
                 val selectedCity = city.text.toString().trim()
                 val selectedProfession = profession.text.toString().trim()
-                val base = prefs.getString("employer_api_base", "").orEmpty()
+                prefs.edit()
+                    .putString("senegal_search_region", selectedRegion)
+                    .putString("senegal_search_city", selectedCity)
+                    .putString("senegal_search_profession", selectedProfession)
+                    .apply()
+                val base = runCatching {
+                    SenegalEmployerServiceConfig.configuredBase(prefs.getString("employer_api_base", null))
+                }.getOrNull()
                 val regionCode = if (selectedRegion == "Toutes les régions") null else SenegalCoverage.regionCode(selectedRegion)
-                if (base.isBlank() || (selectedRegion != "Toutes les régions" && regionCode == null)) {
-                    Toast.makeText(this, "Le service d'annonces du Sénégal n'est pas encore connecté. La recherche manuelle reste disponible dès que le serveur sera hébergé.", Toast.LENGTH_LONG).show()
+                if (base == null) {
+                    AlertDialog.Builder(this)
+                        .setTitle("Recherche locale indisponible")
+                        .setMessage("Le service d'annonces employeurs du Sénégal n'est pas encore hébergé. Aucun appel réseau n'a été effectué et aucune annonce n'est inventée. Vos critères sont conservés sur ce téléphone. Vous pourrez relancer la recherche lorsque le service HTTPS sera opérationnel.")
+                        .setPositiveButton("Compris", null)
+                        .setNegativeButton("Configurer le serveur") { _, _ -> configureEmployerServer() }
+                        .show()
                     return@setPositiveButton
                 }
-                val queryParts = mutableListOf<String>()
-                if (regionCode != null) queryParts.add("region_code=" + java.net.URLEncoder.encode(regionCode, "UTF-8"))
-                if (selectedCity.isNotBlank()) queryParts.add("city=" + java.net.URLEncoder.encode(selectedCity, "UTF-8"))
-                if (selectedProfession.isNotBlank()) queryParts.add("q=" + java.net.URLEncoder.encode(selectedProfession, "UTF-8"))
-                if (nearbyLatitude != null && nearbyLongitude != null) {
-                    queryParts.add("latitude=" + nearbyLatitude)
-                    queryParts.add("longitude=" + nearbyLongitude)
-                    queryParts.add("radius_km=25")
+                if (selectedRegion != "Toutes les régions" && regionCode == null) {
+                    AlertDialog.Builder(this)
+                        .setTitle("Région non reconnue")
+                        .setMessage("Choisissez une région dans la liste pour lancer la recherche.")
+                        .setPositiveButton("Fermer", null)
+                        .show()
+                    return@setPositiveButton
                 }
                 Thread {
                     try {
-                        val response = Api.get(base, "/api/v1/senegal/jobs" + if (queryParts.isEmpty()) "" else "?" + queryParts.joinToString("&"))
+                        val response = Api.searchSenegalJobs(
+                            base, regionCode, selectedCity.takeIf { it.isNotBlank() },
+                            selectedProfession.takeIf { it.isNotBlank() },
+                            nearbyLatitude, nearbyLongitude, radiusKm = 25, limit = 50
+                        )
                         val items = response.optJSONArray("items") ?: org.json.JSONArray()
                         runOnUiThread {
                             if (items.length() == 0) {
@@ -738,7 +785,11 @@ class MainActivity : Activity() {
                         }
                     } catch (error: Exception) {
                         runOnUiThread {
-                            Toast.makeText(this, error.message ?: "Recherche impossible pour le moment.", Toast.LENGTH_LONG).show()
+                            AlertDialog.Builder(this)
+                                .setTitle("Recherche impossible")
+                                .setMessage(error.message ?: "Le service d'annonces locales est temporairement indisponible. Vos critères sont conservés pour une nouvelle tentative.")
+                                .setPositiveButton("Fermer", null)
+                                .show()
                         }
                     }
                 }.start()
@@ -785,18 +836,27 @@ class MainActivity : Activity() {
         val field = EditText(this).apply {
             hint = "https://api.votre-domaine.sn"
             setSingleLine(true)
-            setText(prefs.getString("employer_api_base", ""))
+            setText(prefs.getString("employer_api_base", "") ?: "")
         }
         AlertDialog.Builder(this)
             .setTitle("Connexion au service employeurs")
-            .setMessage("Saisissez l'adresse HTTPS du serveur KAMOU VISION. Ce service n'est pas encore hébergé publiquement.")
+            .setMessage("Le service employeurs n'est pas encore hébergé publiquement. N'enregistrez une adresse que lorsqu'un serveur HTTPS opérationnel vous aura été communiqué.")
             .setView(field)
             .setNegativeButton("Annuler", null)
             .setPositiveButton("Enregistrer") { _, _ ->
                 try {
-                    val base = Api.normalizeBase(field.text.toString())
+                    val enteredBase = field.text.toString().trim()
+                    if (enteredBase.isBlank()) {
+                        prefs.edit().remove("employer_api_base").apply()
+                        employerAccessToken = ""
+                        SecureSessionStore.clear(this)
+                        Toast.makeText(this, "Service employeurs laissé non configuré.", Toast.LENGTH_LONG).show()
+                        return@setPositiveButton
+                    }
+                    val base = Api.normalizeBase(enteredBase)
                     prefs.edit().putString("employer_api_base", base).apply()
                     employerAccessToken = ""
+                    SecureSessionStore.clear(this)
                     Toast.makeText(this, "Adresse du service employeurs enregistrée.", Toast.LENGTH_LONG).show()
                     showEmployerWorkspace()
                 } catch (error: Exception) {
@@ -807,11 +867,11 @@ class MainActivity : Activity() {
     }
 
     private fun showEmployerAccountForm(register: Boolean) {
-        val base = prefs.getString("employer_api_base", "").orEmpty()
+        val base = SenegalEmployerServiceConfig.configuredBase(prefs.getString("employer_api_base", null)).orEmpty()
         if (base.isBlank()) {
             AlertDialog.Builder(this)
                 .setTitle("Serveur employeur non configuré")
-                .setMessage("L'espace employeur est préparé, mais le serveur n'est pas encore hébergé. Configurez son adresse HTTPS lorsque celle-ci sera disponible. Vous pouvez continuer à enregistrer des brouillons sur ce téléphone.")
+                .setMessage("Pour utiliser votre compte employeur, indiquez l'adresse HTTPS du service KAMOU VISION. Vous pouvez aussi préparer et conserver des brouillons sur ce téléphone.")
                 .setPositiveButton("Configurer") { _, _ -> configureEmployerServer() }
                 .setNegativeButton("Brouillons locaux") { _, _ -> showEmployerDraftWorkspace() }
                 .setNeutralButton("Fermer", null)
@@ -862,23 +922,18 @@ class MainActivity : Activity() {
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
                 Thread {
                     try {
-                        if (register) {
-                            Api.postJson(base, "/api/v1/employers/register", org.json.JSONObject().apply {
-                                put("email", emailValue)
-                                put("company_name", companyValue)
-                                put("password", passwordValue)
-                            })
-                        }
-                        val login = Api.postJson(base, "/api/v1/employers/login", org.json.JSONObject().apply {
-                            put("email", emailValue)
-                            put("password", passwordValue)
-                        })
+                        if (register) Api.registerEmployer(base, emailValue, companyValue, passwordValue)
+                        val login = Api.loginEmployer(base, emailValue, passwordValue)
                         val token = login.getString("access_token")
                         runOnUiThread {
                             employerAccessToken = token
+                            SecureSessionStore.save(this@MainActivity, token)
                             prefs.edit()
                                 .putString("employer_email", emailValue)
-                                .putString("employer_company", companyValue)
+                                .putString(
+                                    "employer_company",
+                                    if (register) companyValue else prefs.getString("employer_company", "").orEmpty()
+                                )
                                 .apply()
                             Toast.makeText(this, if (register) "Compte créé et connexion établie." else "Connexion réussie.", Toast.LENGTH_LONG).show()
                             dialog.dismiss()
@@ -897,7 +952,7 @@ class MainActivity : Activity() {
     }
 
     private fun showEmployerJobComposer() {
-        val base = prefs.getString("employer_api_base", "").orEmpty()
+        val base = SenegalEmployerServiceConfig.configuredBase(prefs.getString("employer_api_base", null)).orEmpty()
         val token = employerAccessToken
         if (base.isBlank() || token.isBlank()) {
             Toast.makeText(this, "Connexion employeur requise.", Toast.LENGTH_LONG).show()
@@ -982,16 +1037,7 @@ class MainActivity : Activity() {
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
                 Thread {
                     try {
-                        val result = Api.postJson(base, "/api/v1/employers/jobs", org.json.JSONObject().apply {
-                            put("title", title)
-                            put("region_code", regionCode)
-                            put("city", cityName)
-                            put("description", description)
-                            if (worksiteLatitude != null && worksiteLongitude != null) {
-                                put("latitude", worksiteLatitude!!)
-                                put("longitude", worksiteLongitude!!)
-                            }
-                        }, token)
+                        val result = Api.createEmployerJob(base, token, title, regionCode, cityName, description, worksiteLatitude, worksiteLongitude)
                         runOnUiThread {
                             Toast.makeText(this, "Annonce reçue. Statut : " + result.optString("status", "PENDING_REVIEW") + ". Elle n'est pas encore publique.", Toast.LENGTH_LONG).show()
                             dialog.dismiss()
@@ -1009,7 +1055,7 @@ class MainActivity : Activity() {
     }
 
     private fun showEmployerListings() {
-        val base = prefs.getString("employer_api_base", "").orEmpty()
+        val base = SenegalEmployerServiceConfig.configuredBase(prefs.getString("employer_api_base", null)).orEmpty()
         val token = employerAccessToken
         if (base.isBlank() || token.isBlank()) {
             Toast.makeText(this, "Connexion employeur requise.", Toast.LENGTH_LONG).show()
@@ -1018,7 +1064,7 @@ class MainActivity : Activity() {
         Toast.makeText(this, "Chargement de vos annonces…", Toast.LENGTH_SHORT).show()
         Thread {
             try {
-                val response = Api.get(base, "/api/v1/employers/jobs", token)
+                val response = Api.listEmployerJobs(base, token)
                 val items = response.optJSONArray("items") ?: org.json.JSONArray()
                 runOnUiThread {
                     if (items.length() == 0) {
@@ -1218,7 +1264,7 @@ class MainActivity : Activity() {
                 background = android.graphics.drawable.GradientDrawable().apply {
                     shape = android.graphics.drawable.GradientDrawable.OVAL
                     setColor(if (index == 0) NAVY else 0xFF173A60.toInt())
-                    setStroke(dp(2), if (index == 0) GOLD else 0xFF6F91B8.toInt())
+                    setStroke(dp(2), if (index == 0) GOLD else 0xFF294563.toInt())
                 }
             }
             tile.addView(avatar, LinearLayout.LayoutParams(dp(54), dp(54)))
@@ -1485,7 +1531,7 @@ class MainActivity : Activity() {
             setPadding(dp(5), dp(5), dp(5), dp(5))
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(0xFF07090D.toInt())
+                setColor(0xFF071426.toInt())
                 setStroke(dp(1), GOLD)
             }
             contentDescription = "Logo rond KAMOU VISION — communauté et progression"
@@ -1817,26 +1863,30 @@ class MainActivity : Activity() {
     private fun buildBottomNavigation(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
-        setPadding(dp(5), dp(4), dp(5), dp(4))
-        setBackgroundColor(SURFACE)
+        setPadding(dp(6), dp(5), dp(6), dp(5))
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(SURFACE)
+            cornerRadius = dp(14).toFloat()
+            setStroke(dp(1), BORDER)
+        }
         addView(navButton(R.drawable.ic_nav_home, "Accueil") {
             showFavoritesOnly = false; showTrackedOnly = false
             selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
             searchField.setText("")
             content.parent?.let { (it as ScrollView).smoothScrollTo(0, 0) }
-        }, LinearLayout.LayoutParams(0, dp(56), 1f))
+        }, LinearLayout.LayoutParams(0, dp(62), 1f))
         addView(navButton(R.drawable.ic_nav_video, "Vidéos") {
             scrollToSocialDestination("ESPACE VIDÉOS")
-        }, LinearLayout.LayoutParams(0, dp(56), 1f))
+        }, LinearLayout.LayoutParams(0, dp(62), 1f))
         addView(navButton(R.drawable.ic_nav_groups, "Groupes") {
             scrollToSocialDestination("GROUPES COMMUNAUTAIRES")
-        }, LinearLayout.LayoutParams(0, dp(56), 1f))
+        }, LinearLayout.LayoutParams(0, dp(62), 1f))
         addView(navButton(R.drawable.ic_nav_bell, "Alertes") {
             showNotificationCenter()
-        }, LinearLayout.LayoutParams(0, dp(56), 1f))
+        }, LinearLayout.LayoutParams(0, dp(62), 1f))
         addView(navButton(R.drawable.ic_nav_menu, "Menu") {
             showMainMenu(this)
-        }, LinearLayout.LayoutParams(0, dp(56), 1f))
+        }, LinearLayout.LayoutParams(0, dp(62), 1f))
     }
 
     private fun navButton(icon: Int, label: String, action: () -> Unit): LinearLayout =
@@ -1846,8 +1896,8 @@ class MainActivity : Activity() {
             addView(ImageView(this@MainActivity).apply {
                 setImageResource(icon); scaleType = ImageView.ScaleType.FIT_CENTER
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, LinearLayout.LayoutParams(dp(22), dp(22)))
-            addView(text(label, 10f, INK, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(1), 0, 0); contentDescription = "Navigation: $label" })
+            }, LinearLayout.LayoutParams(dp(24), dp(24)))
+            addView(text(label, 10.5f, INK, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(1), 0, 0); contentDescription = "Navigation: $label" })
         }
 
     private fun profileCompletionPercent(): Int {
@@ -2555,7 +2605,7 @@ class MainActivity : Activity() {
                     prefs.edit().putString("api_base", value).apply()
                     refresh()
                 } catch (error: IllegalArgumentException) {
-                    status.text = error.message ?: "Adresse HTTPS refusée."
+                    Toast.makeText(this, error.message ?: "Adresse HTTPS refusée.", Toast.LENGTH_LONG).show()
                 }
             }.show()
     }
@@ -2573,32 +2623,24 @@ class MainActivity : Activity() {
         val savedBase = (prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
         val base = if (savedBase == PUBLIC_API_BASE) DEFAULT_API_BASE else savedBase
         status.text = "Connexion au serveur…"
+        status.visibility = View.GONE
         Thread {
             try {
                 val fetchResult = OpportunityRepository.fetchAndCacheWithFallback(this, base, PUBLIC_API_BASE)
                 val feed = fetchResult.feed
                 runOnUiThread {
                     opportunities = uniqueOpportunities(feed.items)
-                    val generatedAt = feed.generatedAt
-                        .replace("T", " ").take(19).ifBlank { "date inconnue" }
-                    val updatedLabel = generatedAt.takeIf { it != "date inconnue" }?.let { " · $it UTC" }.orEmpty()
-                    status.text = when {
-                        fetchResult.fallbackUsed -> "Flux public chargé · ${feed.items.size} publications$updatedLabel"
-                        feed.items.isEmpty() -> "Aucune publication dans le flux$updatedLabel"
-                        else -> "Connexion Internet OK · ${feed.items.size} publications chargées$updatedLabel"
-                    }
+                    status.visibility = View.GONE
                     renderOpportunities()
                 }
             } catch (e: Exception) {
-                val reason = (e.localizedMessage ?: e.javaClass.simpleName)
-                    .replace("\\s+".toRegex(), " ")
-                    .take(140)
                 runOnUiThread {
                     status.text = if (opportunities.isEmpty()) {
-                        "Connexion impossible : $reason"
+                        "Impossible de charger les publications. Vérifiez votre connexion Internet puis réessayez."
                     } else {
-                        "Actualisation impossible : $reason · anciennes données conservées"
+                        "Actualisation impossible. Vos dernières publications enregistrées restent disponibles."
                     }
+                    status.visibility = View.VISIBLE
                     renderOpportunities()
                 }
             }
@@ -2828,7 +2870,7 @@ class MainActivity : Activity() {
             val freshnessLabel = publicationFreshnessLabel(row.publishedAt)
             val freshnessColor = if (freshnessLabel.startsWith("Information ancienne") ||
                 freshnessLabel.startsWith("Date inconnue")) {
-                0xFFD4AF37.toInt()
+                0xFFD6AE55.toInt()
             } else GOLD
             item.addView(text(freshnessLabel, 12f, freshnessColor, true).apply {
                 setPadding(0, 0, 0, dp(5))
@@ -2842,7 +2884,7 @@ class MainActivity : Activity() {
                     "Échéance annoncée : ${row.deadline}"
                 }
                 val deadlineColor = if (deadlinePassed) {
-                    0xFFD4AF37.toInt()
+                    0xFFD6AE55.toInt()
                 } else MUTED
                 item.addView(text(deadlineLabel, 12f, deadlineColor, deadlinePassed).apply {
                     setPadding(0, 0, 0, dp(5))
@@ -2896,7 +2938,7 @@ class MainActivity : Activity() {
             val statusColor = if ((isGovernmentProgram && row.status == "OUVERT_AUX_EMPLOYEURS") ||
                 (row.status.contains("CONFIRM", true) && !row.status.contains("A_VERIFIER", true))) {
                 GOLD
-            } else 0xFFD4AF37.toInt()
+            } else 0xFFD6AE55.toInt()
             item.addView(text(statusText, 13f, statusColor, true))
             if (row.lastVerifiedAt.isNotBlank()) {
                 item.addView(text(
@@ -2906,7 +2948,7 @@ class MainActivity : Activity() {
             } else {
                 item.addView(text(
                     "Contrôle humain de cette publication : non effectué",
-                    12f, 0xFFD4AF37.toInt(), true
+                    12f, 0xFFD6AE55.toInt(), true
                 ).apply { setPadding(0, dp(5), 0, 0) })
             }
             if (row.lastVerifiedAt.isBlank() && row.collectedAt.isNotBlank()) {
