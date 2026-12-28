@@ -92,7 +92,14 @@ if ! grep -q "KAMOU VISION" "$WINDOW_XML"; then
 fi
 
 # Vérifier les permissions de localisation : précise et approximative, jamais en arrière-plan.
-PERMISSIONS=$(aapt dump permissions "$APK")
+# Android SDK installe aapt dans build-tools sans nécessairement l ajouter au PATH.
+ANDROID_SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+AAPT="$(find "$ANDROID_SDK/build-tools" -maxdepth 2 -type f -name aapt -print -quit)"
+if [ -z "$AAPT" ] || [ ! -x "$AAPT" ]; then
+  echo "Outil Android aapt introuvable dans $ANDROID_SDK/build-tools."
+  exit 1
+fi
+PERMISSIONS=$("$AAPT" dump permissions "$APK")
 echo "$PERMISSIONS" | grep -q "android.permission.ACCESS_COARSE_LOCATION"
 echo "$PERMISSIONS" | grep -q "android.permission.ACCESS_FINE_LOCATION"
 if echo "$PERMISSIONS" | grep -q "android.permission.ACCESS_BACKGROUND_LOCATION"; then
