@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from time import monotonic
 import json
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -32,7 +33,9 @@ def probe(entry, fetcher: SafeFetcher) -> dict:
     allowed = frozenset({entry.official_domain, f"www.{entry.official_domain}", host} - {None})
     source = Source(entry.source_id, entry.publisher, f"https://{entry.official_domain}/",
                     allowed, entry.source_kind)
+    started = monotonic()
     result = fetcher.fetch(url, source)
+    elapsed_ms = round((monotonic() - started) * 1000)
     row = {
         "source_id": entry.source_id,
         "publisher": entry.publisher,
@@ -40,6 +43,7 @@ def probe(entry, fetcher: SafeFetcher) -> dict:
         "http_status": result.http_status,
         "content_type": result.content_type,
         "fetched": result.fetched,
+        "elapsed_ms": elapsed_ms,
         "error": result.error,
         "item_count": 0,
         "parseable_items": 0,
