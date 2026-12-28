@@ -58,3 +58,22 @@ class SenegalEmployerServiceConfigTest {
         SenegalEmployerServiceConfig.configuredBase("http://employers.example.sn")
     }
 }
+
+
+class SenegalLocationFreshnessTest {
+    @Test
+    fun acceptsRecentLastKnownFix() {
+        assertTrue(SenegalLocation.isRecentLocationTimestamp(1_000_000L, 1_000_000L + 60_000L))
+    }
+
+    @Test
+    fun rejectsLastKnownFixOlderThanThirtyMinutes() {
+        assertFalse(SenegalLocation.isRecentLocationTimestamp(1_000_000L, 1_000_000L + 30 * 60 * 1000L + 1))
+    }
+
+    @Test
+    fun rejectsFutureTimestampsAndNegativeAgeLimits() {
+        assertFalse(SenegalLocation.isRecentLocationTimestamp(2_000_000L, 1_000_000L))
+        assertFalse(SenegalLocation.isRecentLocationTimestamp(1_000_000L, 1_000_000L, -1))
+    }
+}
