@@ -39,7 +39,7 @@ root = ET.parse(sys.argv[1]).getroot()
 target = sys.argv[2]
 for node in root.iter("node"):
     if node.attrib.get("text") == target or node.attrib.get("content-desc") == target:
-        match = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", node.attrib.get("bounds", ""))
+        match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.attrib.get("bounds", ""))
         if match:
             x1, y1, x2, y2 = map(int, match.groups())
             print((x1 + x2) // 2, (y1 + y2) // 2)
