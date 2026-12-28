@@ -71,8 +71,10 @@ object SenegalCoverage {
  * ou ACCESS_FINE_LOCATION avant d'appeler lastKnown().
  */
 object SenegalLocation {
-    private const val LOCATION_TIMEOUT_MS = 15_000L
-    private const val MAX_LAST_KNOWN_AGE_MS = 30 * 60 * 1000L
+    private const val LOCATION_TIMEOUT_MS = 20_000L
+    private const val MAX_LOCATION_AGE_MS = 2 * 60 * 1000L
+    private const val MAX_ACCEPTABLE_ACCURACY_METERS = 5_000f
+    private const val PREFERRED_ACCURACY_METERS = 100f
 
     fun hasPermission(context: Context): Boolean {
         val coarse = ContextCompat.checkSelfPermission(
@@ -84,16 +86,29 @@ object SenegalLocation {
         return coarse || fine
     }
 
-    /** Pure timestamp check, kept separate so freshness rules can be unit-tested. */
-    internal fun isRecentLocationTimestamp(locationTimeMs: Long, nowMs: Long, maxAgeMs: Long = MAX_LAST_KNOWN_AGE_MS): Boolean {
+    /** Pure checks kept separate so freshness and accuracy rules can be unit-tested. */
+    internal fun isRecentLocationTimestamp(
+        locationTimeMs: Long,
+        nowMs: Long,
+        maxAgeMs: Long = MAX_LOCATION_AGE_MS
+    ): Boolean {
         val age = nowMs - locationTimeMs
         return maxAgeMs >= 0 && age in 0..maxAgeMs
     }
 
+    internal fun isAcceptableAccuracy(accuracyMeters: Float, hasAccuracy: Boolean = true): Boolean =
+        hasAccuracy && accuracyMeters.isFinite() &&
+            accuracyMeters >= 1f && accuracyMeters <= MAX_ACCEPTABLE_ACCURACY_METERS
+
+    private fun isUsableLocation(location: Location, nowMs: Long): Boolean =
+        isRecentLocationTimestamp(location.time, nowMs) &&
+            isAcceptableAccuracy(location.accuracy, location.hasAccuracy())
+
     /**
-     * Obtain one current fix only after an explicit user action.
-     * Every path completes once, times out after 15 seconds, and falls back only
-     * to a last-known fix no older than 30 minutes. No background updates are kept.
+     * Gets one recent fix after an explicit user action.
+     * All enabled non-passive providers are tried; the most accurate usable fix wins.
+     * The operation completes once, after a maximum of 20 seconds. A cached fix is
+     * accepted only when it is at most two minutes old and its accuracy is known.
      */
     fun requestCurrent(context: Context, callback: (Location?) -> Unit) {
         if (!hasPermission(context)) {
@@ -105,72 +120,137 @@ object SenegalLocation {
             callback(null)
             return
         }
-        val provider = try {
-            listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
-                .firstOrNull { manager.isProviderEnabled(it) }
-        } catch (_: Exception) { null }
-        if (provider == null) {
+
+        val providers = try {
+            manager.getProviders(true)
+                .filter { it != LocationManager.PASSIVE_PROVIDER }
+                .distinct()
+        } catch (_: Exception) {
+            emptyList()
+        }
+        if (providers.isEmpty()) {
             callback(lastKnown(context))
             return
         }
 
         val handler = Handler(Looper.getMainLooper())
         val completed = AtomicBoolean(false)
-        var cancellationSignal: CancellationSignal? = null
-        var listener: LocationListener? = null
-        var timeout = Runnable { }
-        fun finish(location: Location?) {
+        val pendingProviders = providers.toMutableSet()
+        val cancellationSignals = mutableListOf<CancellationSignal>()
+        val listeners = mutableListOf<LocationListener>()
+        var bestLocation: Location? = null
+        lateinit var timeout: Runnable
+
+        fun finish() {
             if (!completed.compareAndSet(false, true)) return
             handler.removeCallbacks(timeout)
-            try { cancellationSignal?.cancel() } catch (_: Exception) {}
-            try { listener?.let { manager.removeUpdates(it) } } catch (_: Exception) {}
+            cancellationSignals.forEach { signal ->
+                try { signal.cancel() } catch (_: Exception) {}
+            }
+            listeners.forEach { listener ->
+                try { manager.removeUpdates(listener) } catch (_: Exception) {}
+            }
             val now = System.currentTimeMillis()
-            val fresh = location?.takeIf { isRecentLocationTimestamp(it.time, now) }
-            callback(fresh ?: lastKnown(context))
+            val result = bestLocation?.takeIf { isUsableLocation(it, now) } ?: lastKnown(context)
+            callback(result)
         }
-        timeout = Runnable { finish(null) }
+
+        fun consider(location: Location?) {
+            if (location == null || completed.get()) return
+            val now = System.currentTimeMillis()
+            if (!isUsableLocation(location, now)) return
+            val currentBest = bestLocation
+            if (currentBest == null ||
+                location.accuracy < currentBest.accuracy ||
+                (location.accuracy == currentBest.accuracy && location.time > currentBest.time)
+            ) {
+                bestLocation = location
+            }
+            if (location.accuracy <= PREFERRED_ACCURACY_METERS) finish()
+        }
+
+        fun providerFinished(provider: String) {
+            pendingProviders.remove(provider)
+            if (pendingProviders.isEmpty()) finish()
+        }
+
+        timeout = Runnable { finish() }
         handler.postDelayed(timeout, LOCATION_TIMEOUT_MS)
 
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val signal = CancellationSignal()
-                cancellationSignal = signal
-                manager.getCurrentLocation(provider, signal, context.mainExecutor) { location ->
-                    finish(location)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            providers.forEach { provider ->
+                if (completed.get()) return@forEach
+                try {
+                    val signal = CancellationSignal()
+                    cancellationSignals += signal
+                    manager.getCurrentLocation(provider, signal, context.mainExecutor) { location ->
+                        if (completed.get()) return@getCurrentLocation
+                        consider(location)
+                        providerFinished(provider)
+                    }
+                } catch (_: SecurityException) {
+                    providerFinished(provider)
+                } catch (_: Exception) {
+                    providerFinished(provider)
                 }
-            } else {
-                @Suppress("DEPRECATION")
-                val singleListener = object : LocationListener {
-                    override fun onLocationChanged(location: Location) = finish(location)
-                    @Deprecated("Deprecated by Android")
-                    override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
-                    override fun onProviderEnabled(provider: String) {}
-                    override fun onProviderDisabled(provider: String) = finish(null)
-                }
-                listener = singleListener
-                @Suppress("DEPRECATION")
-                manager.requestSingleUpdate(provider, singleListener, Looper.getMainLooper())
             }
-        } catch (_: SecurityException) {
-            finish(null)
-        } catch (_: Exception) {
-            finish(null)
+        } else {
+            providers.forEach { provider ->
+                if (completed.get()) return@forEach
+                val listener = object : LocationListener {
+                    override fun onLocationChanged(location: Location) {
+                        if (completed.get()) return
+                        consider(location)
+                        providerFinished(provider)
+                    }
+
+                    @Deprecated("Deprecated by Android")
+                    override fun onStatusChanged(
+                        providerName: String?,
+                        status: Int,
+                        extras: android.os.Bundle?
+                    ) {}
+
+                    override fun onProviderEnabled(providerName: String) {}
+
+                    override fun onProviderDisabled(providerName: String) {
+                        if (!completed.get()) providerFinished(provider)
+                    }
+                }
+                listeners += listener
+                try {
+                    @Suppress("DEPRECATION")
+                    manager.requestLocationUpdates(
+                        provider, 0L, 0f, listener, Looper.getMainLooper()
+                    )
+                } catch (_: SecurityException) {
+                    providerFinished(provider)
+                } catch (_: Exception) {
+                    providerFinished(provider)
+                }
+            }
+            if (pendingProviders.isEmpty()) finish()
         }
     }
 
+    /** Returns the best recent cached fix, never an unknown-accuracy or stale fix. */
     fun lastKnown(context: Context): Location? {
         if (!hasPermission(context)) return null
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
             ?: return null
         return try {
             val now = System.currentTimeMillis()
-            val providers = manager.getProviders(true)
-            providers.mapNotNull { provider ->
-                try { manager.getLastKnownLocation(provider) }
-                catch (_: SecurityException) { null }
-            }.maxByOrNull { it.time }?.takeIf { location ->
-                isRecentLocationTimestamp(location.time, now)
-            }
+            manager.getProviders(true)
+                .filter { it != LocationManager.PASSIVE_PROVIDER }
+                .mapNotNull { provider ->
+                    try { manager.getLastKnownLocation(provider) }
+                    catch (_: SecurityException) { null }
+                    catch (_: Exception) { null }
+                }
+                .filter { isUsableLocation(it, now) }
+                .minWithOrNull(
+                    compareBy<Location> { it.accuracy }.thenByDescending { it.time }
+                )
         } catch (_: SecurityException) {
             null
         } catch (_: Exception) {
@@ -178,7 +258,6 @@ object SenegalLocation {
         }
     }
 }
-
 
 /** Configuration explicite du service local d'annonces employeurs.
  * Aucune adresse API publique ne doit être utilisée comme serveur employeur par défaut.
