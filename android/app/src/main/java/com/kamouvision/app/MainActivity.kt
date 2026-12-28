@@ -412,7 +412,8 @@ class MainActivity : Activity() {
             }
         }
         // Le statut réseau reste visible : l'utilisateur sait si le flux vient réellement d'être chargé.
-        status.visibility = View.VISIBLE
+        // Les détails techniques restent masqués sur l'accueil; seules les erreurs utiles sont affichées.
+        status.visibility = View.GONE
         content.addView(status, params().apply { bottomMargin = dp(8) })
 
         val heading = horizontalRow()
@@ -2544,7 +2545,7 @@ class MainActivity : Activity() {
                     prefs.edit().putString("api_base", value).apply()
                     refresh()
                 } catch (error: IllegalArgumentException) {
-                    status.text = error.message ?: "Adresse HTTPS refusée."
+                    Toast.makeText(this, error.message ?: "Adresse HTTPS refusée.", Toast.LENGTH_LONG).show()
                 }
             }.show()
     }
@@ -2562,6 +2563,7 @@ class MainActivity : Activity() {
         val savedBase = (prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
         val base = if (savedBase == PUBLIC_API_BASE) DEFAULT_API_BASE else savedBase
         status.text = "Connexion au serveur…"
+        status.visibility = View.GONE
         Thread {
             try {
                 val fetchResult = OpportunityRepository.fetchAndCacheWithFallback(this, base, PUBLIC_API_BASE)
@@ -2571,11 +2573,7 @@ class MainActivity : Activity() {
                     val generatedAt = feed.generatedAt
                         .replace("T", " ").take(19).ifBlank { "date inconnue" }
                     val updatedLabel = generatedAt.takeIf { it != "date inconnue" }?.let { " · $it UTC" }.orEmpty()
-                    status.text = when {
-                        fetchResult.fallbackUsed -> "Flux public chargé · ${feed.items.size} publications$updatedLabel"
-                        feed.items.isEmpty() -> "Aucune publication dans le flux$updatedLabel"
-                        else -> "Connexion Internet OK · ${feed.items.size} publications chargées$updatedLabel"
-                    }
+                    status.visibility = View.GONE
                     renderOpportunities()
                 }
             } catch (e: Exception) {
@@ -2584,10 +2582,11 @@ class MainActivity : Activity() {
                     .take(140)
                 runOnUiThread {
                     status.text = if (opportunities.isEmpty()) {
-                        "Connexion impossible : $reason"
+                        "Impossible de charger les publications. Vérifiez votre connexion Internet puis réessayez."
                     } else {
-                        "Actualisation impossible : $reason · anciennes données conservées"
+                        "Actualisation impossible. Vos dernières publications enregistrées restent disponibles."
                     }
+                    status.visibility = View.VISIBLE
                     renderOpportunities()
                 }
             }
