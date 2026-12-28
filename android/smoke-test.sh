@@ -114,7 +114,7 @@ adb emu geo fix -17.39 14.75
 adb shell am force-stop com.kamouvision.app
 adb shell am start -W -n com.kamouvision.app/.MainActivity
 sleep 4
-tap_text "Découvrir les emplois au Sénégal"
+tap_text "Découvrir ensemble"
 sleep 2
 tap_text "Je cherche un emploi"
 sleep 2
