@@ -27,6 +27,34 @@ dump_diagnostics() {
   fi
 }
 
+
+tap_text() {
+  TARGET_TEXT="$1"
+  dump_ui
+  COORDS=$(python - "$WINDOW_XML" "$TARGET_TEXT" <<'PY'
+import re
+import sys
+import xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+target = sys.argv[2]
+for node in root.iter("node"):
+    if node.attrib.get("text") == target or node.attrib.get("content-desc") == target:
+        match = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", node.attrib.get("bounds", ""))
+        if match:
+            x1, y1, x2, y2 = map(int, match.groups())
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+            break
+PY
+)
+  if [ -z "$COORDS" ]; then
+    echo "Cible introuvable dans l'interface : $TARGET_TEXT"
+    dump_diagnostics
+    exit 1
+  fi
+  set -- $COORDS
+  adb shell input tap "$1" "$2"
+}
+
 # Laisser le lanceur système terminer son initialisation avant le test.
 adb shell input keyevent HOME
 sleep 10
@@ -59,6 +87,46 @@ sleep 4
 dump_ui
 if ! grep -q "KAMOU VISION" "$WINDOW_XML"; then
   echo "L'écran principal KAMOU VISION ne s'affiche pas."
+  dump_diagnostics
+  exit 1
+fi
+
+# Vérifier les permissions de localisation : précise et approximative, jamais en arrière-plan.
+PERMISSIONS=$(aapt dump permissions "$APK")
+echo "$PERMISSIONS" | grep -q "android.permission.ACCESS_COARSE_LOCATION"
+echo "$PERMISSIONS" | grep -q "android.permission.ACCESS_FINE_LOCATION"
+if echo "$PERMISSIONS" | grep -q "android.permission.ACCESS_BACKGROUND_LOCATION"; then
+  echo "La permission de localisation en arrière-plan ne doit pas être déclarée."
+  exit 1
+fi
+
+# Injecter une position connue au Sénégal puis parcourir le vrai parcours GPS de l'application.
+adb shell pm grant com.kamouvision.app android.permission.ACCESS_COARSE_LOCATION
+adb shell pm grant com.kamouvision.app android.permission.ACCESS_FINE_LOCATION
+adb emu geo fix -17.39 14.75
+adb shell am force-stop com.kamouvision.app
+adb shell am start -W -n com.kamouvision.app/.MainActivity
+sleep 4
+tap_text "Découvrir les emplois au Sénégal"
+sleep 2
+tap_text "Je cherche un emploi"
+sleep 2
+tap_text "Utiliser ma position GPS"
+
+GPS_OK=false
+for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+  sleep 1
+  dump_ui
+  if grep -q "Position obtenue" "$WINDOW_XML"; then
+    GPS_OK=true
+    break
+  fi
+  if grep -q "Position GPS indisponible" "$WINDOW_XML"; then
+    break
+  fi
+done
+if [ "$GPS_OK" != "true" ]; then
+  echo "Le parcours GPS n'a pas obtenu la position simulée sur l'émulateur."
   dump_diagnostics
   exit 1
 fi
