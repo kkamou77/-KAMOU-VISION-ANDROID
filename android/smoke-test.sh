@@ -55,6 +55,28 @@ PY
   adb shell input tap "$1" "$2"
 }
 
+scroll_to_text() {
+  TARGET_TEXT="$1"
+  for attempt in 1 2 3 4 5 6 7 8; do
+    dump_ui
+    if python - "$WINDOW_XML" "$TARGET_TEXT" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+target = sys.argv[2]
+raise SystemExit(0 if any(n.attrib.get("text") == target or n.attrib.get("content-desc") == target for n in root.iter("node")) else 1)
+PY
+    then
+      return 0
+    fi
+    adb shell input swipe 540 1400 540 500 450
+    sleep 1
+  done
+  echo "Cible introuvable après défilement : $TARGET_TEXT"
+  dump_diagnostics
+  exit 1
+}
+
 # Laisser le lanceur système terminer son initialisation avant le test.
 adb shell input keyevent HOME
 sleep 10
@@ -114,6 +136,7 @@ adb emu geo fix -17.39 14.75
 adb shell am force-stop com.kamouvision.app
 adb shell am start -W -n com.kamouvision.app/.MainActivity
 sleep 4
+scroll_to_text "Découvrir les emplois au Sénégal"
 tap_text "Découvrir les emplois au Sénégal"
 sleep 2
 tap_text "Je cherche un emploi"
