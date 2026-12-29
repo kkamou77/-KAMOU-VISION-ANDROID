@@ -2859,20 +2859,34 @@ class MainActivity : Activity() {
                     setPadding(0, 0, 0, dp(5))
                 })
             }
-            val offerLocation = row.location.trim()
+            val structuredPlace = listOf(row.commune, row.city, row.region)
+                .map { it.trim() }.filter { it.isNotBlank() }.distinct().joinToString(", ")
+            val offerLocation = row.location.trim().ifBlank { structuredPlace }
             val placeLabel = offerLocation.ifBlank { "Ville ou adresse non précisée" }
             item.addView(text("📍 $placeLabel · ${row.country}", 13f, INK, true).apply {
                 setPadding(0, dp(10), 0, dp(4))
                 contentDescription = "Lieu de travail : $placeLabel, ${row.country}"
             })
-            val coordinates = Regex("^\\s*(-?\\d+(?:\\.\\d+)?)\\s*[,;]\\s*(-?\\d+(?:\\.\\d+)?)\\s*$").matchEntire(offerLocation)
-            val lat = coordinates?.groupValues?.get(1)?.toDoubleOrNull()
-            val lon = coordinates?.groupValues?.get(2)?.toDoubleOrNull()
-            val exact = lat != null && lon != null && lat in -90.0..90.0 && lon in -180.0..180.0
-            if (offerLocation.isNotBlank()) {
-                val mapQuery = if (exact) "$lat,$lon" else "$offerLocation, ${row.country}"
-                val mapUri = if (exact) Uri.parse("geo:$lat,$lon?q=$lat,$lon") else Uri.parse("geo:0,0?q=" + Uri.encode(mapQuery))
-                item.addView(text(if (exact) "Coordonnées GPS communiquées" else "Repérage par lieu indiqué — position exacte non confirmée", 11f, MUTED))
+            val structuredCoordinates = PublicationLocationMatcher.coordinates(row)
+            val textCoordinates = Regex("^\\s*(-?\\d+(?:\\.\\d+)?)\\s*[,;]\\s*(-?\\d+(?:\\.\\d+)?)\\s*$").matchEntire(offerLocation)
+            val fallbackCoordinates = textCoordinates?.let { match ->
+                val lat = match.groupValues[1].toDoubleOrNull() ?: return@let null
+                val lon = match.groupValues[2].toDoubleOrNull() ?: return@let null
+                if (lat.isFinite() && lon.isFinite() && lat in -90.0..90.0 && lon in -180.0..180.0) lat to lon else null
+            }
+            val exactCoordinates = structuredCoordinates ?: fallbackCoordinates
+            if (offerLocation.isNotBlank() || exactCoordinates != null) {
+                val mapUri = if (exactCoordinates != null) {
+                    val (lat, lon) = exactCoordinates
+                    Uri.parse("geo:$lat,$lon?q=$lat,$lon")
+                } else {
+                    val mapQuery = "$offerLocation, ${row.country}"
+                    Uri.parse("geo:0,0?q=" + Uri.encode(mapQuery))
+                }
+                item.addView(text(
+                    if (exactCoordinates != null) "Coordonnées GPS communiquées" else "Repérage par lieu indiqué — position exacte non confirmée",
+                    11f, MUTED
+                ))
                 item.addView(actionButton("Voir sur la carte", {
                     try {
                         startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, mapUri), "Ouvrir le lieu de travail"))
