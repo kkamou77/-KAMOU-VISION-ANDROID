@@ -47,6 +47,8 @@ class MainActivity : Activity() {
     private lateinit var homeBannerFlipper: ViewFlipper
     private lateinit var searchField: EditText
     private var opportunities: List<Opportunity> = emptyList()
+    // Évite de construire plusieurs centaines de cartes sur le thread principal.
+    private var renderedOpportunityLimit: Int = 12
     private var favoriteIds: Set<String> = emptySet()
     private var likedOpportunityIds: Set<String> = emptySet()
     private var showFavoritesOnly = false
@@ -2800,7 +2802,7 @@ class MainActivity : Activity() {
                 12f, MUTED
             ).apply { setPadding(dp(2), 0, 0, dp(12)) })
         }
-        rankedVisible.forEach { row ->
+        rankedVisible.take(renderedOpportunityLimit).forEach { row ->
             val item = card()
             val heading = horizontalRow()
             val initials = row.employer.trim().take(1).uppercase(Locale.ROOT).ifBlank { "E" }
@@ -3017,6 +3019,15 @@ class MainActivity : Activity() {
             controls.addView(trackingButton, LinearLayout.LayoutParams(0, dp(54), 1f).apply { leftMargin = dp(8) })
             item.addView(controls)
             results.addView(item)
+        }
+        val remaining = rankedVisible.size - renderedOpportunityLimit
+        if (remaining > 0) {
+            results.addView(actionButton("Voir 12 autres publications ($remaining restantes)", {
+                renderedOpportunityLimit = (renderedOpportunityLimit + 12).coerceAtMost(rankedVisible.size)
+                renderOpportunities()
+            }, true).apply {
+                layoutParams = params().apply { topMargin = dp(8); bottomMargin = dp(18) }
+            })
         }
     }
 
