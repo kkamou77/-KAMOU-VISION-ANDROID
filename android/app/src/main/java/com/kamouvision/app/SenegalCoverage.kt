@@ -89,7 +89,9 @@ object SenegalLocation {
             return
         }
         val provider = try {
-            listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
+            (if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED)
+                listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            else listOf(LocationManager.NETWORK_PROVIDER))
                 .firstOrNull { manager.isProviderEnabled(it) }
         } catch (_: Exception) { null }
         if (provider == null) {
