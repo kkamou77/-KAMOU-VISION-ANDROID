@@ -32,7 +32,7 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
             val fresh = mutableListOf<String>()
             val firstSync = !prefs.getBoolean("has_initial_sync", false)
             val baselineSources = PublicationInterestMatcher.newSourceBaselines(feed.items, seen)
-            val selectedTerms = emptySet<String>()
+            val selectedTerms = prefs.getStringSet("guided_search_terms", emptySet())?.toSet() ?: emptySet()
             val profession = prefs.getString("profile_profession", "").orEmpty()
             val skills = prefs.getString("profile_skills", "").orEmpty()
             for (item in feed.items) {
