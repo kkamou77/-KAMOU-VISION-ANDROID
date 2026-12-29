@@ -2020,6 +2020,8 @@ class MainActivity : Activity() {
                         8 -> listOf("formation", "apprentissage", "alternance", "stage", "apprenti")
                         else -> emptyList()
                     }
+                    // Conserver uniquement le choix explicite de la recherche guidée pour les alertes en arrière-plan.
+                    prefs.edit().putStringSet("guided_search_terms", selectedJobTerms.toSet()).apply()
                     selectedCountryFilter = when {
                         selection == "Tous les pays" -> ""
                         selection.endsWith(" — tous les pays") -> {
