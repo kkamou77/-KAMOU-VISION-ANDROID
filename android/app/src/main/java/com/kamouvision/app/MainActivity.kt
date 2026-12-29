@@ -2055,7 +2055,7 @@ class MainActivity : Activity() {
                     dialog.dismiss()
                     AlertDialog.Builder(this)
                         .setTitle("Recherche prête")
-                        .setMessage("Métier : $job\\nDestination : $selection\\n\\nAppuyez sur « Rechercher » pour afficher les offres correspondantes.")
+                        .setMessage("Métier : $job\nDestination : $selection\n\nAppuyez sur « Rechercher » pour afficher les offres correspondantes.")
                         .setNegativeButton("Annuler", null)
                         .setPositiveButton("Rechercher") { _, _ ->
                             applyCountry(selection)
