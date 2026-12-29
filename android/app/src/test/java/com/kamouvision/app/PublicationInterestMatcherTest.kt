@@ -119,6 +119,19 @@ class PublicationInterestMatcherTest {
     }
 
     @Test
+    fun ordinaryPublicationIdsAreNotMistakenForNewFeedSources() {
+        val items = listOf(item().copy(id = "job-1"), item().copy(id = "job-2"))
+        assertTrue(PublicationInterestMatcher.newSourceBaselines(items, emptySet()).isEmpty())
+    }
+
+    @Test
+    fun sourceKeyExistsOnlyForPrefixedFeedIds() {
+        assertTrue(PublicationInterestMatcher.sourceKey("sn_fodem_dakar:123") == "sn_fodem_dakar")
+        assertTrue(PublicationInterestMatcher.sourceKey("job-123") == null)
+        assertTrue(PublicationInterestMatcher.sourceKey(":123") == null)
+    }
+
+    @Test
     fun genericFodemNewsIsVisibleButDoesNotTriggerLocalProgramAlerts() {
         assertFalse(
             PublicationInterestMatcher.isNotificationTypeEligible(
