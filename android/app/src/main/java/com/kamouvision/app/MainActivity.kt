@@ -247,6 +247,7 @@ class MainActivity : Activity() {
 
         // Initialise le carrousel avant son démarrage en fin de construction de l’écran.
         content.addView(buildHomeBannerCarousel(), params().apply { bottomMargin = dp(12) })
+        content.addView(homeShortcutGrid(), params().apply { bottomMargin = dp(12) })
         content.addView(buildSocialStories(), params().apply { bottomMargin = dp(12) })
         content.addView(buildSocialComposer(), params().apply { bottomMargin = dp(14) })
         content.addView(text("FIL D’ACTUALITÉ KAMOU VISION", 15f, INK, true).apply {
@@ -1443,12 +1444,12 @@ class MainActivity : Activity() {
         fun tile(icon: Int, title: String, subtitle: String, action: () -> Unit) = homeShortcutCard(icon, title, subtitle, action)
         fun pair(left: View, right: View) {
             val row = horizontalRow()
-            row.addView(left, LinearLayout.LayoutParams(0, dp(112), 1f))
+            row.addView(left, LinearLayout.LayoutParams(0, dp(92), 1f))
             row.addView(right, LinearLayout.LayoutParams(0, dp(112), 1f).apply { leftMargin = dp(9) })
             section.addView(row, params().apply { bottomMargin = dp(9) })
         }
         pair(tile(R.drawable.ic_nav_search, "Découvrir ensemble", "Employeurs et emplois au Sénégal", ::showDiscoverTogether), tile(R.drawable.ic_shortcut_leaf, "Agriculture", "Choisir le secteur", ::showGuidedSearch))
-        pair(tile(R.drawable.ic_nav_search, "Emploi & métiers", "Offres par pays", ::showGuidedSearch), tile(R.drawable.ic_shortcut_book, "Espace employeur", "Préparer une annonce", ::showEmployerWorkspace))
+        pair(tile(R.drawable.ic_africa_drum, "Emploi & métiers", "Offres par pays", ::showGuidedSearch), tile(R.drawable.ic_shortcut_book, "Espace employeur", "Préparer une annonce", ::showEmployerWorkspace))
         pair(tile(R.drawable.ic_shortcut_book, "Études & formation", "Apprendre un métier", ::showLearningCenter), tile(R.drawable.ic_shortcut_plane, "Voyage & visas", "Démarches officielles", ::showVisaGuides))
         pair(tile(R.drawable.ic_shortcut_shield, "Offres à vérifier", "Éviter les arnaques", ::showVerificationHelp), tile(R.drawable.ic_shortcut_route, "Mon parcours", "Préparer mon projet", ::showDepartureAssistant))
         return section
