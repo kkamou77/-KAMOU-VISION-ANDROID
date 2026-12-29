@@ -2040,15 +2040,20 @@ class MainActivity : Activity() {
                         }
                         else -> selection
                     }
-                    searchField.setText("")
                     showFavoritesOnly = false
                     showTrackedOnly = false
-                    renderOpportunities()
+                    // Fermer la fenêtre avant le recalcul du fil : le rendu peut être coûteux
+                    // sur un téléphone réel lorsque le flux contient beaucoup de publications.
+                    val hadQuery = searchField.text?.isNotBlank() == true
+                    searchField.setText("")
+                    // setText déclenche déjà le TextWatcher et un rendu si le champ contenait du texte.
+                    if (!hadQuery) renderOpportunities()
                     Toast.makeText(this, "Filtres appliqués : $job · $selection", Toast.LENGTH_LONG).show()
                 }
                 list.setOnItemClickListener { _, _, position, _ ->
-                    applyCountry(adapter.getItem(position).orEmpty())
+                    val selection = adapter.getItem(position).orEmpty()
                     dialog.dismiss()
+                    applyCountry(selection)
                 }
                 filter.addTextChangedListener(object : android.text.TextWatcher {
                     override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) {}
