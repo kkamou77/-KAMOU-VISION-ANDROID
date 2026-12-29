@@ -2053,7 +2053,15 @@ class MainActivity : Activity() {
                 list.setOnItemClickListener { _, _, position, _ ->
                     val selection = adapter.getItem(position).orEmpty()
                     dialog.dismiss()
-                    applyCountry(selection)
+                    AlertDialog.Builder(this)
+                        .setTitle("Recherche prête")
+                        .setMessage("Métier : $job\\nDestination : $selection\\n\\nAppuyez sur « Rechercher » pour afficher les offres correspondantes.")
+                        .setNegativeButton("Annuler", null)
+                        .setPositiveButton("Rechercher") { _, _ ->
+                            applyCountry(selection)
+                            scrollToOpportunityResults()
+                        }
+                        .show()
                 }
                 filter.addTextChangedListener(object : android.text.TextWatcher {
                     override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) {}
