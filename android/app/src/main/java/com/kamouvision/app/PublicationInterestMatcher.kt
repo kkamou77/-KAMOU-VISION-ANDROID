@@ -15,11 +15,17 @@ object PublicationInterestMatcher {
         setOf("coffreur", "formwork", "formworker", "cofrador", "carpintero de encofrado"),
         setOf("ferrailleur", "rebar", "steel fixer", "armador", "armerare")
     )
+    /** Source prefix is present only on feed IDs shaped as "source:id". */
+    internal fun sourceKey(id: String): String? {
+        val separator = id.indexOf(':')
+        return if (separator > 0 && separator < id.lastIndex) id.substring(0, separator) else null
+    }
+
     /** A newly activated source is baselined once, avoiding alerts for its historical feed backlog. */
     fun newSourceBaselines(publications: List<Opportunity>, seenIds: Set<String>): Set<String> {
-        val previouslySeenSources = seenIds.map { it.substringBefore(':') }.toSet()
-        return publications.map { it.id.substringBefore(':') }
-            .filter { it.isNotBlank() && it !in previouslySeenSources }
+        val previouslySeenSources = seenIds.mapNotNull(::sourceKey).toSet()
+        return publications.mapNotNull { sourceKey(it.id) }
+            .filter { it !in previouslySeenSources }
             .toSet()
     }
 
