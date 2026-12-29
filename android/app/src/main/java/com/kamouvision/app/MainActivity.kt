@@ -248,6 +248,14 @@ class MainActivity : Activity() {
         // En-tête de marque inspiré de l’identité institutionnelle KAMOU VISION.
         content.addView(buildBrandHeader(), params().apply { bottomMargin = dp(12) })
 
+        content.addView(ImageView(this).apply {
+            setImageResource(R.drawable.kamou_accueil)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            adjustViewBounds = true
+            contentDescription = "KAMOU VISION — Chaque jeune compte. Chaque talent mérite une chance. Nous ne consommons plus. Nous créons."
+        }, params().apply { bottomMargin = dp(12) })
+
+
         // Initialise le carrousel avant son démarrage en fin de construction de l’écran.
         content.addView(buildHomeBannerCarousel(), params().apply { bottomMargin = dp(12) })
         content.addView(homeShortcutGrid(), params().apply { bottomMargin = dp(12) })
