@@ -34,6 +34,24 @@ class PublicationInterestMatcherTest {
     }
 
     @Test
+    fun guidedSearchTermsAreCombinedWithSavedProfileInterests() {
+        assertTrue(
+            PublicationInterestMatcher.matches(
+                item(title = "Maçon coffreur recherché"),
+                selectedTerms = setOf("coffreur", "maçon"),
+                profession = "Cuisinier"
+            )
+        )
+        assertFalse(
+            PublicationInterestMatcher.matches(
+                item(title = "Soudeur recherché", summary = "Assemblage métallique"),
+                selectedTerms = setOf("coffreur", "maçon"),
+                profession = "Cuisinier"
+            )
+        )
+    }
+
+    @Test
     fun unrelatedEmploymentOfferIsFilteredFromAlerts() {
         assertFalse(
             PublicationInterestMatcher.matches(
