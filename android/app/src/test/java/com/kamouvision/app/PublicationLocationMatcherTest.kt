@@ -135,6 +135,43 @@ class PublicationLocationMatcherTest {
     }
 
     @Test
+    fun doesNotMatchSameCommuneWhenParentCityOrRegionConflicts() {
+        assertEquals(
+            LocationMatchLevel.NONE,
+            PublicationLocationMatcher.match(
+                publication(city = "Thiès"),
+                UserResidence(countryCode = "SN", country = "Sénégal", region = "Dakar", city = "Dakar", commune = "Médina")
+            )
+        )
+        assertEquals(
+            LocationMatchLevel.NONE,
+            PublicationLocationMatcher.match(
+                publication(region = "Thiès"),
+                UserResidence(countryCode = "SN", country = "Sénégal", region = "Dakar", city = "Dakar", commune = "Médina")
+            )
+        )
+    }
+
+    @Test
+    fun fodemDakarDoesNotMatchAnotherRegionEvenIfCityLabelSaysDakar() {
+        val fodem = publication(
+            id = "sn_fodem_dakar:funding-2",
+            countryCode = "SN",
+            country = "Sénégal",
+            region = "Dakar",
+            city = "Dakar",
+            commune = ""
+        )
+        assertEquals(
+            LocationMatchLevel.NONE,
+            PublicationLocationMatcher.match(
+                fodem,
+                UserResidence(countryCode = "SN", country = "Sénégal", region = "Thiès", city = "Dakar")
+            )
+        )
+    }
+
+    @Test
     fun acceptsOnlyCompleteInRangeCoordinates() {
         assertTrue(PublicationLocationMatcher.hasValidCoordinates(publication()))
         assertFalse(PublicationLocationMatcher.hasValidCoordinates(publication(longitude = null)))
