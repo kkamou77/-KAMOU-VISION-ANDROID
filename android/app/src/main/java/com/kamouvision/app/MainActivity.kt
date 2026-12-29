@@ -495,7 +495,7 @@ class MainActivity : Activity() {
                     System.currentTimeMillis() - cachedAt < 30L * 24 * 60 * 60 * 1000) {
                     org.json.JSONObject(cachedJson)
                 } else {
-                    val employerApi = prefs.getString("employer_api_base", "").orEmpty()
+                    val employerApi = (prefs.getString("employer_api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
                     val fresh = if (employerApi.isNotBlank()) {
                         Api.get(employerApi, "/api/v1/senegal/localities?q=$encoded&level=commune,ville&limit=100")
                     } else {
@@ -658,7 +658,7 @@ class MainActivity : Activity() {
                 val selectedRegion = regions.selectedItem?.toString().orEmpty()
                 val selectedCity = city.text.toString().trim()
                 val selectedProfession = profession.text.toString().trim()
-                val base = prefs.getString("employer_api_base", "").orEmpty().trim().ifBlank { DEFAULT_API_BASE }
+                val base = (prefs.getString("employer_api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }.trim().ifBlank { DEFAULT_API_BASE }
                 val regionCode = if (selectedRegion == "Toutes les régions") null else SenegalCoverage.regionCode(selectedRegion)
                 if (selectedRegion != "Toutes les régions" && regionCode == null) {
                     Toast.makeText(this, "Région non reconnue. Choisissez une région dans la liste.", Toast.LENGTH_LONG).show()
@@ -792,11 +792,11 @@ class MainActivity : Activity() {
         val field = EditText(this).apply {
             hint = "https://api.votre-domaine.sn"
             setSingleLine(true)
-            setText(prefs.getString("employer_api_base", ""))
+            setText((prefs.getString("employer_api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE })
         }
         AlertDialog.Builder(this)
             .setTitle("Connexion au service employeurs")
-            .setMessage("Saisissez l'adresse HTTPS du serveur KAMOU VISION. Ce service n'est pas encore hébergé publiquement.")
+            .setMessage("L'adresse HTTPS du serveur KAMOU VISION est préremplie. Vous pouvez la modifier si nécessaire.")
             .setView(field)
             .setNegativeButton("Annuler", null)
             .setPositiveButton("Enregistrer") { _, _ ->
@@ -815,11 +815,11 @@ class MainActivity : Activity() {
     }
 
     private fun showEmployerAccountForm(register: Boolean) {
-        val base = prefs.getString("employer_api_base", "").orEmpty()
+        val base = (prefs.getString("employer_api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
         if (base.isBlank()) {
             AlertDialog.Builder(this)
                 .setTitle("Serveur employeur non configuré")
-                .setMessage("L'espace employeur est préparé, mais le serveur n'est pas encore hébergé. Configurez son adresse HTTPS lorsque celle-ci sera disponible. Vous pouvez continuer à enregistrer des brouillons sur ce téléphone.")
+                .setMessage("Le serveur employeur KAMOU VISION est préconfiguré. Vérifiez votre connexion Internet puis réessayez. Vous pouvez aussi enregistrer des brouillons sur ce téléphone.")
                 .setPositiveButton("Configurer") { _, _ -> configureEmployerServer() }
                 .setNegativeButton("Brouillons locaux") { _, _ -> showEmployerDraftWorkspace() }
                 .setNeutralButton("Fermer", null)
@@ -906,7 +906,7 @@ class MainActivity : Activity() {
     }
 
     private fun showEmployerJobComposer() {
-        val base = prefs.getString("employer_api_base", "").orEmpty()
+        val base = (prefs.getString("employer_api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
         val token = employerAccessToken
         if (base.isBlank() || token.isBlank()) {
             Toast.makeText(this, "Connexion employeur requise.", Toast.LENGTH_LONG).show()
@@ -1018,7 +1018,7 @@ class MainActivity : Activity() {
     }
 
     private fun showEmployerListings() {
-        val base = prefs.getString("employer_api_base", "").orEmpty()
+        val base = (prefs.getString("employer_api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
         val token = employerAccessToken
         if (base.isBlank() || token.isBlank()) {
             Toast.makeText(this, "Connexion employeur requise.", Toast.LENGTH_LONG).show()
