@@ -122,6 +122,11 @@ object OpportunityRepository {
         }
     }
 
+    private fun parseCoordinate(item: JSONObject, key: String, minimum: Double, maximum: Double): Double? {
+        val value = (item.opt(key) as? Number)?.toDouble() ?: return null
+        return value.takeIf { it.isFinite() && it in minimum..maximum }
+    }
+
     fun parse(payload: JSONObject): OpportunityFeed {
         require(payload.optInt("schema_version", -1) == 1) {
             "Version du format API non prise en charge"
@@ -169,8 +174,8 @@ object OpportunityRepository {
                     region = item.optString("region", ""),
                     city = item.optString("city", ""),
                     commune = item.optString("commune", ""),
-                    latitude = if (item.has("latitude") && !item.isNull("latitude")) item.optDouble("latitude") else null,
-                    longitude = if (item.has("longitude") && !item.isNull("longitude")) item.optDouble("longitude") else null,
+                    latitude = parseCoordinate(item, "latitude", -90.0, 90.0),
+                    longitude = parseCoordinate(item, "longitude", -180.0, 180.0),
                     authorType = item.optString("author_type", "INSTITUTIONAL"),
                     authorName = item.optString("author_name", ""),
                     ownerId = item.optString("owner_id", ""),
