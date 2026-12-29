@@ -8,10 +8,19 @@ LOG_FILE="${RUNNER_TEMP:-/tmp}/kamou-logcat.txt"
 ACTIVITY_FILE="${RUNNER_TEMP:-/tmp}/kamou-activity.txt"
 
 dump_ui() {
-  # Éviter qu'un blocage de l'arbre d'accessibilité suspende indéfiniment la CI.
-  timeout 25s adb shell uiautomator dump /sdcard/kamou-window.xml >/dev/null 2>&1
-  timeout 15s adb pull /sdcard/kamou-window.xml "$WINDOW_XML" >/dev/null 2>&1
-  test -s "$WINDOW_XML"
+  # Android peut répondre trop tôt après un démarrage à froid. Réessayer
+  # la capture sans masquer l'échec final ni perdre les diagnostics.
+  attempt=1
+  while [ "$attempt" -le 3 ]; do
+    if timeout 25s adb shell uiautomator dump /sdcard/kamou-window.xml >/dev/null 2>&1 &&
+       timeout 15s adb pull /sdcard/kamou-window.xml "$WINDOW_XML" >/dev/null 2>&1 &&
+       test -s "$WINDOW_XML"; then
+      return 0
+    fi
+    sleep 2
+    attempt=$((attempt + 1))
+  done
+  return 1
 }
 
 dump_diagnostics() {
@@ -56,7 +65,11 @@ fi
 
 # Attendre le rendu initial de l'interface, puis vérifier le texte de marque.
 sleep 4
-dump_ui
+if ! dump_ui; then
+  echo "Impossible de lire l'écran Android après le démarrage de KAMOU VISION."
+  dump_diagnostics
+  exit 1
+fi
 if ! grep -q "KAMOU VISION" "$WINDOW_XML"; then
   echo "L'écran principal KAMOU VISION ne s'affiche pas."
   dump_diagnostics
@@ -79,7 +92,11 @@ for label in "Accueil" "Vidéos" "Groupes" "Alertes" "Menu"; do
     dump_diagnostics
     exit 1
   fi
-  dump_ui
+  if ! dump_ui; then
+    echo "Impossible de lire l'écran avant le test du bouton $label."
+    dump_diagnostics
+    exit 1
+  fi
   BOUNDS=$(python - "$WINDOW_XML" "$label" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
