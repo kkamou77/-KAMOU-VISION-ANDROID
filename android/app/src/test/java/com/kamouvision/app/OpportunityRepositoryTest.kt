@@ -80,6 +80,43 @@ class OpportunityRepositoryTest {
     }
 
     @Test
+    fun parsesStructuredLocationAndAuthorMetadata() {
+        val publication = item()
+            .put("country_code", "SN")
+            .put("region", "Dakar")
+            .put("city", "Dakar")
+            .put("commune", "Pikine")
+            .put("latitude", 14.75)
+            .put("longitude", -17.4)
+            .put("author_type", "USER")
+            .put("author_name", "Membre")
+            .put("owner_id", "member-42")
+            .put("contact_phone", "+221700000000")
+            .put("image_urls", JSONArray().put("https://example.org/photo.jpg").put("http://example.org/unsafe.jpg"))
+        val parsed = OpportunityRepository.parse(feed(publication)).items.single()
+        assertEquals("SN", parsed.countryCode)
+        assertEquals("Dakar", parsed.region)
+        assertEquals("Pikine", parsed.commune)
+        assertEquals(14.75, parsed.latitude!!, 0.0001)
+        assertEquals(-17.4, parsed.longitude!!, 0.0001)
+        assertEquals("USER", parsed.authorType)
+        assertEquals("Membre", parsed.authorName)
+        assertEquals("member-42", parsed.ownerId)
+        assertEquals("+221700000000", parsed.contactPhone)
+        assertEquals(listOf("https://example.org/photo.jpg"), parsed.imageUrls)
+    }
+
+    @Test
+    fun malformedOrOutOfRangeCoordinatesAreIgnored() {
+        val publication = item()
+            .put("latitude", "not-a-number")
+            .put("longitude", 200.0)
+        val parsed = OpportunityRepository.parse(feed(publication)).items.single()
+        assertEquals(null, parsed.latitude)
+        assertEquals(null, parsed.longitude)
+    }
+
+    @Test
     fun rejectsUnsupportedSchemaVersion() {
         assertThrows(IllegalArgumentException::class.java) {
             OpportunityRepository.parse(feed(item(), version = 2))
