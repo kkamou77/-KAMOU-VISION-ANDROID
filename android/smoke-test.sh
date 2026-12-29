@@ -132,6 +132,74 @@ PY
   fi
 done
 
+# Vérifier le parcours guidé qui était bloqué sur le téléphone :
+# métier -> pays -> fermeture du dialogue et retour au fil.
+adb shell am force-stop com.kamouvision.app
+adb shell am start -W -n com.kamouvision.app/.MainActivity
+sleep 4
+if ! dump_ui; then
+  echo "Impossible de lire l'accueil avant le test de recherche guidée."
+  dump_diagnostics
+  exit 1
+fi
+
+tap_text() {
+  TARGET_TEXT="$1"
+  BOUNDS=$(python - "$WINDOW_XML" "$TARGET_TEXT" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+target = sys.argv[2]
+for node in root.iter("node"):
+    if node.attrib.get("text") == target or node.attrib.get("content-desc") == target:
+        print(node.attrib.get("bounds", ""))
+        break
+PY
+)
+  if [ -z "$BOUNDS" ]; then
+    echo "Élément introuvable dans l'écran : $TARGET_TEXT"
+    dump_diagnostics
+    exit 1
+  fi
+  set -- $(python - "$BOUNDS" <<'PY'
+import re, sys
+m = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", sys.argv[1])
+if not m:
+    raise SystemExit("Bounds UI invalides: " + sys.argv[1])
+x1,y1,x2,y2 = map(int,m.groups())
+print((x1+x2)//2, (y1+y2)//2)
+PY
+)
+  adb shell input tap "$1" "$2"
+}
+
+tap_text "Emploi & métiers"
+sleep 1
+if ! dump_ui || ! grep -q "1 sur 2" "$WINDOW_XML"; then
+  echo "Le premier écran de recherche guidée ne s'ouvre pas."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Bâtiment / maçonnerie"
+sleep 1
+if ! dump_ui || ! grep -q "2 sur 2" "$WINDOW_XML"; then
+  echo "Le choix du métier n'ouvre pas l'écran de sélection du pays."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Tous les pays"
+sleep 2
+if ! dump_ui; then
+  echo "L'interface ne répond plus après le choix du pays."
+  dump_diagnostics
+  exit 1
+fi
+if grep -q "2 sur 2" "$WINDOW_XML"; then
+  echo "Le dialogue de sélection du pays reste ouvert après le choix."
+  dump_diagnostics
+  exit 1
+fi
+
 adb shell input keyevent KEYCODE_HOME
 sleep 2
 adb shell dumpsys jobscheduler > "$JOBS_FILE"
