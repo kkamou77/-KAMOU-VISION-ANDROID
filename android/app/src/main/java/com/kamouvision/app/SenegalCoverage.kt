@@ -79,48 +79,65 @@ object SenegalLocation {
     }
 
     fun requestCurrent(context: Context, callback: (Location?) -> Unit) {
-        if (!hasPermission(context)) {
-            callback(null)
-            return
-        }
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
-        if (manager == null) {
+        if (!hasPermission(context) || manager == null) {
             callback(null)
             return
         }
-        val provider = try {
-            (if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED)
-                listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            else listOf(LocationManager.NETWORK_PROVIDER))
-                .firstOrNull { manager.isProviderEnabled(it) }
-        } catch (_: Exception) { null }
-        if (provider == null) {
-            callback(lastKnown(context))
-            return
+        val fine = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val providers = (if (fine) listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            else listOf(LocationManager.NETWORK_PROVIDER)).filter {
+            try { manager.isProviderEnabled(it) } catch (_: Exception) { false }
         }
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                manager.getCurrentLocation(provider, null, context.mainExecutor) { location ->
-                    callback(location ?: lastKnown(context))
-                }
-            } else {
-                @Suppress("DEPRECATION")
-                manager.requestSingleUpdate(provider, object : LocationListener {
-                    override fun onLocationChanged(location: Location) {
-                        try { manager.removeUpdates(this) } catch (_: Exception) {}
-                        callback(location)
-                    }
-                    @Deprecated("Deprecated by Android")
-                    override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
-                    override fun onProviderEnabled(provider: String) {}
-                    override fun onProviderDisabled(provider: String) {}
-                }, Looper.getMainLooper())
+        val handler = android.os.Handler(Looper.getMainLooper())
+        var finished = false
+        fun finish(location: Location?) {
+            if (finished) return
+            finished = true
+            callback(location ?: lastKnown(context))
+        }
+        fun attempt(index: Int) {
+            if (finished) return
+            if (index >= providers.size) {
+                finish(null)
+                return
             }
-        } catch (_: SecurityException) {
-            callback(null)
-        } catch (_: Exception) {
-            callback(lastKnown(context))
+            val provider = providers[index]
+            var completed = false
+            var listener: LocationListener? = null
+            val signal = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+                android.os.CancellationSignal() else null
+            lateinit var timeout: Runnable
+            fun next(location: Location?) {
+                if (completed || finished) return
+                completed = true
+                handler.removeCallbacks(timeout)
+                signal?.cancel()
+                listener?.let { try { manager.removeUpdates(it) } catch (_: Exception) {} }
+                if (location != null) finish(location) else attempt(index + 1)
+            }
+            timeout = Runnable { next(null) }
+            handler.postDelayed(timeout, if (provider == LocationManager.GPS_PROVIDER) 15_000L else 10_000L)
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    manager.getCurrentLocation(provider, signal, context.mainExecutor) { next(it) }
+                } else {
+                    val activeListener = object : LocationListener {
+                        override fun onLocationChanged(location: Location) { next(location) }
+                        @Deprecated("Deprecated by Android")
+                        override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+                        override fun onProviderEnabled(provider: String) {}
+                        override fun onProviderDisabled(provider: String) { next(null) }
+                    }
+                    listener = activeListener
+                    @Suppress("DEPRECATION")
+                    manager.requestSingleUpdate(provider, activeListener, Looper.getMainLooper())
+                }
+            } catch (_: Exception) { next(null) }
         }
+        attempt(0)
     }
 
     fun lastKnown(context: Context): Location? {
