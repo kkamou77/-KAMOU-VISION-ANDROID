@@ -37,4 +37,42 @@ class SenegalCoverageTest {
         assertEquals("ZG", SenegalCoverage.regionCode("Ziguinchor"))
         assertEquals(null, SenegalCoverage.regionCode("Région inconnue"))
     }
+    @Test
+    fun prefersGpsThenNetworkWhenFinePermissionIsGranted() {
+        assertEquals(
+            listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER),
+            SenegalLocation.orderedProviders(
+                true,
+                setOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER)
+            )
+        )
+    }
+
+    @Test
+    fun fallsBackToNetworkWhenGpsIsUnavailable() {
+        assertEquals(
+            listOf(android.location.LocationManager.NETWORK_PROVIDER),
+            SenegalLocation.orderedProviders(
+                true,
+                setOf(android.location.LocationManager.NETWORK_PROVIDER)
+            )
+        )
+    }
+
+    @Test
+    fun coarsePermissionUsesNetworkOnly() {
+        assertEquals(
+            listOf(android.location.LocationManager.NETWORK_PROVIDER),
+            SenegalLocation.orderedProviders(
+                false,
+                setOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER)
+            )
+        )
+    }
+
+    @Test
+    fun noEnabledProviderReturnsEmptyList() {
+        assertTrue(SenegalLocation.orderedProviders(true, emptySet()).isEmpty())
+    }
+
 }
