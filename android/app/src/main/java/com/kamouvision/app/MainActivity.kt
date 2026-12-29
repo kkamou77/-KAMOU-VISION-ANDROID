@@ -71,6 +71,7 @@ class MainActivity : Activity() {
             window.isNavigationBarContrastEnforced = false
         }
         window.decorView.systemUiVisibility = 0
+        employerAccessToken = SecureSessionStore.read(this)
         favoriteIds = prefs.getStringSet("favorite_ids", emptySet())?.toSet() ?: emptySet()
         likedOpportunityIds = prefs.getStringSet("liked_opportunity_ids", emptySet())?.toSet() ?: emptySet()
         followedCommunityGroupIds = prefs.getStringSet("followed_community_group_ids", emptySet())?.toSet() ?: emptySet()
@@ -803,6 +804,7 @@ class MainActivity : Activity() {
                     val base = Api.normalizeBase(field.text.toString())
                     prefs.edit().putString("employer_api_base", base).apply()
                     employerAccessToken = ""
+                    SecureSessionStore.clear(this)
                     Toast.makeText(this, "Adresse du service employeurs enregistrée.", Toast.LENGTH_LONG).show()
                     showEmployerWorkspace()
                 } catch (error: Exception) {
@@ -882,6 +884,7 @@ class MainActivity : Activity() {
                         val token = login.getString("access_token")
                         runOnUiThread {
                             employerAccessToken = token
+                            SecureSessionStore.save(this@MainActivity, token)
                             prefs.edit()
                                 .putString("employer_email", emailValue)
                                 .putString("employer_company", companyValue)
