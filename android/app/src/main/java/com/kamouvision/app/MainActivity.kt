@@ -656,10 +656,10 @@ class MainActivity : Activity() {
                 val selectedRegion = regions.selectedItem?.toString().orEmpty()
                 val selectedCity = city.text.toString().trim()
                 val selectedProfession = profession.text.toString().trim()
-                val base = prefs.getString("employer_api_base", "").orEmpty()
+                val base = prefs.getString("employer_api_base", "").orEmpty().trim().ifBlank { DEFAULT_API_BASE }
                 val regionCode = if (selectedRegion == "Toutes les régions") null else SenegalCoverage.regionCode(selectedRegion)
-                if (base.isBlank() || (selectedRegion != "Toutes les régions" && regionCode == null)) {
-                    Toast.makeText(this, "Le service d'annonces du Sénégal n'est pas encore connecté. La recherche manuelle reste disponible dès que le serveur sera hébergé.", Toast.LENGTH_LONG).show()
+                if (selectedRegion != "Toutes les régions" && regionCode == null) {
+                    Toast.makeText(this, "Région non reconnue. Choisissez une région dans la liste.", Toast.LENGTH_LONG).show()
                     return@setPositiveButton
                 }
                 val queryParts = mutableListOf<String>()
@@ -738,7 +738,12 @@ class MainActivity : Activity() {
                         }
                     } catch (error: Exception) {
                         runOnUiThread {
-                            Toast.makeText(this, error.message ?: "Recherche impossible pour le moment.", Toast.LENGTH_LONG).show()
+                            AlertDialog.Builder(this@MainActivity)
+                                .setTitle("Recherche momentanément indisponible")
+                                .setMessage("Impossible de joindre le service d’annonces. Vérifiez votre connexion et réessayez. Aucune annonce n’a été inventée.")
+                                .setPositiveButton("Réessayer") { _, _ -> showSenegalJobSearch() }
+                                .setNegativeButton("Fermer", null)
+                                .show()
                         }
                     }
                 }.start()
