@@ -68,6 +68,13 @@ object SenegalCoverage {
  * ou ACCESS_FINE_LOCATION avant d'appeler lastKnown().
  */
 object SenegalLocation {
+    internal fun orderedProviders(hasFinePermission: Boolean, enabledProviders: Set<String>): List<String> {
+        val preferred = if (hasFinePermission)
+            listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+        else listOf(LocationManager.NETWORK_PROVIDER)
+        return preferred.filter { it in enabledProviders }
+    }
+
     fun hasPermission(context: Context): Boolean {
         val coarse = ContextCompat.checkSelfPermission(
             context, Manifest.permission.ACCESS_COARSE_LOCATION
@@ -87,10 +94,8 @@ object SenegalLocation {
         val fine = ContextCompat.checkSelfPermission(
             context, Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
-        val providers = (if (fine) listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            else listOf(LocationManager.NETWORK_PROVIDER)).filter {
-            try { manager.isProviderEnabled(it) } catch (_: Exception) { false }
-        }
+        val enabledProviders = try { manager.getProviders(true).toSet() } catch (_: Exception) { emptySet() }
+        val providers = orderedProviders(fine, enabledProviders)
         val handler = android.os.Handler(Looper.getMainLooper())
         var finished = false
         fun finish(location: Location?) {
