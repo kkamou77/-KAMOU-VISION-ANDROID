@@ -179,6 +179,14 @@ class PublicationLocationMatcherTest {
     }
 
     @Test
+    fun returnsOnlyCompleteFiniteInRangeStructuredCoordinates() {
+        assertEquals(14.675 to -17.438, PublicationLocationMatcher.coordinates(publication()))
+        assertEquals(null, PublicationLocationMatcher.coordinates(publication(longitude = null)))
+        assertEquals(null, PublicationLocationMatcher.coordinates(publication(latitude = Double.NaN)))
+        assertEquals(null, PublicationLocationMatcher.coordinates(publication(longitude = 181.0)))
+    }
+
+    @Test
     fun convertsIsoCountryCodeToFlag() {
         assertEquals("🇸🇳", PublicationLocationMatcher.flagEmoji("sn"))
         assertEquals("", PublicationLocationMatcher.flagEmoji("SEN"))
