@@ -85,13 +85,18 @@ object PublicationLocationMatcher {
         else LocationMatchLevel.NONE
     }
 
-    /** Coordinates are usable only as a complete, in-range pair. */
-    fun hasValidCoordinates(publication: Opportunity): Boolean {
-        val lat = publication.latitude ?: return false
-        val lon = publication.longitude ?: return false
-        return lat.isFinite() && lon.isFinite() &&
-            lat in -90.0..90.0 && lon in -180.0..180.0
+    /** Return only a complete, finite, in-range structured coordinate pair. */
+    fun coordinates(publication: Opportunity): Pair<Double, Double>? {
+        val lat = publication.latitude ?: return null
+        val lon = publication.longitude ?: return null
+        if (!lat.isFinite() || !lon.isFinite() ||
+            lat !in -90.0..90.0 || lon !in -180.0..180.0
+        ) return null
+        return lat to lon
     }
+
+    fun hasValidCoordinates(publication: Opportunity): Boolean =
+        coordinates(publication) != null
 
     /** ISO 3166-1 alpha-2 country code to flag emoji; blank/invalid codes return empty. */
     fun flagEmoji(countryCode: String): String {
