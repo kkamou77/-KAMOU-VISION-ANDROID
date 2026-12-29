@@ -164,7 +164,23 @@ object OpportunityRepository {
                     sourceReferenceUrl,
                     item.optString("published_at", ""),
                     item.optString("collected_at", item.optString("last_seen_at", "")),
-                    item.optString("deadline", "")
+                    item.optString("deadline", ""),
+                    countryCode = item.optString("country_code", ""),
+                    region = item.optString("region", ""),
+                    city = item.optString("city", ""),
+                    commune = item.optString("commune", ""),
+                    latitude = if (item.has("latitude") && !item.isNull("latitude")) item.optDouble("latitude") else null,
+                    longitude = if (item.has("longitude") && !item.isNull("longitude")) item.optDouble("longitude") else null,
+                    authorType = item.optString("author_type", "INSTITUTIONAL"),
+                    authorName = item.optString("author_name", ""),
+                    ownerId = item.optString("owner_id", ""),
+                    contactPhone = item.optString("contact_phone", ""),
+                    imageUrls = item.optJSONArray("image_urls")?.let { images ->
+                        buildList { for (imageIndex in 0 until images.length()) {
+                            val imageUrl = images.optString(imageIndex).trim()
+                            if (imageUrl.isNotBlank() && Api.isSafeHttpsUrl(imageUrl)) add(imageUrl)
+                        } }
+                    } ?: emptyList()
                 )
             )
         }
