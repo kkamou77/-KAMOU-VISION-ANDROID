@@ -41,7 +41,18 @@ object PublicationLocationMatcher {
             !same(publicationCountry, residenceCountry)
         if (countryCodesConflict || countryNamesConflict) return LocationMatchLevel.NONE
 
+        // A commune/city name is not globally unique: reject conflicting parent areas
+        // before matching a lower administrative level.
+        val regionsConflict = publication.region.isNotBlank() &&
+            residence.region.isNotBlank() && !same(publication.region, residence.region)
+        val citiesConflict = publication.city.isNotBlank() &&
+            residence.city.isNotBlank() && !same(publication.city, residence.city)
+        if (regionsConflict || citiesConflict) return LocationMatchLevel.NONE
+
         if (publication.id.startsWith("sn_fodem_dakar:")) {
+            if (residence.region.isNotBlank() && !same(residence.region, "Dakar")) {
+                return LocationMatchLevel.NONE
+            }
             val residentCommune = normalize(residence.commune)
             if (residentCommune.isNotBlank()) {
                 return if (residentCommune in DAKAR_19_COMMUNES) LocationMatchLevel.COMMUNE
