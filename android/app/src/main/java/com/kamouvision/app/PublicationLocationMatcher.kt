@@ -45,9 +45,7 @@ object PublicationLocationMatcher {
         // before matching a lower administrative level.
         val regionsConflict = publication.region.isNotBlank() &&
             residence.region.isNotBlank() && !same(publication.region, residence.region)
-        val citiesConflict = publication.city.isNotBlank() &&
-            residence.city.isNotBlank() && !same(publication.city, residence.city)
-        if (regionsConflict || citiesConflict) return LocationMatchLevel.NONE
+        if (regionsConflict) return LocationMatchLevel.NONE
 
         if (publication.id.startsWith("sn_fodem_dakar:")) {
             if (residence.region.isNotBlank() && !same(residence.region, "Dakar")) {
@@ -62,6 +60,10 @@ object PublicationLocationMatcher {
             if (residentCity in DAKAR_19_COMMUNES) return LocationMatchLevel.COMMUNE
             return if (residentCity == "dakar") LocationMatchLevel.CITY else LocationMatchLevel.NONE
         }
+
+        val citiesConflict = publication.city.isNotBlank() &&
+            residence.city.isNotBlank() && !same(publication.city, residence.city)
+        if (citiesConflict) return LocationMatchLevel.NONE
 
         if (same(publication.commune, residence.commune) &&
             publication.commune.isNotBlank() && residence.commune.isNotBlank()
