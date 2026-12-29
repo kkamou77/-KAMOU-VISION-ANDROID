@@ -173,6 +173,15 @@ PY
   adb shell input tap "$1" "$2"
 }
 
+# La grille de raccourcis est sous le grand visuel d'accueil : la faire défiler
+# avant de chercher le bouton, comme le ferait un utilisateur sur téléphone.
+adb shell input swipe 540 1450 540 500 500
+sleep 1
+if ! dump_ui; then
+  echo "Impossible de lire les raccourcis après défilement de l'accueil."
+  dump_diagnostics
+  exit 1
+fi
 tap_text "Emploi & métiers"
 sleep 1
 if ! dump_ui || ! grep -q "1 sur 2" "$WINDOW_XML"; then
@@ -188,14 +197,22 @@ if ! dump_ui || ! grep -q "2 sur 2" "$WINDOW_XML"; then
   exit 1
 fi
 tap_text "Tous les pays"
-sleep 2
-if ! dump_ui; then
-  echo "L'interface ne répond plus après le choix du pays."
+sleep 1
+if ! dump_ui || ! grep -q "Recherche prête" "$WINDOW_XML" || ! grep -q "Rechercher" "$WINDOW_XML"; then
+  echo "Le choix du pays ne présente pas de confirmation avec un bouton Rechercher."
   dump_diagnostics
   exit 1
 fi
-if grep -q "2 sur 2" "$WINDOW_XML"; then
-  echo "Le dialogue de sélection du pays reste ouvert après le choix."
+# Aucun filtre ne doit être appliqué avant l'action explicite de l'utilisateur.
+tap_text "Rechercher"
+sleep 2
+if ! dump_ui; then
+  echo "L'interface ne répond plus après confirmation de la recherche."
+  dump_diagnostics
+  exit 1
+fi
+if grep -q "Recherche prête" "$WINDOW_XML" || grep -q "2 sur 2" "$WINDOW_XML"; then
+  echo "Le dialogue de recherche reste ouvert après confirmation."
   dump_diagnostics
   exit 1
 fi
