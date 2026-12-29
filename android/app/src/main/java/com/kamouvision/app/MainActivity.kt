@@ -48,7 +48,7 @@ class MainActivity : Activity() {
     private lateinit var searchField: EditText
     private var opportunities: List<Opportunity> = emptyList()
     // Évite de construire plusieurs centaines de cartes sur le thread principal.
-    private var renderedOpportunityLimit: Int = 12
+    private var renderedOpportunityLimit: Int = 4
     private var favoriteIds: Set<String> = emptySet()
     private var likedOpportunityIds: Set<String> = emptySet()
     private var showFavoritesOnly = false
@@ -3030,8 +3030,8 @@ class MainActivity : Activity() {
         }
         val remaining = rankedVisible.size - renderedOpportunityLimit
         if (remaining > 0) {
-            results.addView(actionButton("Voir 12 autres publications ($remaining restantes)", {
-                renderedOpportunityLimit = (renderedOpportunityLimit + 12).coerceAtMost(rankedVisible.size)
+            results.addView(actionButton("Voir 4 autres publications ($remaining restantes)", {
+                renderedOpportunityLimit = (renderedOpportunityLimit + 4).coerceAtMost(rankedVisible.size)
                 renderOpportunities()
             }, true).apply {
                 layoutParams = params().apply { topMargin = dp(8); bottomMargin = dp(18) }
