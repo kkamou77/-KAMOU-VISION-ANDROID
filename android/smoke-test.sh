@@ -222,6 +222,31 @@ if grep -q "Recherche prête" "$WINDOW_XML" || grep -q "2 sur 2" "$WINDOW_XML"; 
   exit 1
 fi
 
+# Vérifier la recherche d'emplois au Sénégal contre le vrai endpoint de production.
+tap_text "Navigation: Accueil"
+sleep 1
+tap_text "Découvrir les emplois au Sénégal"
+sleep 1
+if ! dump_ui || ! grep -q "DÉCOUVRIR ENSEMBLE" "$WINDOW_XML"; then
+  echo "Le panneau Découvrir ensemble ne s'ouvre pas."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Je cherche un emploi"
+sleep 1
+if ! dump_ui || ! grep -q "Emplois dans tout le Sénégal" "$WINDOW_XML"; then
+  echo "Le formulaire de recherche nationale ne s'ouvre pas."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "android:id/button1"
+sleep 4
+if ! dump_ui || ! grep -Eq "Résultats au Sénégal|Annonces publiées" "$WINDOW_XML"; then
+  echo "La recherche nationale n'a pas obtenu de réponse exploitable du serveur."
+  dump_diagnostics
+  exit 1
+fi
+
 # Vérifier les fonctions communautaires qui existent localement et leur transparence.
 tap_text "Navigation: Groupes"
 sleep 1
