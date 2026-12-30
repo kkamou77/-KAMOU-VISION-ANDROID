@@ -2075,14 +2075,20 @@ class MainActivity : Activity() {
                 list.setOnItemClickListener { _, _, position, _ ->
                     val selection = adapter.getItem(position).orEmpty()
                     dialog.dismiss()
-                    AlertDialog.Builder(this)
+                    val confirmationDialog = AlertDialog.Builder(this)
                         .setTitle("Recherche prête")
                         .setMessage("Métier : $job\nDestination : $selection\n\nAppuyez sur « Rechercher » pour afficher les offres correspondantes.")
                         .setNegativeButton("Annuler", null)
-                        .setPositiveButton("Rechercher") { _, _ ->
+                        .setPositiveButton("Rechercher", null)
+                        .create()
+                    confirmationDialog.setOnShowListener {
+                        confirmationDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                            // Fermer explicitement la confirmation avant de reconstruire le fil.
+                            confirmationDialog.dismiss()
                             applyCountry(selection)
                         }
-                        .show()
+                    }
+                    confirmationDialog.show()
                 }
                 filter.addTextChangedListener(object : android.text.TextWatcher {
                     override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) {}
