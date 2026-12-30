@@ -2614,15 +2614,21 @@ class MainActivity : Activity() {
         renderOpportunities()
     }
 
+    // Serialize refreshes: an older response must never overwrite a newer feed or its cache.
+    private val refreshExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var refreshGeneration = 0L
+
     private fun refresh() {
         val savedBase = (prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
         val base = if (savedBase == PUBLIC_API_BASE) DEFAULT_API_BASE else savedBase
         status.text = "Connexion au serveur…"
-        Thread {
+        val generation = ++refreshGeneration
+        refreshExecutor.execute {
             try {
                 val fetchResult = OpportunityRepository.fetchAndCacheWithFallback(this, base, PUBLIC_API_BASE)
                 val feed = fetchResult.feed
                 runOnUiThread {
+                    if (generation != refreshGeneration || isFinishing || isDestroyed) return@runOnUiThread
                     opportunities = uniqueOpportunities(feed.items)
                     val generatedAt = feed.generatedAt
                         .replace("T", " ").take(19).ifBlank { "date inconnue" }
@@ -2639,6 +2645,7 @@ class MainActivity : Activity() {
                     .replace("\\s+".toRegex(), " ")
                     .take(140)
                 runOnUiThread {
+                    if (generation != refreshGeneration || isFinishing || isDestroyed) return@runOnUiThread
                     status.text = if (opportunities.isEmpty()) {
                         "Connexion impossible : $reason"
                     } else {
