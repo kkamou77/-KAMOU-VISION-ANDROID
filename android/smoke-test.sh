@@ -227,9 +227,9 @@ fi
 # Vérifier la recherche d'emplois au Sénégal contre le vrai endpoint de production.
 tap_text "Navigation: Accueil"
 sleep 1
-adb shell input swipe 540 1450 540 500 500
+tap_text "Navigation: Menu"
 sleep 1
-tap_text "Découvrir ensemble"
+tap_text "Découvrir ensemble — Sénégal"
 sleep 1
 if ! dump_ui || ! grep -q "DÉCOUVRIR ENSEMBLE" "$WINDOW_XML"; then
   echo "Le panneau Découvrir ensemble ne s'ouvre pas."
@@ -247,6 +247,105 @@ tap_text "android:id/button1"
 sleep 4
 if ! dump_ui || ! grep -Eq "Résultats au Sénégal|Annonces publiées" "$WINDOW_XML"; then
   echo "La recherche nationale n'a pas obtenu de réponse exploitable du serveur."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Fermer"
+
+# Vérifier le centre de formation et le filtre du catalogue.
+tap_text "Navigation: Menu"
+sleep 1
+tap_text "Formation et informations"
+sleep 1
+if ! dump_ui || ! grep -q "Centre d'information KAMOU VISION" "$WINDOW_XML"; then
+  echo "Le centre d'information ne s'ouvre pas."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "7. Trouver une formation ou un apprentissage"
+sleep 1
+if ! dump_ui || ! grep -q "Voir les formations" "$WINDOW_XML"; then
+  echo "La fiche formation ne présente pas l'accès au catalogue."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Voir les formations"
+sleep 2
+if ! dump_ui || ! grep -q "KAMOU VISION" "$WINDOW_XML"; then
+  echo "Le filtre du catalogue de formations fait planter l'écran principal."
+  dump_diagnostics
+  exit 1
+fi
+
+# Vérifier les guides par pays sans ouvrir de navigateur externe.
+tap_text "Navigation: Menu"
+sleep 1
+tap_text "Mobilité et visas"
+sleep 1
+if ! dump_ui || ! grep -q "Guides officiels par pays" "$WINDOW_XML"; then
+  echo "Les guides de mobilité ne s'ouvrent pas."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Rechercher un pays ou une région…"
+adb shell input text "France"
+sleep 1
+tap_text "France"
+sleep 1
+if ! dump_ui || ! grep -q "Guide — France" "$WINDOW_XML"; then
+  echo "La fiche officielle France ne s'ouvre pas depuis le catalogue."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Fermer"
+
+# Vérifier l'outil de pré-vérification d'une offre.
+tap_text "Navigation: Menu"
+sleep 1
+tap_text "Plus…"
+sleep 1
+tap_text "Vérifier une offre"
+sleep 1
+if ! dump_ui || ! grep -q "Pré-vérifier une offre" "$WINDOW_XML"; then
+  echo "L'outil de pré-vérification d'offre ne s'ouvre pas."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Annuler"
+
+# Vérifier les contrôles de confidentialité, de sauvegarde et les candidatures hors ligne.
+tap_text "Navigation: Menu"
+sleep 1
+tap_text "Plus…"
+sleep 1
+tap_text "Confidentialité"
+sleep 1
+if ! dump_ui || ! grep -q "Confidentialité et données" "$WINDOW_XML"; then
+  echo "Les informations de confidentialité ne s'ouvrent pas."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Fermer"
+tap_text "Navigation: Menu"
+sleep 1
+tap_text "Plus…"
+sleep 1
+tap_text "Sauvegarde des données"
+sleep 1
+if ! dump_ui || ! grep -q "Sauvegarde locale" "$WINDOW_XML"; then
+  echo "Les options de sauvegarde ne s'ouvrent pas."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Annuler"
+tap_text "Navigation: Menu"
+sleep 1
+tap_text "Plus…"
+sleep 1
+tap_text "Candidatures préparées hors ligne"
+sleep 1
+if ! dump_ui || ! grep -q "Candidatures préparées hors ligne" "$WINDOW_XML"; then
+  echo "L'espace des candidatures hors ligne ne s'ouvre pas."
   dump_diagnostics
   exit 1
 fi
