@@ -22,6 +22,7 @@ import urllib.error
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Query, Depends, Header
 from pydantic import BaseModel, Field
+from kamou_vision.collection.source_registry import publication_metadata
 
 app = FastAPI(title="KAMOU VISION API", version="0.3.0")
 
@@ -156,9 +157,7 @@ def opportunities(
     try:
         with connect() as db:
             rows = db.execute(
-                """SELECT source_id,item_id,title,url,summary,published_at,
-                          verification_status,first_seen_at,last_seen_at
-                   FROM feed_items""" + where + " ORDER BY first_seen_at DESC LIMIT ?",
+                "SELECT * FROM feed_items" + where + " ORDER BY first_seen_at DESC LIMIT ?",
                 (*params, limit),
             ).fetchall()
     except sqlite3.Error as exc:
@@ -169,15 +168,21 @@ def opportunities(
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "items": [
             {
+                **publication_metadata(str(row["source_id"])),
                 "id": f"{row['source_id']}:{row['item_id']}",
                 "title": row["title"],
-                "employer": "",
-                "country": "",
+                "employer": row["employer"] if "employer" in row.keys() else "",
+                "country": row["country"] if "country" in row.keys() else "",
+                "location": row["location"] if "location" in row.keys() else "",
                 "status": row["verification_status"],
                 "url": row["url"],
                 "summary": row["summary"],
                 "published_at": row["published_at"],
-                "collected_at": row["first_seen_at"],
+                "first_seen_at": row["first_seen_at"],
+                "last_seen_at": row["last_seen_at"],
+                "collected_at": row["last_seen_at"],
+                "last_verified_at": None,
+                "review_due_at": None,
                 "source_id": row["source_id"],
             } for row in rows
         ],
