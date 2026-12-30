@@ -136,6 +136,26 @@ class OpportunityRepositoryTest {
     }
 
     @Test
+    fun mergesPaginatedApiResultsWithoutDuplicateIds() {
+        val first = feed(item(id = "job-1"), item(id = "job-2")).put("total", 3)
+        val second = feed(item(id = "job-2", title = "Doublon"), item(id = "job-3"))
+            .put("total", 3)
+            .put("generated_at", "2026-12-14T10:01:00Z")
+        val merged = OpportunityRepository.mergeApiPages(listOf(first, second))
+        val parsed = OpportunityRepository.parse(merged)
+        assertEquals(listOf("job-1", "job-2", "job-3"), parsed.items.map { it.id })
+        assertEquals("Maçon coffreur", parsed.items[1].title)
+        assertEquals(3, merged.optInt("total"))
+    }
+
+    @Test
+    fun rejectsAnEmptyPageListWhenMergingApiResults() {
+        assertThrows(IllegalArgumentException::class.java) {
+            OpportunityRepository.mergeApiPages(emptyList())
+        }
+    }
+
+    @Test
     fun rejectsUnsupportedSchemaVersion() {
         assertThrows(IllegalArgumentException::class.java) {
             OpportunityRepository.parse(feed(item(), version = 2))
