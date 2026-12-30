@@ -421,7 +421,14 @@ if ! dump_ui || ! grep -q "Suivi sur cet appareil" "$WINDOW_XML"; then
   dump_diagnostics
   exit 1
 fi
-tap_text "Fermer"
+# Le bouton Fermer peut être hors de la zone visible du dialogue défilant.
+adb shell input keyevent KEYCODE_BACK
+sleep 1
+if ! dump_ui || grep -q "Groupes KAMOU VISION" "$WINDOW_XML" || ! grep -q "Navigation: Vidéos" "$WINDOW_XML"; then
+  echo "Le dialogue des groupes reste ouvert après Retour Android."
+  dump_diagnostics
+  exit 1
+fi
 
 # Vérifier que l'espace vidéo annonce clairement son état réel au lieu de simuler une lecture.
 tap_text "Navigation: Vidéos"
