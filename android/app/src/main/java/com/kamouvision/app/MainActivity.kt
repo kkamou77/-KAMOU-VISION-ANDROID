@@ -2654,7 +2654,7 @@ class MainActivity : Activity() {
                     renderOpportunities()
                 }
             }
-        }.start()
+        }
     }
 
     // La date de publication ne prouve pas qu'une annonce est encore ouverte.
