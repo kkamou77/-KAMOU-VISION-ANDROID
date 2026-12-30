@@ -30,7 +30,9 @@ object OpportunityRepository {
         val feed = parse(payload)
         // An empty live feed is not a useful cache: keep the last usable feed so
         // the public fallback can populate a first launch or recover from an empty DB.
-        if (feed.items.isEmpty()) return feed
+        if (feed.items.isEmpty() ||
+            (path == Api.OPPORTUNITIES_PATH && !hasUsableSourceMetadata(feed))
+        ) return feed
         val prefs = context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -47,6 +49,9 @@ object OpportunityRepository {
         }
         return feed
     }
+
+    internal fun hasUsableSourceMetadata(feed: OpportunityFeed): Boolean =
+        feed.items.isNotEmpty() && feed.items.none { it.sourceName == "Source non précisée" }
 
     private fun fetchAllApiPages(base: String): JSONObject {
         val pages = mutableListOf<JSONObject>()
@@ -105,7 +110,7 @@ object OpportunityRepository {
         }
         return try {
             val liveFeed = fetchAndCache(context, configuredBase)
-            if (liveFeed.items.isNotEmpty() || sameEndpoint) {
+            if ((liveFeed.items.isNotEmpty() && hasUsableSourceMetadata(liveFeed)) || sameEndpoint) {
                 OpportunityFetchResult(liveFeed, fallbackUsed = false)
             } else {
                 OpportunityFetchResult(fetchAndCache(context, publicBase, Api.PUBLIC_OPPORTUNITIES_PATH), fallbackUsed = true)
