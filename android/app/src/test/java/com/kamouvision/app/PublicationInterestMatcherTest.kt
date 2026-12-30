@@ -1,5 +1,6 @@
 package com.kamouvision.app
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -70,7 +71,7 @@ class PublicationInterestMatcherTest {
             skills = ""
         )
         assertTrue(score != null)
-        org.junit.Assert.assertEquals(50, score)
+        org.junit.Assert.assertEquals(50, score ?: -1)
     }
 
     @Test
