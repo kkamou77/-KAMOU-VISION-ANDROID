@@ -310,6 +310,10 @@ fi
 # Le titre de marque n'est pas visible lorsque le fil reste défilé.
 training_closed=0
 for attempt in 1 2 3; do
+  if dump_ui && ! grep -q "7. Trouver une formation ou un apprentissage" "$WINDOW_XML"; then
+    training_closed=1
+    break
+  fi
   tap_text "android:id/button2"
   sleep 2
   if dump_ui && ! grep -q "7. Trouver une formation ou un apprentissage" "$WINDOW_XML"; then
