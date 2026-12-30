@@ -139,7 +139,8 @@ def senegal_localities(
 
 @app.get("/api/v1/opportunities")
 def opportunities(
-    limit: int = Query(default=50, ge=1, le=200),
+    limit: int = Query(default=200, ge=1, le=200),
+    offset: int = Query(default=0, ge=0, le=100000),
     status: str | None = Query(default=None, min_length=1, max_length=40),
     q: str | None = Query(default=None, min_length=1, max_length=120),
 ):
@@ -156,9 +157,13 @@ def opportunities(
     where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
     try:
         with connect() as db:
+            total = db.execute(
+                "SELECT COUNT(*) FROM feed_items" + where,
+                params,
+            ).fetchone()[0]
             rows = db.execute(
-                "SELECT * FROM feed_items" + where + " ORDER BY first_seen_at DESC LIMIT ?",
-                (*params, limit),
+                "SELECT * FROM feed_items" + where + " ORDER BY first_seen_at DESC LIMIT ? OFFSET ?",
+                (*params, limit, offset),
             ).fetchall()
     except sqlite3.Error as exc:
         raise HTTPException(status_code=503, detail="Base de collecte indisponible") from exc
@@ -166,6 +171,9 @@ def opportunities(
         "schema_version": 1,
         "status": "ok",
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "total": total,
+        "limit": limit,
+        "offset": offset,
         "items": [
             {
                 **publication_metadata(str(row["source_id"])),
