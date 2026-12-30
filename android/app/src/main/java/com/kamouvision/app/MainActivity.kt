@@ -92,6 +92,11 @@ class MainActivity : Activity() {
         requestNotificationPermission()
     }
 
+    override fun onDestroy() {
+        refreshExecutor.shutdownNow()
+        super.onDestroy()
+    }
+
     @Deprecated("Deprecated by Android")
     override fun onRequestPermissionsResult(
         requestCode: Int,
