@@ -2061,9 +2061,15 @@ class MainActivity : Activity() {
                     }
                     showFavoritesOnly = false
                     showTrackedOnly = false
-                    // Fermer la fenêtre avant le recalcul du fil : le rendu peut être coûteux
-                    // sur un téléphone réel lorsque le flux contient beaucoup de publications.
-                    renderOpportunities()
+                    // Laisser Android fermer la boîte de confirmation avant de reconstruire
+                    // le fil. Le rendu des cartes peut être coûteux avec un flux volumineux ;
+                    // le lancer dans la file UI évite de bloquer le dialogue et le toucher.
+                    root.post {
+                        if (!isFinishing && !isDestroyed) {
+                            renderOpportunities()
+                            scrollToOpportunityResults()
+                        }
+                    }
                     Toast.makeText(this, "Filtres appliqués : $job · $selection", Toast.LENGTH_LONG).show()
                 }
                 list.setOnItemClickListener { _, _, position, _ ->
