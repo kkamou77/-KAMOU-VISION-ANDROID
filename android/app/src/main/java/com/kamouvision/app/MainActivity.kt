@@ -1903,7 +1903,14 @@ class MainActivity : Activity() {
                 setImageResource(icon); scaleType = ImageView.ScaleType.FIT_CENTER
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }, LinearLayout.LayoutParams(dp(22), dp(22)))
-            addView(text(label, 10f, INK, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(1), 0, 0); contentDescription = "Navigation: $label" })
+            addView(text(label, 10f, INK, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(1), 0, 0)
+                contentDescription = "Navigation: $label"
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { action() }
+            })
         }
 
     private fun profileCompletionPercent(): Int {
