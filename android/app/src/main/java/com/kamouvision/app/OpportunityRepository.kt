@@ -29,17 +29,15 @@ object OpportunityRepository {
         val payload = if (path == Api.OPPORTUNITIES_PATH) fetchAllApiPages(base) else Api.get(base, path)
         val feed = parse(payload)
         // An empty or incomplete live feed is not a useful cache: keep an older
-        // enriched cache, but discard a previously cached sparse API response.
-        if (feed.items.isEmpty()) return feed
+        // enriched cache, but discard a previously cached sparse or invalid response.
+        if (feed.items.isEmpty()) {
+            discardUnusableCache(context)
+            return feed
+        }
         val prefs = context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         if (path == Api.OPPORTUNITIES_PATH && !hasUsableSourceMetadata(feed)) {
-            val cachedPayload = prefs.getString(CACHE_KEY, null)
-                ?.let { runCatching { JSONObject(it) }.getOrNull() }
-            val cachedFeed = cachedPayload?.let { runCatching { parse(it) }.getOrNull() }
-            if (cachedPayload != null && (cachedFeed == null || !hasUsableSourceMetadata(cachedFeed))) {
-                prefs.edit().remove(CACHE_KEY).apply()
-            }
+            discardUnusableCache(context)
             return feed
         }
 
@@ -63,6 +61,17 @@ object OpportunityRepository {
 
     internal fun hasUsableSourceMetadata(feed: OpportunityFeed): Boolean =
         feed.items.isNotEmpty() && feed.items.none { it.sourceName == "Source non précisée" }
+
+    private fun discardUnusableCache(context: Context) {
+        val prefs = context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val cachedPayload = prefs.getString(CACHE_KEY, null)
+            ?.let { runCatching { JSONObject(it) }.getOrNull() }
+        val cachedFeed = cachedPayload?.let { runCatching { parse(it) }.getOrNull() }
+        if (cachedPayload != null && (cachedFeed == null || !hasUsableSourceMetadata(cachedFeed))) {
+            prefs.edit().remove(CACHE_KEY).apply()
+        }
+    }
 
     private fun fetchAllApiPages(base: String): JSONObject {
         val pages = mutableListOf<JSONObject>()
