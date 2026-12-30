@@ -673,6 +673,14 @@ class MainActivity : Activity() {
                 val selectedRegion = regions.selectedItem?.toString().orEmpty()
                 val selectedCity = city.text.toString().trim()
                 val selectedProfession = profession.text.toString().trim()
+                if (selectedCity.isNotBlank() && selectedCity.length < 2) {
+                    Toast.makeText(this, "La ville doit contenir au moins deux caractères.", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                if (selectedProfession.isNotBlank() && selectedProfession.length < 2) {
+                    Toast.makeText(this, "Le métier recherché doit contenir au moins deux caractères.", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
                 val base = (prefs.getString("employer_api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }.trim().ifBlank { DEFAULT_API_BASE }
                 val regionCode = if (selectedRegion == "Toutes les régions") null else SenegalCoverage.regionCode(selectedRegion)
                 if (selectedRegion != "Toutes les régions" && regionCode == null) {
