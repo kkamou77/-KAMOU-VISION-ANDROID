@@ -134,6 +134,7 @@ def test_employer_registration_login_and_moderated_publication(tmp_path, monkeyp
         "password": "mot-de-passe-solide-2026",
     })
     assert login.status_code == 200
+    assert login.json()["company_name"] == "Entreprise Test BTP"
     token = login.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
 
