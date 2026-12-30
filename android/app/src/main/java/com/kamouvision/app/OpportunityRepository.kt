@@ -37,7 +37,7 @@ object OpportunityRepository {
             val cachedPayload = prefs.getString(CACHE_KEY, null)
                 ?.let { runCatching { JSONObject(it) }.getOrNull() }
             val cachedFeed = cachedPayload?.let { runCatching { parse(it) }.getOrNull() }
-            if (cachedFeed != null && !hasUsableSourceMetadata(cachedFeed)) {
+            if (cachedPayload != null && (cachedFeed == null || !hasUsableSourceMetadata(cachedFeed))) {
                 prefs.edit().remove(CACHE_KEY).apply()
             }
             return feed
@@ -48,9 +48,13 @@ object OpportunityRepository {
         synchronized(prefs) {
             val cachedPayload = prefs.getString(CACHE_KEY, null)
                 ?.let { runCatching { JSONObject(it) }.getOrNull() }
-            val cachedDate = cachedPayload?.optString("generated_at").orEmpty()
-            if (cachedPayload != null && !isIncomingFeedNotOlder(cachedDate, feed.generatedAt)) {
-                return parse(cachedPayload)
+            val cachedFeed = cachedPayload?.let { runCatching { parse(it) }.getOrNull() }
+            if (cachedPayload != null && cachedFeed == null) {
+                prefs.edit().remove(CACHE_KEY).apply()
+            }
+            val cachedDate = cachedFeed?.generatedAt.orEmpty()
+            if (cachedFeed != null && !isIncomingFeedNotOlder(cachedDate, feed.generatedAt)) {
+                return cachedFeed
             }
             prefs.edit().putString(CACHE_KEY, payload.toString()).apply()
         }
