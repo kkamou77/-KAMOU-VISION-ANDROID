@@ -80,7 +80,7 @@ class PublicationInterestMatcherTest {
             publication,
             profession = "Maçon",
             skills = "béton armé, coffrage"
-        ))
+        ) ?: -1)
         assertEquals(null, PublicationInterestMatcher.compatibilityScore(
             publication,
             profession = "",
