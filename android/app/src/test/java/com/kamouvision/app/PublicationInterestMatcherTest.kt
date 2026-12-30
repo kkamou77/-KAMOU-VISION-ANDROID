@@ -63,7 +63,7 @@ class PublicationInterestMatcherTest {
             setOf("ferrailleur")
         ))
         assertFalse(PublicationInterestMatcher.matchesSelectedTerms(
-            item(title = "Chef cuisinier recherché"),
+            item(title = "Chef cuisinier recherché", summary = "Service en cuisine"),
             setOf("maçon", "coffreur", "ferrailleur")
         ))
     }
