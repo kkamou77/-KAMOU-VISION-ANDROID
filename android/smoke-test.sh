@@ -246,6 +246,7 @@ if ! dump_ui || ! grep -Eq "Résultats au Sénégal|Annonces publiées" "$WINDOW
   dump_diagnostics
   exit 1
 fi
+tap_text "Fermer"
 
 # Vérifier les fonctions communautaires qui existent localement et leur transparence.
 tap_text "Navigation: Groupes"
