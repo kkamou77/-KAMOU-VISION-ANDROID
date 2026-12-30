@@ -1,10 +1,14 @@
-# KAMOU VISION 0.59.0 — identité bleu nuit et or sur toute l’application
+# KAMOU VISION 0.66.0 — diagnostic fonctionnel et robustesse Android
 
 - Application forcée sur une identité unique bleu nuit profond (#071426), surfaces bleu profond (#10243D), or (#D6AE55) et ivoire (#F5F3EC).
 - Suppression de l'ancien thème clair vert/ivoire et de son basculement, qui réintroduisait des couleurs turquoise/vertes sur les écrans.
 - Application du thème Android partagé aux dialogues, champs et contrôles natifs, en plus de l'accueil, des cartes, des boutons et de la navigation.
 - Harmonisation de la barre d’état et de la barre système inférieure.
-- Version Android 0.59.0 / versionCode 59.
+- Correction de l'acceptation des positions GPS anciennes : seules les positions de moins de deux minutes sont utilisées.
+- Effacement local renforcé : suppression de la session employeur chiffrée et annulation des synchronisations en attente.
+- Mise à jour de la politique de confidentialité pour décrire les transmissions volontaires liées au GPS et à l'espace employeur.
+- Correction de l'affichage des résultats de recherche d'emplois au Sénégal.
+- Version Android 0.66.0 / versionCode 66.
 
 ## 0.58.0 — accueil dynamique navy & or
 
