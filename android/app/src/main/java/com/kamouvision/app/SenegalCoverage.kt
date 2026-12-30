@@ -101,7 +101,7 @@ object SenegalLocation {
         fun finish(location: Location?) {
             if (finished) return
             finished = true
-            callback(location ?: lastKnown(context))
+            callback(location?.takeIf { isFreshLocation(it.time) } ?: lastKnown(context))
         }
         fun attempt(index: Int) {
             if (finished) return
