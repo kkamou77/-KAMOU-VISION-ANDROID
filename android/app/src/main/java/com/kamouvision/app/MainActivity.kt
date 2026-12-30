@@ -2482,7 +2482,7 @@ class MainActivity : Activity() {
     }
 
     private fun showPrivacyControls() {
-        val message = "PROTECTION DES DONNÉES\\n\\nVotre profil, vos favoris, le suivi des candidatures et vos préférences sont conservés localement dans les données privées de l'application sur ce téléphone. Ils ne sont pas envoyés avec les demandes de consultation du catalogue public.\\n\\nLa synchronisation automatique consulte le catalogue public en HTTPS. Les notifications sont créées sur le téléphone. La recherche vocale peut utiliser le service de reconnaissance vocale configuré sur Android, soumis à ses propres règles.\\n\\nEFFACER LES DONNÉES LOCALES\\nCette action supprime le profil, les favoris, les statuts de candidature, les préférences et l'adresse de serveur personnalisée enregistrés par KAMOU VISION. La synchronisation en arrière-plan sera annulée puis réinitialisée au redémarrage de l'application. Elle ne supprime pas les données déjà transmises à des sites tiers, ni l'historique du navigateur."
+        val message = "PROTECTION DES DONNÉES\n\nVotre profil, vos favoris, le suivi des candidatures et vos préférences sont conservés localement dans les données privées de l'application sur ce téléphone. Ils ne sont pas envoyés avec les demandes de consultation du catalogue public.\n\nLa synchronisation automatique consulte le catalogue public en HTTPS. Les notifications sont créées sur le téléphone. La recherche vocale peut utiliser le service de reconnaissance vocale configuré sur Android, soumis à ses propres règles.\n\nEFFACER LES DONNÉES LOCALES\nCette action supprime le profil, les favoris, les statuts de candidature, les préférences et l'adresse de serveur personnalisée enregistrés par KAMOU VISION. La synchronisation en arrière-plan sera annulée puis réinitialisée au redémarrage de l'application. Elle ne supprime pas les données déjà transmises à des sites tiers, ni l'historique du navigateur."
         AlertDialog.Builder(this)
             .setTitle("Confidentialité et données")
             .setMessage(message)
@@ -2494,9 +2494,15 @@ class MainActivity : Activity() {
                     .setNegativeButton("Annuler", null)
                     .setPositiveButton("Confirmer l'effacement") { _, _ ->
                         WorkManager.getInstance(this).cancelUniqueWork("kamou-background-sync")
+                        WorkManager.getInstance(this).cancelUniqueWork("kamou-background-sync-now")
+                        SecureSessionStore.clear(this)
+                        employerAccessToken = ""
                         prefs.edit().clear().commit()
                         favoriteIds = emptySet()
+                        likedOpportunityIds = emptySet()
+                        followedCommunityGroupIds = emptySet()
                         applicationStatuses.clear()
+                        applicationUpdatedAt.clear()
                         showFavoritesOnly = false
                         showTrackedOnly = false
                         selectedJobTerms = emptyList()
