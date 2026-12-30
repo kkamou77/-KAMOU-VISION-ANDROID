@@ -136,6 +136,14 @@ class OpportunityRepositoryTest {
     }
 
     @Test
+    fun sparseLiveApiFeedIsNotAcceptedAsThePrimaryCatalogue() {
+        val sparse = OpportunityRepository.parse(feed(item()))
+        val enriched = OpportunityRepository.parse(feed(item().put("source_name", "Service public de l'emploi")))
+        assertEquals(false, OpportunityRepository.hasUsableSourceMetadata(sparse))
+        assertEquals(true, OpportunityRepository.hasUsableSourceMetadata(enriched))
+    }
+
+    @Test
     fun mergesPaginatedApiResultsWithoutDuplicateIds() {
         val first = feed(item(id = "job-1"), item(id = "job-2")).put("total", 3)
         val second = feed(item(id = "job-2", title = "Doublon"), item(id = "job-3"))
