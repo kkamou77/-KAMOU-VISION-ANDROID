@@ -2804,12 +2804,8 @@ class MainActivity : Activity() {
                 (!showFavoritesOnly || favoriteIds.contains(row.id)) &&
                 (!showTrackedOnly || applicationStatuses.containsKey(row.id)) &&
                 (selectedCountryFilter.isBlank() || selectedCountryFilter.split("|").any { country -> row.country.contains(country, ignoreCase = true) }) &&
-                (selectedJobTerms.isEmpty() || selectedJobTerms.any { term ->
-                    val normalizedTerm = normalizeMatchText(term)
-                    listOf(row.title, row.summary, row.employer).any { value ->
-                        normalizeMatchText(value).contains(normalizedTerm)
-                    }
-                }) &&
+                (selectedJobTerms.isEmpty() ||
+                    PublicationInterestMatcher.matchesSelectedTerms(row, selectedJobTerms.toSet())) &&
                 (queryTerms.isEmpty() || run {
                     val searchable = normalizeMatchText(
                         listOf(row.title, row.employer, row.country, row.location, row.summary, row.id, row.category, row.sourceName, row.publicationType).joinToString(" ")
