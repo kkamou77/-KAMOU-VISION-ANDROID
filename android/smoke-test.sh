@@ -306,10 +306,19 @@ if ! dump_ui || ! grep -q "VOIR LES FORMATIONS" "$WINDOW_XML"; then
   dump_diagnostics
   exit 1
 fi
-tap_text "Voir les formations"
-sleep 2
-if ! dump_ui || ! grep -q "KAMOU VISION" "$WINDOW_XML"; then
-  echo "Le filtre du catalogue de formations fait planter l'écran principal."
+# Attendre la disparition effective de la fiche et le retour à la navigation.
+# Le titre de marque n'est pas visible lorsque le fil reste défilé.
+training_closed=0
+for attempt in 1 2 3; do
+  tap_text "android:id/button2"
+  sleep 2
+  if dump_ui && ! grep -q "7. Trouver une formation ou un apprentissage" "$WINDOW_XML"; then
+    training_closed=1
+    break
+  fi
+done
+if [ "$training_closed" -ne 1 ] || ! grep -q "Navigation: Menu" "$WINDOW_XML"; then
+  echo "La fiche formation ne se ferme pas ou la navigation principale ne réapparaît pas."
   dump_diagnostics
   exit 1
 fi
