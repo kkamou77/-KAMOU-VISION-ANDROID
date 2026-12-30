@@ -28,13 +28,20 @@ object OpportunityRepository {
     fun fetchAndCache(context: Context, base: String, path: String = Api.OPPORTUNITIES_PATH): OpportunityFeed {
         val payload = if (path == Api.OPPORTUNITIES_PATH) fetchAllApiPages(base) else Api.get(base, path)
         val feed = parse(payload)
-        // An empty live feed is not a useful cache: keep the last usable feed so
-        // the public fallback can populate a first launch or recover from an empty DB.
-        if (feed.items.isEmpty() ||
-            (path == Api.OPPORTUNITIES_PATH && !hasUsableSourceMetadata(feed))
-        ) return feed
+        // An empty or incomplete live feed is not a useful cache: keep an older
+        // enriched cache, but discard a previously cached sparse API response.
+        if (feed.items.isEmpty()) return feed
         val prefs = context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (path == Api.OPPORTUNITIES_PATH && !hasUsableSourceMetadata(feed)) {
+            val cachedPayload = prefs.getString(CACHE_KEY, null)
+                ?.let { runCatching { JSONObject(it) }.getOrNull() }
+            val cachedFeed = cachedPayload?.let { runCatching { parse(it) }.getOrNull() }
+            if (cachedFeed != null && !hasUsableSourceMetadata(cachedFeed)) {
+                prefs.edit().remove(CACHE_KEY).apply()
+            }
+            return feed
+        }
 
         // Deux actualisations peuvent se terminer dans le désordre. Ne jamais
         // remplacer un cache plus récent par une réponse plus ancienne du CDN.
@@ -108,15 +115,20 @@ object OpportunityRepository {
         } catch (_: Exception) {
             false
         }
+        if (sameEndpoint) {
+            return OpportunityFetchResult(
+                fetchAndCache(context, publicBase, Api.PUBLIC_OPPORTUNITIES_PATH),
+                fallbackUsed = false
+            )
+        }
         return try {
             val liveFeed = fetchAndCache(context, configuredBase)
-            if ((liveFeed.items.isNotEmpty() && hasUsableSourceMetadata(liveFeed)) || sameEndpoint) {
+            if (liveFeed.items.isNotEmpty() && hasUsableSourceMetadata(liveFeed)) {
                 OpportunityFetchResult(liveFeed, fallbackUsed = false)
             } else {
                 OpportunityFetchResult(fetchAndCache(context, publicBase, Api.PUBLIC_OPPORTUNITIES_PATH), fallbackUsed = true)
             }
         } catch (primaryError: Exception) {
-            if (sameEndpoint) throw primaryError
             try {
                 OpportunityFetchResult(fetchAndCache(context, publicBase, Api.PUBLIC_OPPORTUNITIES_PATH), fallbackUsed = true)
             } catch (fallbackError: Exception) {
