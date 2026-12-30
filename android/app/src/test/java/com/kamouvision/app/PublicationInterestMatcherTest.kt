@@ -53,6 +53,22 @@ class PublicationInterestMatcherTest {
     }
 
     @Test
+    fun guidedSearchUsesBtpSynonymsAcrossLanguages() {
+        assertTrue(PublicationInterestMatcher.matchesSelectedTerms(
+            item(title = "Murare sökes till byggprojekt"),
+            setOf("maçon", "coffreur", "ferrailleur")
+        ))
+        assertTrue(PublicationInterestMatcher.matchesSelectedTerms(
+            item(title = "Rebar worker needed"),
+            setOf("ferrailleur")
+        ))
+        assertFalse(PublicationInterestMatcher.matchesSelectedTerms(
+            item(title = "Chef cuisinier recherché"),
+            setOf("maçon", "coffreur", "ferrailleur")
+        ))
+    }
+
+    @Test
     fun compatibilityScoreUsesMultilingualBtpSynonyms() {
         val score = PublicationInterestMatcher.compatibilityScore(
             item(title = "Murare sökes till byggprojekt", summary = "Arbete med betong"),
