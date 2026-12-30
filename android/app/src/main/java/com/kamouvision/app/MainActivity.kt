@@ -1831,6 +1831,17 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER_VERTICAL
     }
 
+    // Permettre le défilement horizontal des filtres sur les écrans étroits.
+    private fun scrollableFilterRow(row: LinearLayout): HorizontalScrollView =
+        HorizontalScrollView(this).apply {
+            isFillViewport = false
+            isHorizontalScrollBarEnabled = true
+            addView(row, ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
+
     private fun weighted() = LinearLayout.LayoutParams(0, dp(62), 1f)
 
     private fun buildBottomNavigation(): LinearLayout = LinearLayout(this).apply {
@@ -2744,7 +2755,7 @@ class MainActivity : Activity() {
                 }, selectedCountryFilter == country), LinearLayout.LayoutParams(-2, dp(48)).apply { rightMargin = dp(6) })
             }
             results.addView(text("PAR PAYS", 12f, MUTED, true).apply { setPadding(0, 0, 0, dp(6)) })
-            results.addView(countryRow, params().apply { bottomMargin = dp(12) })
+            results.addView(scrollableFilterRow(countryRow), params().apply { bottomMargin = dp(12) })
         }
 
         val categories = opportunities.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
@@ -2764,7 +2775,7 @@ class MainActivity : Activity() {
                 }, selectedContentCategory == category), LinearLayout.LayoutParams(-2, dp(48)).apply { rightMargin = dp(6) })
             }
             results.addView(text("PAR TYPE DE PUBLICATION", 12f, MUTED, true).apply { setPadding(0, 0, 0, dp(6)) })
-            results.addView(categoryRow, params().apply { bottomMargin = dp(12) })
+            results.addView(scrollableFilterRow(categoryRow), params().apply { bottomMargin = dp(12) })
         }
 
         val visible = opportunities.filter { row ->
