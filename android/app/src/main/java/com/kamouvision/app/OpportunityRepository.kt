@@ -22,8 +22,11 @@ object OpportunityRepository {
     private const val PREFS_NAME = "kamou"
     private const val CACHE_KEY = "cached_feed"
 
+    private const val API_PAGE_SIZE = 200
+    private const val MAX_API_ITEMS = 2000
+
     fun fetchAndCache(context: Context, base: String, path: String = Api.OPPORTUNITIES_PATH): OpportunityFeed {
-        val payload = Api.get(base, path)
+        val payload = if (path == Api.OPPORTUNITIES_PATH) fetchAllApiPages(base) else Api.get(base, path)
         val feed = parse(payload)
         // An empty live feed is not a useful cache: keep the last usable feed so
         // the public fallback can populate a first launch or recover from an empty DB.
@@ -43,6 +46,47 @@ object OpportunityRepository {
             prefs.edit().putString(CACHE_KEY, payload.toString()).apply()
         }
         return feed
+    }
+
+    private fun fetchAllApiPages(base: String): JSONObject {
+        val pages = mutableListOf<JSONObject>()
+        var offset = 0
+        var expectedTotal = Int.MAX_VALUE
+        while (offset < MAX_API_ITEMS) {
+            val page = Api.get(base, "${Api.OPPORTUNITIES_PATH}?limit=$API_PAGE_SIZE&offset=$offset")
+            val items = page.optJSONArray("items")
+                ?: throw IllegalStateException("Réponse API invalide : liste des publications absente")
+            if (pages.isEmpty()) expectedTotal = page.optInt("total", items.length())
+            pages.add(page)
+            val pageSize = items.length()
+            if (pageSize == 0) break
+            offset += pageSize
+            if (pageSize < API_PAGE_SIZE || offset >= expectedTotal) break
+        }
+        return mergeApiPages(pages)
+    }
+
+    internal fun mergeApiPages(pages: List<JSONObject>): JSONObject {
+        require(pages.isNotEmpty()) { "Aucune page API à fusionner" }
+        val first = pages.first()
+        val merged = org.json.JSONArray()
+        val seen = HashSet<String>()
+        pages.forEach { page ->
+            val items = page.optJSONArray("items")
+                ?: throw IllegalStateException("Page API invalide : liste des publications absente")
+            for (index in 0 until items.length()) {
+                val item = items.optJSONObject(index)
+                    ?: throw IllegalStateException("Publication invalide dans une page API")
+                val id = textValue(item, "id")
+                if (id.isBlank() || seen.add(id)) merged.put(item)
+            }
+        }
+        return JSONObject()
+            .put("schema_version", first.optInt("schema_version", -1))
+            .put("status", textValue(first, "status"))
+            .put("generated_at", textValue(first, "generated_at"))
+            .put("total", first.optInt("total", merged.length()))
+            .put("items", merged)
     }
 
     /**
