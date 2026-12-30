@@ -301,7 +301,7 @@ if ! dump_ui || ! grep -q "Centre d'information KAMOU VISION" "$WINDOW_XML"; the
 fi
 tap_text "7. Trouver une formation ou un apprentissage"
 sleep 1
-if ! dump_ui || ! grep -q "Voir les formations" "$WINDOW_XML"; then
+if ! dump_ui || ! grep -q "VOIR LES FORMATIONS" "$WINDOW_XML"; then
   echo "La fiche formation ne présente pas l'accès au catalogue."
   dump_diagnostics
   exit 1
