@@ -127,6 +127,15 @@ object OpportunityRepository {
         return value.takeIf { it.isFinite() && it in minimum..maximum }
     }
 
+    private fun textValue(payload: JSONObject, key: String, fallback: String = ""): String {
+        val value = payload.opt(key) ?: return fallback
+        if (value == JSONObject.NULL) return fallback
+        val normalized = value.toString().trim()
+        return if (normalized.equals("null", ignoreCase = true) ||
+            normalized.equals("undefined", ignoreCase = true)
+        ) fallback else normalized
+    }
+
     fun parse(payload: JSONObject): OpportunityFeed {
         require(payload.optInt("schema_version", -1) == 1) {
             "Version du format API non prise en charge"
@@ -138,16 +147,16 @@ object OpportunityRepository {
         for (index in 0 until array.length()) {
             val item = array.optJSONObject(index)
                 ?: throw IllegalStateException("Publication invalide à la position $index")
-            val id = item.optString("id").trim()
-            val title = item.optString("title").trim()
-            val url = item.optString("url").trim()
+            val id = textValue(item, "id")
+            val title = textValue(item, "title")
+            val url = textValue(item, "url")
             require(id.isNotBlank()) { "Publication sans identifiant" }
             require(title.isNotBlank()) { "Publication sans titre" }
             require(seenIds.add(id)) { "Identifiant de publication dupliqué : $id" }
             require(Api.isSafeHttpsUrl(url)) {
                 "Lien de publication non sécurisé ou invalide"
             }
-            val sourceReferenceUrl = item.optString("source_reference_url", "").trim()
+            val sourceReferenceUrl = textValue(item, "source_reference_url")
             require(sourceReferenceUrl.isBlank() || Api.isSafeHttpsUrl(sourceReferenceUrl)) {
                 "Lien de référence de source non sécurisé ou invalide"
             }
@@ -155,31 +164,31 @@ object OpportunityRepository {
                 Opportunity(
                     id,
                     title,
-                    item.optString("employer").ifBlank { "Employeur non précisé" },
-                    item.optString("country").ifBlank { "Pays non précisé" },
-                    item.optString("status", "À vérifier"),
+                    textValue(item, "employer").ifBlank { "Employeur non précisé" },
+                    textValue(item, "country").ifBlank { "Pays non précisé" },
+                    textValue(item, "status", "À vérifier").ifBlank { "À vérifier" },
                     url,
-                    item.optString("summary", ""),
-                    item.optString("location", ""),
-                    item.optString("last_verified_at", ""),
-                    item.optString("review_due_at", ""),
-                    item.optString("publication_type", "INFORMATION"),
-                    item.optString("category", "Informations"),
-                    item.optString("source_name", "Source non précisée"),
+                    textValue(item, "summary"),
+                    textValue(item, "location"),
+                    textValue(item, "last_verified_at"),
+                    textValue(item, "review_due_at"),
+                    textValue(item, "publication_type", "INFORMATION").ifBlank { "INFORMATION" },
+                    textValue(item, "category", "Informations").ifBlank { "Informations" },
+                    textValue(item, "source_name", "Source non précisée").ifBlank { "Source non précisée" },
                     sourceReferenceUrl,
-                    item.optString("published_at", ""),
-                    item.optString("collected_at", item.optString("last_seen_at", "")),
-                    item.optString("deadline", ""),
-                    countryCode = item.optString("country_code", ""),
-                    region = item.optString("region", ""),
-                    city = item.optString("city", ""),
-                    commune = item.optString("commune", ""),
+                    textValue(item, "published_at"),
+                    textValue(item, "collected_at", textValue(item, "last_seen_at")),
+                    textValue(item, "deadline"),
+                    countryCode = textValue(item, "country_code"),
+                    region = textValue(item, "region"),
+                    city = textValue(item, "city"),
+                    commune = textValue(item, "commune"),
                     latitude = parseCoordinate(item, "latitude", -90.0, 90.0),
                     longitude = parseCoordinate(item, "longitude", -180.0, 180.0),
-                    authorType = item.optString("author_type", "INSTITUTIONAL"),
-                    authorName = item.optString("author_name", ""),
-                    ownerId = item.optString("owner_id", ""),
-                    contactPhone = item.optString("contact_phone", ""),
+                    authorType = textValue(item, "author_type", "INSTITUTIONAL").ifBlank { "INSTITUTIONAL" },
+                    authorName = textValue(item, "author_name"),
+                    ownerId = textValue(item, "owner_id"),
+                    contactPhone = textValue(item, "contact_phone"),
                     imageUrls = item.optJSONArray("image_urls")?.let { images ->
                         buildList { for (imageIndex in 0 until images.length()) {
                             val imageUrl = images.optString(imageIndex).trim()
@@ -191,8 +200,8 @@ object OpportunityRepository {
         }
         return OpportunityFeed(
             items = items,
-            apiStatus = payload.optString("status", ""),
-            generatedAt = payload.optString("generated_at")
+            apiStatus = textValue(payload, "status"),
+            generatedAt = textValue(payload, "generated_at")
         )
     }
 }
