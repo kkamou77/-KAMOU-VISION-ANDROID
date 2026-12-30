@@ -145,6 +145,11 @@ object SenegalLocation {
         attempt(0)
     }
 
+    internal fun isFreshLocation(locationTimeMillis: Long, nowMillis: Long = System.currentTimeMillis()): Boolean {
+        val age = nowMillis - locationTimeMillis
+        return age in 0..(2 * 60 * 1000L)
+    }
+
     fun lastKnown(context: Context): Location? {
         if (!hasPermission(context)) return null
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
@@ -155,8 +160,7 @@ object SenegalLocation {
                 try { manager.getLastKnownLocation(provider) }
                 catch (_: SecurityException) { null }
             }.maxByOrNull { it.time }?.takeIf { location ->
-                val age = System.currentTimeMillis() - location.time
-                age in 0..(6 * 60 * 60 * 1000L)
+                isFreshLocation(location.time)
             }
         } catch (_: SecurityException) {
             null
