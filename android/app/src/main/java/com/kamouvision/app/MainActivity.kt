@@ -1580,6 +1580,7 @@ class MainActivity : Activity() {
     }
 
     private fun showMainMenu() {
+        Log.d("KAMOU_MENU", "showMainMenu invoked")
         val labels = arrayOf(
             "Découvrir ensemble — Sénégal",
             "Emploi et opportunités",
@@ -1613,9 +1614,11 @@ class MainActivity : Activity() {
             }
             .setNegativeButton("Fermer", null)
             .show()
+        Log.d("KAMOU_MENU", "main menu dialog shown")
     }
 
     private fun showMoreMenu() {
+        Log.d("KAMOU_MENU", "showMoreMenu invoked")
         val labels = arrayOf(
             "Mes favoris",
             "Vérifier une offre",
@@ -1651,6 +1654,7 @@ class MainActivity : Activity() {
             }
             .setNegativeButton("Fermer", null)
             .show()
+        Log.d("KAMOU_MENU", "more menu dialog shown")
     }
 
     private fun showCommunityGroupsDialog() {
@@ -1919,14 +1923,20 @@ class MainActivity : Activity() {
             isFocusable = true
             // Laisser le libellé enfant porter la cible d'accessibilité précise :
             // le centre du conteneur tombe parfois dans l'espace entre icône et texte.
-            setOnClickListener { action() }
+            setOnClickListener {
+                Log.d("KAMOU_NAV", "container click: $label")
+                action()
+            }
             addView(ImageView(this@MainActivity).apply {
                 setImageResource(icon)
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 isClickable = true
                 isFocusable = true
-                setOnClickListener { action() }
+                setOnClickListener {
+                    Log.d("KAMOU_NAV", "icon click: $label")
+                    action()
+                }
             }, LinearLayout.LayoutParams(dp(22), dp(22)))
             addView(text(label, 10f, INK, true).apply {
                 gravity = Gravity.CENTER
@@ -1934,7 +1944,10 @@ class MainActivity : Activity() {
                 contentDescription = "Navigation: $label"
                 isClickable = true
                 isFocusable = true
-                setOnClickListener { action() }
+                setOnClickListener {
+                    Log.d("KAMOU_NAV", "label click: $label")
+                    action()
+                }
             })
         }
 
