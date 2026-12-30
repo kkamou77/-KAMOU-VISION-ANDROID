@@ -318,6 +318,8 @@ if ! dump_ui || ! grep -q "Mon profil professionnel" "$WINDOW_XML"; then
 fi
 tap_text "Nom et prénom"
 adb shell input text "KAMOU_QA"
+adb shell input keyevent KEYCODE_BACK
+sleep 1
 tap_text "android:id/button1"
 sleep 3
 tap_text "Navigation: Menu"
@@ -361,6 +363,8 @@ tap_text "Poste à pourvoir"
 adb shell input text "Macon_test"
 tap_text "Ville ou commune"
 adb shell input text "Dakar"
+adb shell input keyevent KEYCODE_BACK
+sleep 1
 tap_text "android:id/button1"
 sleep 1
 tap_text "Espace employeur"
