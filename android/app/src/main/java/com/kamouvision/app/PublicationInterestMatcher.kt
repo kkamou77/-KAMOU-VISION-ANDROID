@@ -66,6 +66,54 @@ object PublicationInterestMatcher {
         return terms.any(searchable::contains)
     }
 
+    /**
+     * Score de compatibilité indicatif cohérent avec le moteur d'alertes :
+     * les synonymes BTP multilingues sont pris en compte et le score reflète
+     * la couverture réelle, sans plancher artificiel qui gonflerait les résultats.
+     */
+    fun compatibilityScore(
+        publication: Opportunity,
+        profession: String,
+        skills: String
+    ): Int? {
+        val professionTokens = tokenize(profession)
+            .map(::normalize)
+            .filter { it.length >= 3 }
+            .distinct()
+        val skillTokens = skills.split(Regex("[,;|/\\n]+"))
+            .map(::normalize)
+            .filter { it.length >= 3 }
+            .distinct()
+        if (professionTokens.isEmpty() && skillTokens.isEmpty()) return null
+
+        val searchable = normalize(
+            listOf(publication.title, publication.summary, publication.category, publication.employer)
+                .filter { it.isNotBlank() }
+                .joinToString(" ")
+        )
+        var available = 0.0
+        var earned = 0.0
+
+        if (professionTokens.isNotEmpty()) {
+            available += 60.0
+            val matched = professionTokens.count { token ->
+                val synonymGroup = BTP_SYNONYMS.firstOrNull { group ->
+                    group.any { normalize(it) == token }
+                }
+                if (synonymGroup == null) token in searchable
+                else synonymGroup.any { normalize(it) in searchable }
+            }
+            earned += 60.0 * matched.toDouble() / professionTokens.size
+        }
+
+        if (skillTokens.isNotEmpty()) {
+            available += 40.0
+            val matched = skillTokens.count { token -> token in searchable }
+            earned += 40.0 * matched.toDouble() / skillTokens.size
+        }
+        return (earned / available * 100.0).toInt().coerceIn(0, 100)
+    }
+
     /** Do not notify about a publication whose application deadline/status is closed. */
     fun isWithinApplicationWindow(
         publication: Opportunity,
