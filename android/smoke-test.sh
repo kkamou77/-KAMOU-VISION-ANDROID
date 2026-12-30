@@ -270,7 +270,24 @@ if ! dump_ui || ! grep -Eq "Résultats au Sénégal|Annonces publiées" "$WINDOW
   dump_diagnostics
   exit 1
 fi
-tap_text "Fermer"
+# Fermer explicitement le résultat réseau (bouton positif), puis le panneau
+# parent (bouton négatif). Le libellé seul peut sélectionner une autre fenêtre.
+tap_text "android:id/button1"
+sleep 1
+if ! dump_ui || grep -Eq "Résultats au Sénégal|Annonces publiées" "$WINDOW_XML"; then
+  echo "Le dialogue des résultats Sénégal reste ouvert après fermeture."
+  dump_diagnostics
+  exit 1
+fi
+if grep -q "DÉCOUVRIR ENSEMBLE" "$WINDOW_XML"; then
+  tap_text "android:id/button2"
+  sleep 1
+fi
+if ! dump_ui || grep -q "DÉCOUVRIR ENSEMBLE" "$WINDOW_XML"; then
+  echo "Le panneau Découvrir ensemble reste ouvert après fermeture."
+  dump_diagnostics
+  exit 1
+fi
 
 # Vérifier le centre de formation et le filtre du catalogue.
 tap_text "Navigation: Menu"
