@@ -117,6 +117,25 @@ class OpportunityRepositoryTest {
     }
 
     @Test
+    fun nullableAndLiteralNullMetadataAreNormalized() {
+        val publication = item()
+            .put("published_at", JSONObject.NULL)
+            .put("last_verified_at", JSONObject.NULL)
+            .put("review_due_at", "null")
+            .put("summary", JSONObject.NULL)
+            .put("location", "null")
+            .put("collected_at", JSONObject.NULL)
+            .put("last_seen_at", "2026-12-29T10:00:00Z")
+        val parsed = OpportunityRepository.parse(feed(publication)).items.single()
+        assertEquals("", parsed.publishedAt)
+        assertEquals("", parsed.lastVerifiedAt)
+        assertEquals("", parsed.reviewDueAt)
+        assertEquals("", parsed.summary)
+        assertEquals("", parsed.location)
+        assertEquals("2026-12-29T10:00:00Z", parsed.collectedAt)
+    }
+
+    @Test
     fun rejectsUnsupportedSchemaVersion() {
         assertThrows(IllegalArgumentException::class.java) {
             OpportunityRepository.parse(feed(item(), version = 2))
