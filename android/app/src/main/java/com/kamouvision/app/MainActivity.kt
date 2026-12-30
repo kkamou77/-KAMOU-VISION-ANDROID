@@ -2029,6 +2029,9 @@ class MainActivity : Activity() {
                     .setNegativeButton("Annuler", null)
                     .create()
                 fun applyCountry(selection: String) {
+                    // Effacer la recherche libre AVANT de poser les nouveaux filtres :
+                    // le TextWatcher remet les filtres à zéro lors d'une saisie non vide.
+                    if (!searchField.text.isNullOrEmpty()) searchField.setText("")
                     selectedJobTerms = when (which) {
                         0 -> listOf("maçon", "maçonnerie", "bâtiment", "coffreur", "ferrailleur")
                         1 -> listOf("agriculture", "agricole", "élevage", "ferme", "saisonnier")
@@ -2055,10 +2058,7 @@ class MainActivity : Activity() {
                     showTrackedOnly = false
                     // Fermer la fenêtre avant le recalcul du fil : le rendu peut être coûteux
                     // sur un téléphone réel lorsque le flux contient beaucoup de publications.
-                    val hadQuery = searchField.text?.isNotBlank() == true
-                    searchField.setText("")
-                    // setText déclenche déjà le TextWatcher et un rendu si le champ contenait du texte.
-                    if (!hadQuery) renderOpportunities()
+                    renderOpportunities()
                     Toast.makeText(this, "Filtres appliqués : $job · $selection", Toast.LENGTH_LONG).show()
                 }
                 list.setOnItemClickListener { _, _, position, _ ->
