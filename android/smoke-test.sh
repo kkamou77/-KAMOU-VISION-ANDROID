@@ -227,7 +227,9 @@ fi
 # Vérifier la recherche d'emplois au Sénégal contre le vrai endpoint de production.
 tap_text "Navigation: Accueil"
 sleep 1
-tap_text "Découvrir les emplois au Sénégal"
+adb shell input swipe 540 1450 540 500 500
+sleep 1
+tap_text "Découvrir ensemble"
 sleep 1
 if ! dump_ui || ! grep -q "DÉCOUVRIR ENSEMBLE" "$WINDOW_XML"; then
   echo "Le panneau Découvrir ensemble ne s'ouvre pas."
