@@ -1898,7 +1898,11 @@ class MainActivity : Activity() {
     private fun navButton(icon: Int, label: String, action: () -> Unit): LinearLayout =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            isClickable = true; isFocusable = true; contentDescription = "Navigation: $label"; setOnClickListener { action() }
+            isClickable = true
+            isFocusable = true
+            // Laisser le libellé enfant porter la cible d'accessibilité précise :
+            // le centre du conteneur tombe parfois dans l'espace entre icône et texte.
+            setOnClickListener { action() }
             addView(ImageView(this@MainActivity).apply {
                 setImageResource(icon)
                 scaleType = ImageView.ScaleType.FIT_CENTER
