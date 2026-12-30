@@ -52,6 +52,43 @@ class PublicationInterestMatcherTest {
     }
 
     @Test
+    fun compatibilityScoreUsesMultilingualBtpSynonyms() {
+        val score = PublicationInterestMatcher.compatibilityScore(
+            item(title = "Murare sökes till byggprojekt", summary = "Arbete med betong"),
+            profession = "Maçon coffreur-ferrailleur",
+            skills = ""
+        )
+        assertTrue(score != null && score > 0)
+        assertTrue(score != null && score < 60)
+    }
+
+    @Test
+    fun compatibilityScoreDoesNotArtificiallyInflatePartialProfessionMatches() {
+        val score = PublicationInterestMatcher.compatibilityScore(
+            item(title = "Maçon recherché", summary = "Travail sur chantier"),
+            profession = "Maçon coffreur",
+            skills = ""
+        )
+        assertTrue(score != null)
+        org.junit.Assert.assertEquals(50, score)
+    }
+
+    @Test
+    fun compatibilityScoreWeightsSkillsAndProfessionAndReturnsNullWithoutProfile() {
+        val publication = item(title = "Maçon recherché", summary = "Travail avec béton armé")
+        assertEquals(80, PublicationInterestMatcher.compatibilityScore(
+            publication,
+            profession = "Maçon",
+            skills = "béton armé, coffrage"
+        ))
+        assertEquals(null, PublicationInterestMatcher.compatibilityScore(
+            publication,
+            profession = "",
+            skills = ""
+        ))
+    }
+
+    @Test
     fun unrelatedEmploymentOfferIsFilteredFromAlerts() {
         assertFalse(
             PublicationInterestMatcher.matches(
