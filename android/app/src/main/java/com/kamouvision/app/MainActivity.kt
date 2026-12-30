@@ -1110,7 +1110,11 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(8), dp(18), dp(4))
         }
-        fun field(hintText: String) = EditText(this).apply { hint = hintText; setSingleLine(true) }
+        fun field(hintText: String) = EditText(this).apply {
+            hint = hintText
+            setSingleLine(true)
+            contentDescription = hintText
+        }
         val company = field("Nom de l'entreprise / employeur")
         val job = field("Poste à pourvoir")
         val region = Spinner(this).apply {
@@ -1121,6 +1125,7 @@ class MainActivity : Activity() {
             hint = "Description, nombre de postes, salaire et contact"
             minLines = 3
             gravity = Gravity.TOP
+            contentDescription = "Description, nombre de postes, salaire et contact"
         }
         layout.addView(company, params())
         layout.addView(job, params())
