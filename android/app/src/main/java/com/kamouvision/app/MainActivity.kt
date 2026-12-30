@@ -1900,8 +1900,12 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             isClickable = true; isFocusable = true; contentDescription = "Navigation: $label"; setOnClickListener { action() }
             addView(ImageView(this@MainActivity).apply {
-                setImageResource(icon); scaleType = ImageView.ScaleType.FIT_CENTER
+                setImageResource(icon)
+                scaleType = ImageView.ScaleType.FIT_CENTER
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { action() }
             }, LinearLayout.LayoutParams(dp(22), dp(22)))
             addView(text(label, 10f, INK, true).apply {
                 gravity = Gravity.CENTER
