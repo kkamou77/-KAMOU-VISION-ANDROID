@@ -151,7 +151,12 @@ import xml.etree.ElementTree as ET
 root = ET.parse(sys.argv[1]).getroot()
 target = sys.argv[2]
 for node in root.iter("node"):
-    if node.attrib.get("text") == target or node.attrib.get("content-desc") == target:
+    if target.startswith("android:id/"):
+        matches = node.attrib.get("resource-id") == target
+    else:
+        matches = (node.attrib.get("text", "").casefold() == target.casefold() or
+                   node.attrib.get("content-desc", "").casefold() == target.casefold())
+    if matches:
         print(node.attrib.get("bounds", ""))
         break
 PY
@@ -204,7 +209,7 @@ if ! dump_ui || ! grep -q "Recherche prête" "$WINDOW_XML" || ! grep -q "Recherc
   exit 1
 fi
 # Aucun filtre ne doit être appliqué avant l'action explicite de l'utilisateur.
-tap_text "Rechercher"
+tap_text "android:id/button1"
 sleep 2
 if ! dump_ui; then
   echo "L'interface ne répond plus après confirmation de la recherche."
