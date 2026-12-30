@@ -5,7 +5,7 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
 
-data class Opportunity(val id: String, val title: String, val employer: String, val country: String, val status: String, val url: String, val summary: String = "", val location: String = "", val lastVerifiedAt: String = "", val reviewDueAt: String = "", val publicationType: String = "INFORMATION", val category: String = "Informations", val sourceName: String = "Source non précisée", val sourceReferenceUrl: String = "", val publishedAt: String = "", val collectedAt: String = "", val deadline: String = "")
+data class Opportunity(val id: String, val title: String, val employer: String, val country: String, val status: String, val url: String, val summary: String = "", val location: String = "", val lastVerifiedAt: String = "", val reviewDueAt: String = "", val publicationType: String = "INFORMATION", val category: String = "Informations", val sourceName: String = "Source non précisée", val sourceReferenceUrl: String = "", val publishedAt: String = "", val collectedAt: String = "", val deadline: String = "", val countryCode: String = "", val region: String = "", val city: String = "", val commune: String = "", val latitude: Double? = null, val longitude: Double? = null, val authorType: String = "INSTITUTIONAL", val authorName: String = "", val ownerId: String = "", val contactPhone: String = "", val imageUrls: List<String> = emptyList())
 
 object Api {
     const val OPPORTUNITIES_PATH = "/api/v1/opportunities"

@@ -1,6 +1,39 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
- android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
- <path android:fillColor="#D6B45A" android:strokeColor="#F7E4A5" android:strokeWidth="1.3" android:strokeLineJoin="round"
- android:pathData="M47,25 L55,23 L62,28 L66,34 L72,36 L76,43 L72,50 L67,52 L63,58 L58,60 L56,66 L52,68 L50,76 L46,83 L43,78 L42,70 L38,65 L35,57 L30,54 L32,48 L28,44 L32,39 L29,35 L35,30 L41,30 Z M77,74 L80,78 L77,81 L75,78 Z"/>
- <path android:fillColor="#F7E4A5" android:pathData="M36,34 L43,32 L49,28 L55,28 L60,33 L57,37 L48,38 L43,43 L37,42 Z M47,49 L57,43 L68,42 L64,49 L58,51 L54,57 L48,59 Z M43,62 L51,65 L49,75 L46,78 Z"/>
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Soleil levant : l'espoir et l'ouverture vers l'avenir. -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#D6A43A"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:pathData="M34,35 A20,20 0,0 1,74,35" />
+    <path
+        android:fillColor="#D6A43A"
+        android:pathData="M54,10 L56,17 L52,17 Z M34,17 L39,23 L36,24 Z M74,17 L72,24 L69,23 Z M22,31 L30,33 L29,36 Z M86,31 L79,36 L78,33 Z" />
+    <!-- Afrique stylisée, au centre du symbole. -->
+    <path
+        android:fillColor="#D6A43A"
+        android:strokeColor="#F5D98B"
+        android:strokeWidth="1.2"
+        android:strokeLineJoin="round"
+        android:pathData="M44,23 L52,20 L60,23 L66,29 L72,31 L75,38 L71,44 L68,49 L66,57 L61,63 L58,72 L54,81 L50,76 L48,68 L43,62 L40,54 L34,51 L35,44 L31,40 L35,34 L34,29 L40,25 Z" />
+    <!-- Étoile : ambition et réussite par le savoir. -->
+    <path
+        android:fillColor="#FFF0BE"
+        android:pathData="M54,29 L57,36 L65,37 L59,42 L61,50 L54,46 L47,50 L49,42 L43,37 L51,36 Z" />
+    <!-- Livre ouvert : éducation et connaissance. -->
+    <path
+        android:fillColor="#071B3D"
+        android:strokeColor="#F5D98B"
+        android:strokeWidth="2.6"
+        android:strokeLineJoin="round"
+        android:pathData="M12,72 C27,65 40,68 54,80 C68,68 81,65 96,72 L96,91 C80,84 67,84 54,96 C41,84 28,84 12,91 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#D6A43A"
+        android:strokeWidth="1.8"
+        android:pathData="M54,80 L54,96 M19,77 C31,73 41,76 50,83 M89,77 C77,73 67,76 58,83" />
 </vector>

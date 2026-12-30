@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.speech.RecognizerIntent
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -47,6 +48,8 @@ class MainActivity : Activity() {
     private lateinit var homeBannerFlipper: ViewFlipper
     private lateinit var searchField: EditText
     private var opportunities: List<Opportunity> = emptyList()
+    // Évite de construire plusieurs centaines de cartes sur le thread principal.
+    private var renderedOpportunityLimit: Int = 4
     private var favoriteIds: Set<String> = emptySet()
     private var likedOpportunityIds: Set<String> = emptySet()
     private var showFavoritesOnly = false
@@ -71,6 +74,7 @@ class MainActivity : Activity() {
             window.isNavigationBarContrastEnforced = false
         }
         window.decorView.systemUiVisibility = 0
+        employerAccessToken = SecureSessionStore.read(this)
         favoriteIds = prefs.getStringSet("favorite_ids", emptySet())?.toSet() ?: emptySet()
         likedOpportunityIds = prefs.getStringSet("liked_opportunity_ids", emptySet())?.toSet() ?: emptySet()
         followedCommunityGroupIds = prefs.getStringSet("followed_community_group_ids", emptySet())?.toSet() ?: emptySet()
@@ -87,6 +91,11 @@ class MainActivity : Activity() {
         restoreCachedFeed()
         refresh()
         requestNotificationPermission()
+    }
+
+    override fun onDestroy() {
+        refreshExecutor.shutdownNow()
+        super.onDestroy()
     }
 
     @Deprecated("Deprecated by Android")
@@ -244,6 +253,14 @@ class MainActivity : Activity() {
 
         // En-tête de marque inspiré de l’identité institutionnelle KAMOU VISION.
         content.addView(buildBrandHeader(), params().apply { bottomMargin = dp(12) })
+
+        content.addView(ImageView(this).apply {
+            setImageResource(R.drawable.kamou_accueil)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            adjustViewBounds = true
+            contentDescription = "KAMOU VISION — Chaque jeune compte. Chaque talent mérite une chance. Nous ne consommons plus. Nous créons."
+        }, params().apply { bottomMargin = dp(12) })
+
 
         // Initialise le carrousel avant son démarrage en fin de construction de l’écran.
         content.addView(buildHomeBannerCarousel(), params().apply { bottomMargin = dp(12) })
@@ -494,7 +511,7 @@ class MainActivity : Activity() {
                     System.currentTimeMillis() - cachedAt < 30L * 24 * 60 * 60 * 1000) {
                     org.json.JSONObject(cachedJson)
                 } else {
-                    val employerApi = prefs.getString("employer_api_base", "").orEmpty()
+                    val employerApi = (prefs.getString("employer_api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
                     val fresh = if (employerApi.isNotBlank()) {
                         Api.get(employerApi, "/api/v1/senegal/localities?q=$encoded&level=commune,ville&limit=100")
                     } else {
@@ -657,7 +674,15 @@ class MainActivity : Activity() {
                 val selectedRegion = regions.selectedItem?.toString().orEmpty()
                 val selectedCity = city.text.toString().trim()
                 val selectedProfession = profession.text.toString().trim()
-                val base = prefs.getString("employer_api_base", "").orEmpty().trim().ifBlank { DEFAULT_API_BASE }
+                if (selectedCity.isNotBlank() && selectedCity.length < 2) {
+                    Toast.makeText(this, "La ville doit contenir au moins deux caractères.", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                if (selectedProfession.isNotBlank() && selectedProfession.length < 2) {
+                    Toast.makeText(this, "Le métier recherché doit contenir au moins deux caractères.", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                val base = (prefs.getString("employer_api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }.trim().ifBlank { DEFAULT_API_BASE }
                 val regionCode = if (selectedRegion == "Toutes les régions") null else SenegalCoverage.regionCode(selectedRegion)
                 if (selectedRegion != "Toutes les régions" && regionCode == null) {
                     Toast.makeText(this, "Région non reconnue. Choisissez une région dans la liste.", Toast.LENGTH_LONG).show()
@@ -687,7 +712,7 @@ class MainActivity : Activity() {
                                 val labels = Array(items.length()) { index ->
                                     val item = items.optJSONObject(index) ?: org.json.JSONObject()
                                     item.optString("title", "Poste") + " — " +
-                                        item.optString("company_name", "Employeur") + "\\n" +
+                                        item.optString("company_name", "Employeur") + "\n" +
                                         item.optString("city", "") + " (" + item.optString("region_code", "") + ")" +
                                         if (item.has("distance_km")) " · " + item.optDouble("distance_km").toString() + " km" else ""
                                 }
@@ -791,11 +816,11 @@ class MainActivity : Activity() {
         val field = EditText(this).apply {
             hint = "https://api.votre-domaine.sn"
             setSingleLine(true)
-            setText(prefs.getString("employer_api_base", ""))
+            setText((prefs.getString("employer_api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE })
         }
         AlertDialog.Builder(this)
             .setTitle("Connexion au service employeurs")
-            .setMessage("Saisissez l'adresse HTTPS du serveur KAMOU VISION. Ce service n'est pas encore hébergé publiquement.")
+            .setMessage("L'adresse HTTPS du serveur KAMOU VISION est préremplie. Vous pouvez la modifier si nécessaire.")
             .setView(field)
             .setNegativeButton("Annuler", null)
             .setPositiveButton("Enregistrer") { _, _ ->
@@ -803,6 +828,7 @@ class MainActivity : Activity() {
                     val base = Api.normalizeBase(field.text.toString())
                     prefs.edit().putString("employer_api_base", base).apply()
                     employerAccessToken = ""
+                    SecureSessionStore.clear(this)
                     Toast.makeText(this, "Adresse du service employeurs enregistrée.", Toast.LENGTH_LONG).show()
                     showEmployerWorkspace()
                 } catch (error: Exception) {
@@ -813,11 +839,11 @@ class MainActivity : Activity() {
     }
 
     private fun showEmployerAccountForm(register: Boolean) {
-        val base = prefs.getString("employer_api_base", "").orEmpty()
+        val base = (prefs.getString("employer_api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
         if (base.isBlank()) {
             AlertDialog.Builder(this)
                 .setTitle("Serveur employeur non configuré")
-                .setMessage("L'espace employeur est préparé, mais le serveur n'est pas encore hébergé. Configurez son adresse HTTPS lorsque celle-ci sera disponible. Vous pouvez continuer à enregistrer des brouillons sur ce téléphone.")
+                .setMessage("Le serveur employeur KAMOU VISION est préconfiguré. Vérifiez votre connexion Internet puis réessayez. Vous pouvez aussi enregistrer des brouillons sur ce téléphone.")
                 .setPositiveButton("Configurer") { _, _ -> configureEmployerServer() }
                 .setNegativeButton("Brouillons locaux") { _, _ -> showEmployerDraftWorkspace() }
                 .setNeutralButton("Fermer", null)
@@ -880,11 +906,13 @@ class MainActivity : Activity() {
                             put("password", passwordValue)
                         })
                         val token = login.getString("access_token")
+                        val authenticatedCompany = login.optString("company_name").ifBlank { companyValue }
                         runOnUiThread {
                             employerAccessToken = token
+                            SecureSessionStore.save(this@MainActivity, token)
                             prefs.edit()
                                 .putString("employer_email", emailValue)
-                                .putString("employer_company", companyValue)
+                                .putString("employer_company", authenticatedCompany)
                                 .apply()
                             Toast.makeText(this, if (register) "Compte créé et connexion établie." else "Connexion réussie.", Toast.LENGTH_LONG).show()
                             dialog.dismiss()
@@ -903,7 +931,7 @@ class MainActivity : Activity() {
     }
 
     private fun showEmployerJobComposer() {
-        val base = prefs.getString("employer_api_base", "").orEmpty()
+        val base = (prefs.getString("employer_api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
         val token = employerAccessToken
         if (base.isBlank() || token.isBlank()) {
             Toast.makeText(this, "Connexion employeur requise.", Toast.LENGTH_LONG).show()
@@ -1015,7 +1043,7 @@ class MainActivity : Activity() {
     }
 
     private fun showEmployerListings() {
-        val base = prefs.getString("employer_api_base", "").orEmpty()
+        val base = (prefs.getString("employer_api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
         val token = employerAccessToken
         if (base.isBlank() || token.isBlank()) {
             Toast.makeText(this, "Connexion employeur requise.", Toast.LENGTH_LONG).show()
@@ -1092,7 +1120,11 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(8), dp(18), dp(4))
         }
-        fun field(hintText: String) = EditText(this).apply { hint = hintText; setSingleLine(true) }
+        fun field(hintText: String) = EditText(this).apply {
+            hint = hintText
+            setSingleLine(true)
+            contentDescription = hintText
+        }
         val company = field("Nom de l'entreprise / employeur")
         val job = field("Poste à pourvoir")
         val region = Spinner(this).apply {
@@ -1103,6 +1135,7 @@ class MainActivity : Activity() {
             hint = "Description, nombre de postes, salaire et contact"
             minLines = 3
             gravity = Gravity.TOP
+            contentDescription = "Description, nombre de postes, salaire et contact"
         }
         layout.addView(company, params())
         layout.addView(job, params())
@@ -1504,7 +1537,9 @@ class MainActivity : Activity() {
         }
         addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         addView(headerIconButton(R.drawable.ic_nav_bell, "Ouvrir le centre de notifications") { showNotificationCenter() }, params(dp(40), dp(44)))
-        addView(headerIconButton(R.drawable.ic_nav_menu, "Ouvrir le menu principal") { showMainMenu(this) }, params(dp(40), dp(44)))
+        addView(headerIconButton(R.drawable.ic_nav_menu, "Ouvrir le menu principal") {
+            showMainMenu()
+        }, params(dp(40), dp(44)))
     }
 
     private fun headerIconButton(icon: Int, description: String, action: () -> Unit): ImageView =
@@ -1545,56 +1580,82 @@ class MainActivity : Activity() {
         addView(ticker, LinearLayout.LayoutParams(0, -2, 1f))
     }
 
-    private fun showMainMenu(anchor: View) {
-        val menu = PopupMenu(this, anchor)
-        val labels = listOf(
-            "Découvrir ensemble — Sénégal", "Emploi et opportunités", "Mes candidatures", "Mon profil",
-            "Mobilité et visas", "Formation et informations", "Plus…"
+    private fun showMainMenu() {
+        Log.d("KAMOU_MENU", "showMainMenu invoked")
+        val labels = arrayOf(
+            "Découvrir ensemble — Sénégal",
+            "Emploi et opportunités",
+            "Mes candidatures",
+            "Mon profil",
+            "Mobilité et visas",
+            "Formation et informations",
+            "Plus…"
         )
-        labels.forEachIndexed { index, label -> menu.menu.add(0, index, index, label) }
-        menu.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                0 -> showDiscoverTogether()
-                1 -> showGuidedSearch()
-                2 -> {
-                    showTrackedOnly = true; showFavoritesOnly = false
-                    selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
-                    searchField.setText(""); renderOpportunities(); scrollToOpportunityResults()
+        AlertDialog.Builder(this)
+            .setTitle("Menu principal")
+            .setItems(labels) { _, index ->
+                when (index) {
+                    0 -> showDiscoverTogether()
+                    1 -> showGuidedSearch()
+                    2 -> {
+                        showTrackedOnly = true
+                        showFavoritesOnly = false
+                        selectedJobTerms = emptyList()
+                        selectedCountryFilter = ""
+                        selectedContentCategory = ""
+                        searchField.setText("")
+                        renderOpportunities()
+                        scrollToOpportunityResults()
+                    }
+                    3 -> showProfileEditor()
+                    4 -> showVisaGuides()
+                    5 -> showLearningCenter()
+                    6 -> showMoreMenu()
                 }
-                3 -> showProfileEditor()
-                4 -> showVisaGuides()
-                5 -> showLearningCenter()
-                6 -> showMoreMenu(anchor)
             }
-            true
-        }
-        menu.show()
+            .setNegativeButton("Fermer", null)
+            .show()
+        Log.d("KAMOU_MENU", "main menu dialog shown")
     }
 
-    private fun showMoreMenu(anchor: View) {
-        val menu = PopupMenu(this, anchor)
-        val labels = listOf("Mes favoris", "Vérifier une offre", "Centre de notifications",
-            "Préparer mon projet de départ", "Aide", "Confidentialité", "Sauvegarde des données",
-            "Candidatures préparées hors ligne")
-        labels.forEachIndexed { index, label -> menu.menu.add(0, index, index, label) }
-        menu.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                0 -> {
-                    showFavoritesOnly = true; showTrackedOnly = false
-                    selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
-                    searchField.setText(""); renderOpportunities(); scrollToOpportunityResults()
+    private fun showMoreMenu() {
+        Log.d("KAMOU_MENU", "showMoreMenu invoked")
+        val labels = arrayOf(
+            "Mes favoris",
+            "Vérifier une offre",
+            "Centre de notifications",
+            "Préparer mon projet de départ",
+            "Aide",
+            "Confidentialité",
+            "Sauvegarde des données",
+            "Candidatures préparées hors ligne"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Plus…")
+            .setItems(labels) { _, index ->
+                when (index) {
+                    0 -> {
+                        showFavoritesOnly = true
+                        showTrackedOnly = false
+                        selectedJobTerms = emptyList()
+                        selectedCountryFilter = ""
+                        selectedContentCategory = ""
+                        searchField.setText("")
+                        renderOpportunities()
+                        scrollToOpportunityResults()
+                    }
+                    1 -> showVerificationHelp()
+                    2 -> showNotificationCenter()
+                    3 -> showDepartureAssistant()
+                    4 -> showHelp()
+                    5 -> showPrivacyControls()
+                    6 -> showBackupOptions()
+                    7 -> showOfflineApplicationDrafts()
                 }
-                1 -> showVerificationHelp()
-                2 -> showNotificationCenter()
-                3 -> showDepartureAssistant()
-                4 -> showHelp()
-                5 -> showPrivacyControls()
-                6 -> showBackupOptions()
-                7 -> showOfflineApplicationDrafts()
             }
-            true
-        }
-        menu.show()
+            .setNegativeButton("Fermer", null)
+            .show()
+        Log.d("KAMOU_MENU", "more menu dialog shown")
     }
 
     private fun showCommunityGroupsDialog() {
@@ -1818,6 +1879,17 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER_VERTICAL
     }
 
+    // Permettre le défilement horizontal des filtres sur les écrans étroits.
+    private fun scrollableFilterRow(row: LinearLayout): HorizontalScrollView =
+        HorizontalScrollView(this).apply {
+            isFillViewport = false
+            isHorizontalScrollBarEnabled = true
+            addView(row, ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
+
     private fun weighted() = LinearLayout.LayoutParams(0, dp(62), 1f)
 
     private fun buildBottomNavigation(): LinearLayout = LinearLayout(this).apply {
@@ -1841,19 +1913,43 @@ class MainActivity : Activity() {
             showNotificationCenter()
         }, LinearLayout.LayoutParams(0, dp(56), 1f))
         addView(navButton(R.drawable.ic_nav_menu, "Menu") {
-            showMainMenu(this)
+            showMainMenu()
         }, LinearLayout.LayoutParams(0, dp(56), 1f))
     }
 
     private fun navButton(icon: Int, label: String, action: () -> Unit): LinearLayout =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            isClickable = true; isFocusable = true; contentDescription = "Navigation: $label"; setOnClickListener { action() }
+            isClickable = true
+            isFocusable = true
+            // Laisser le libellé enfant porter la cible d'accessibilité précise :
+            // le centre du conteneur tombe parfois dans l'espace entre icône et texte.
+            setOnClickListener {
+                Log.d("KAMOU_NAV", "container click: $label")
+                action()
+            }
             addView(ImageView(this@MainActivity).apply {
-                setImageResource(icon); scaleType = ImageView.ScaleType.FIT_CENTER
+                setImageResource(icon)
+                scaleType = ImageView.ScaleType.FIT_CENTER
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    Log.d("KAMOU_NAV", "icon click: $label")
+                    action()
+                }
             }, LinearLayout.LayoutParams(dp(22), dp(22)))
-            addView(text(label, 10f, INK, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(1), 0, 0); contentDescription = "Navigation: $label" })
+            addView(text(label, 10f, INK, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(1), 0, 0)
+                contentDescription = "Navigation: $label"
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    Log.d("KAMOU_NAV", "label click: $label")
+                    action()
+                }
+            })
         }
 
     private fun profileCompletionPercent(): Int {
@@ -2005,6 +2101,9 @@ class MainActivity : Activity() {
                     .setNegativeButton("Annuler", null)
                     .create()
                 fun applyCountry(selection: String) {
+                    // Effacer la recherche libre AVANT de poser les nouveaux filtres :
+                    // le TextWatcher remet les filtres à zéro lors d'une saisie non vide.
+                    if (!searchField.text.isNullOrEmpty()) searchField.setText("")
                     selectedJobTerms = when (which) {
                         0 -> listOf("maçon", "maçonnerie", "bâtiment", "coffreur", "ferrailleur")
                         1 -> listOf("agriculture", "agricole", "élevage", "ferme", "saisonnier")
@@ -2017,6 +2116,8 @@ class MainActivity : Activity() {
                         8 -> listOf("formation", "apprentissage", "alternance", "stage", "apprenti")
                         else -> emptyList()
                     }
+                    // Conserver uniquement le choix explicite de la recherche guidée pour les alertes en arrière-plan.
+                    prefs.edit().putStringSet("guided_search_terms", selectedJobTerms.toSet()).apply()
                     selectedCountryFilter = when {
                         selection == "Tous les pays" -> ""
                         selection.endsWith(" — tous les pays") -> {
@@ -2025,15 +2126,36 @@ class MainActivity : Activity() {
                         }
                         else -> selection
                     }
-                    searchField.setText("")
                     showFavoritesOnly = false
                     showTrackedOnly = false
-                    renderOpportunities()
+                    // Laisser Android fermer la boîte de confirmation avant de reconstruire
+                    // le fil. Le rendu des cartes peut être coûteux avec un flux volumineux ;
+                    // le lancer dans la file UI évite de bloquer le dialogue et le toucher.
+                    root.post {
+                        if (!isFinishing && !isDestroyed) {
+                            renderOpportunities()
+                            scrollToOpportunityResults()
+                        }
+                    }
                     Toast.makeText(this, "Filtres appliqués : $job · $selection", Toast.LENGTH_LONG).show()
                 }
                 list.setOnItemClickListener { _, _, position, _ ->
-                    applyCountry(adapter.getItem(position).orEmpty())
+                    val selection = adapter.getItem(position).orEmpty()
                     dialog.dismiss()
+                    val confirmationDialog = AlertDialog.Builder(this)
+                        .setTitle("Recherche prête")
+                        .setMessage("Métier : $job\nDestination : $selection\n\nAppuyez sur « Rechercher » pour afficher les offres correspondantes.")
+                        .setNegativeButton("Annuler", null)
+                        .setPositiveButton("Rechercher", null)
+                        .create()
+                    confirmationDialog.setOnShowListener {
+                        confirmationDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                            // Fermer explicitement la confirmation avant de reconstruire le fil.
+                            confirmationDialog.dismiss()
+                            applyCountry(selection)
+                        }
+                    }
+                    confirmationDialog.show()
                 }
                 filter.addTextChangedListener(object : android.text.TextWatcher {
                     override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -2427,7 +2549,7 @@ class MainActivity : Activity() {
     }
 
     private fun showPrivacyControls() {
-        val message = "PROTECTION DES DONNÉES\\n\\nVotre profil, vos favoris, le suivi des candidatures et vos préférences sont conservés localement dans les données privées de l'application sur ce téléphone. Ils ne sont pas envoyés avec les demandes de consultation du catalogue public.\\n\\nLa synchronisation automatique consulte le catalogue public en HTTPS. Les notifications sont créées sur le téléphone. La recherche vocale peut utiliser le service de reconnaissance vocale configuré sur Android, soumis à ses propres règles.\\n\\nEFFACER LES DONNÉES LOCALES\\nCette action supprime le profil, les favoris, les statuts de candidature, les préférences et l'adresse de serveur personnalisée enregistrés par KAMOU VISION. La synchronisation en arrière-plan sera annulée puis réinitialisée au redémarrage de l'application. Elle ne supprime pas les données déjà transmises à des sites tiers, ni l'historique du navigateur."
+        val message = "PROTECTION DES DONNÉES\n\nLe profil candidat, les favoris, le suivi des candidatures et les préférences sont conservés localement. Ils ne sont pas envoyés avec les demandes de consultation du catalogue public.\n\nSi vous activez le GPS pour rechercher des annonces locales, votre position est utilisée dans la requête de recherche et n'est pas suivie en arrière-plan. Si vous publiez une annonce employeur, les informations du compte, de l'entreprise, du poste et la position du chantier éventuellement ajoutée sont transmises au serveur KAMOU VISION. Les signalements d'annonces sont également transmis au serveur. Le jeton de session employeur est chiffré dans Android Keystore.\n\nLa synchronisation automatique consulte le catalogue public en HTTPS. Les notifications sont créées sur le téléphone. La recherche vocale peut utiliser le service Android configuré sur votre appareil, soumis à ses propres règles.\n\nEFFACER LES DONNÉES LOCALES\nCette action supprime le profil, les favoris, les statuts de candidature, les préférences, les brouillons locaux, la configuration et la session employeur enregistrés sur ce téléphone. Elle annule les synchronisations en attente. Elle ne supprime pas les annonces ou signalements déjà transmis au serveur, les données détenues par des sites tiers ni l'historique du navigateur."
         AlertDialog.Builder(this)
             .setTitle("Confidentialité et données")
             .setMessage(message)
@@ -2439,9 +2561,15 @@ class MainActivity : Activity() {
                     .setNegativeButton("Annuler", null)
                     .setPositiveButton("Confirmer l'effacement") { _, _ ->
                         WorkManager.getInstance(this).cancelUniqueWork("kamou-background-sync")
+                        WorkManager.getInstance(this).cancelUniqueWork("kamou-background-sync-now")
+                        SecureSessionStore.clear(this)
+                        employerAccessToken = ""
                         prefs.edit().clear().commit()
                         favoriteIds = emptySet()
+                        likedOpportunityIds = emptySet()
+                        followedCommunityGroupIds = emptySet()
                         applicationStatuses.clear()
+                        applicationUpdatedAt.clear()
                         showFavoritesOnly = false
                         showTrackedOnly = false
                         selectedJobTerms = emptyList()
@@ -2575,15 +2703,21 @@ class MainActivity : Activity() {
         renderOpportunities()
     }
 
+    // Serialize refreshes: an older response must never overwrite a newer feed or its cache.
+    private val refreshExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var refreshGeneration = 0L
+
     private fun refresh() {
         val savedBase = (prefs.getString("api_base", DEFAULT_API_BASE) ?: DEFAULT_API_BASE).ifBlank { DEFAULT_API_BASE }
         val base = if (savedBase == PUBLIC_API_BASE) DEFAULT_API_BASE else savedBase
         status.text = "Connexion au serveur…"
-        Thread {
+        val generation = ++refreshGeneration
+        refreshExecutor.execute {
             try {
                 val fetchResult = OpportunityRepository.fetchAndCacheWithFallback(this, base, PUBLIC_API_BASE)
                 val feed = fetchResult.feed
                 runOnUiThread {
+                    if (generation != refreshGeneration || isFinishing || isDestroyed) return@runOnUiThread
                     opportunities = uniqueOpportunities(feed.items)
                     val generatedAt = feed.generatedAt
                         .replace("T", " ").take(19).ifBlank { "date inconnue" }
@@ -2600,6 +2734,7 @@ class MainActivity : Activity() {
                     .replace("\\s+".toRegex(), " ")
                     .take(140)
                 runOnUiThread {
+                    if (generation != refreshGeneration || isFinishing || isDestroyed) return@runOnUiThread
                     status.text = if (opportunities.isEmpty()) {
                         "Connexion impossible : $reason"
                     } else {
@@ -2608,7 +2743,7 @@ class MainActivity : Activity() {
                     renderOpportunities()
                 }
             }
-        }.start()
+        }
     }
 
     // La date de publication ne prouve pas qu'une annonce est encore ouverte.
@@ -2647,35 +2782,13 @@ class MainActivity : Activity() {
             .trim()
 
     // Estimation indicative basée uniquement sur le métier et les compétences renseignés.
-    private fun opportunityMatchScore(row: Opportunity): Int? {
-        val profession = prefs.getString("profile_profession", "").orEmpty().trim()
-        val skills = prefs.getString("profile_skills", "").orEmpty()
-            .split(",", ";", "\n")
-            .map { it.trim() }
-            .filter { it.length >= 3 }
-        if (profession.isBlank() && skills.isEmpty()) return null
+    private fun opportunityMatchScore(row: Opportunity): Int? =
+        PublicationInterestMatcher.compatibilityScore(
+            row,
+            prefs.getString("profile_profession", "").orEmpty(),
+            prefs.getString("profile_skills", "").orEmpty()
+        )
 
-        val offerText = normalizeMatchText("${row.title} ${row.summary}")
-        var earned = 0.0
-        var available = 0.0
-        if (profession.isNotBlank()) {
-            available += 60.0
-            val normalizedProfession = normalizeMatchText(profession)
-            val tokens = normalizedProfession.split(" ").filter { it.length >= 3 }.toSet()
-            val coverage = if (tokens.isEmpty()) 0.0 else tokens.count { offerText.contains(it) }.toDouble() / tokens.size
-            if (offerText.contains(normalizedProfession) || coverage >= 0.5) earned += 60.0 * maxOf(coverage, 0.75)
-        }
-        if (skills.isNotEmpty()) {
-            available += 40.0
-            val matched = skills.count { skill ->
-                val normalizedSkill = normalizeMatchText(skill)
-                normalizedSkill.isNotBlank() && offerText.contains(normalizedSkill)
-            }
-            earned += 40.0 * matched.toDouble() / skills.size
-        }
-        if (available == 0.0) return null
-        return (earned / available * 100.0).toInt().coerceIn(0, 100)
-    }
     private fun uniqueOpportunities(items: List<Opportunity>): List<Opportunity> {
         val seen = linkedSetOf<String>()
         return items.filter { row ->
@@ -2716,7 +2829,7 @@ class MainActivity : Activity() {
                 }, selectedCountryFilter == country), LinearLayout.LayoutParams(-2, dp(48)).apply { rightMargin = dp(6) })
             }
             results.addView(text("PAR PAYS", 12f, MUTED, true).apply { setPadding(0, 0, 0, dp(6)) })
-            results.addView(countryRow, params().apply { bottomMargin = dp(12) })
+            results.addView(scrollableFilterRow(countryRow), params().apply { bottomMargin = dp(12) })
         }
 
         val categories = opportunities.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
@@ -2736,7 +2849,7 @@ class MainActivity : Activity() {
                 }, selectedContentCategory == category), LinearLayout.LayoutParams(-2, dp(48)).apply { rightMargin = dp(6) })
             }
             results.addView(text("PAR TYPE DE PUBLICATION", 12f, MUTED, true).apply { setPadding(0, 0, 0, dp(6)) })
-            results.addView(categoryRow, params().apply { bottomMargin = dp(12) })
+            results.addView(scrollableFilterRow(categoryRow), params().apply { bottomMargin = dp(12) })
         }
 
         val visible = opportunities.filter { row ->
@@ -2744,12 +2857,8 @@ class MainActivity : Activity() {
                 (!showFavoritesOnly || favoriteIds.contains(row.id)) &&
                 (!showTrackedOnly || applicationStatuses.containsKey(row.id)) &&
                 (selectedCountryFilter.isBlank() || selectedCountryFilter.split("|").any { country -> row.country.contains(country, ignoreCase = true) }) &&
-                (selectedJobTerms.isEmpty() || selectedJobTerms.any { term ->
-                    val normalizedTerm = normalizeMatchText(term)
-                    listOf(row.title, row.summary, row.employer).any { value ->
-                        normalizeMatchText(value).contains(normalizedTerm)
-                    }
-                }) &&
+                (selectedJobTerms.isEmpty() ||
+                    PublicationInterestMatcher.matchesSelectedTerms(row, selectedJobTerms.toSet())) &&
                 (queryTerms.isEmpty() || run {
                     val searchable = normalizeMatchText(
                         listOf(row.title, row.employer, row.country, row.location, row.summary, row.id, row.category, row.sourceName, row.publicationType).joinToString(" ")
@@ -2795,7 +2904,7 @@ class MainActivity : Activity() {
                 12f, MUTED
             ).apply { setPadding(dp(2), 0, 0, dp(12)) })
         }
-        rankedVisible.forEach { row ->
+        rankedVisible.take(renderedOpportunityLimit).forEach { row ->
             val item = card()
             val heading = horizontalRow()
             val initials = row.employer.trim().take(1).uppercase(Locale.ROOT).ifBlank { "E" }
@@ -2854,20 +2963,34 @@ class MainActivity : Activity() {
                     setPadding(0, 0, 0, dp(5))
                 })
             }
-            val offerLocation = row.location.trim()
+            val structuredPlace = listOf(row.commune, row.city, row.region)
+                .map { it.trim() }.filter { it.isNotBlank() }.distinct().joinToString(", ")
+            val offerLocation = row.location.trim().ifBlank { structuredPlace }
             val placeLabel = offerLocation.ifBlank { "Ville ou adresse non précisée" }
             item.addView(text("📍 $placeLabel · ${row.country}", 13f, INK, true).apply {
                 setPadding(0, dp(10), 0, dp(4))
                 contentDescription = "Lieu de travail : $placeLabel, ${row.country}"
             })
-            val coordinates = Regex("^\\s*(-?\\d+(?:\\.\\d+)?)\\s*[,;]\\s*(-?\\d+(?:\\.\\d+)?)\\s*$").matchEntire(offerLocation)
-            val lat = coordinates?.groupValues?.get(1)?.toDoubleOrNull()
-            val lon = coordinates?.groupValues?.get(2)?.toDoubleOrNull()
-            val exact = lat != null && lon != null && lat in -90.0..90.0 && lon in -180.0..180.0
-            if (offerLocation.isNotBlank()) {
-                val mapQuery = if (exact) "$lat,$lon" else "$offerLocation, ${row.country}"
-                val mapUri = if (exact) Uri.parse("geo:$lat,$lon?q=$lat,$lon") else Uri.parse("geo:0,0?q=" + Uri.encode(mapQuery))
-                item.addView(text(if (exact) "Coordonnées GPS communiquées" else "Repérage par lieu indiqué — position exacte non confirmée", 11f, MUTED))
+            val structuredCoordinates = PublicationLocationMatcher.coordinates(row)
+            val textCoordinates = Regex("^\\s*(-?\\d+(?:\\.\\d+)?)\\s*[,;]\\s*(-?\\d+(?:\\.\\d+)?)\\s*$").matchEntire(offerLocation)
+            val fallbackCoordinates = textCoordinates?.let { match ->
+                val lat = match.groupValues[1].toDoubleOrNull() ?: return@let null
+                val lon = match.groupValues[2].toDoubleOrNull() ?: return@let null
+                if (lat.isFinite() && lon.isFinite() && lat in -90.0..90.0 && lon in -180.0..180.0) lat to lon else null
+            }
+            val exactCoordinates = structuredCoordinates ?: fallbackCoordinates
+            if (offerLocation.isNotBlank() || exactCoordinates != null) {
+                val mapUri = if (exactCoordinates != null) {
+                    val (lat, lon) = exactCoordinates
+                    Uri.parse("geo:$lat,$lon?q=$lat,$lon")
+                } else {
+                    val mapQuery = "$offerLocation, ${row.country}"
+                    Uri.parse("geo:0,0?q=" + Uri.encode(mapQuery))
+                }
+                item.addView(text(
+                    if (exactCoordinates != null) "Coordonnées GPS communiquées" else "Repérage par lieu indiqué — position exacte non confirmée",
+                    11f, MUTED
+                ))
                 item.addView(actionButton("Voir sur la carte", {
                     try {
                         startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, mapUri), "Ouvrir le lieu de travail"))
@@ -2998,6 +3121,15 @@ class MainActivity : Activity() {
             controls.addView(trackingButton, LinearLayout.LayoutParams(0, dp(54), 1f).apply { leftMargin = dp(8) })
             item.addView(controls)
             results.addView(item)
+        }
+        val remaining = rankedVisible.size - renderedOpportunityLimit
+        if (remaining > 0) {
+            results.addView(actionButton("Voir 4 autres publications ($remaining restantes)", {
+                renderedOpportunityLimit = (renderedOpportunityLimit + 4).coerceAtMost(rankedVisible.size)
+                renderOpportunities()
+            }, true).apply {
+                layoutParams = params().apply { topMargin = dp(8); bottomMargin = dp(18) }
+            })
         }
     }
 

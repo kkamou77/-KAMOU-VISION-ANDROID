@@ -22,6 +22,7 @@ import urllib.error
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Query, Depends, Header
 from pydantic import BaseModel, Field
+from kamou_vision.collection.source_registry import publication_metadata
 
 app = FastAPI(title="KAMOU VISION API", version="0.3.0")
 
@@ -138,7 +139,8 @@ def senegal_localities(
 
 @app.get("/api/v1/opportunities")
 def opportunities(
-    limit: int = Query(default=50, ge=1, le=200),
+    limit: int = Query(default=200, ge=1, le=200),
+    offset: int = Query(default=0, ge=0, le=100000),
     status: str | None = Query(default=None, min_length=1, max_length=40),
     q: str | None = Query(default=None, min_length=1, max_length=120),
 ):
@@ -155,11 +157,13 @@ def opportunities(
     where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
     try:
         with connect() as db:
+            total = db.execute(
+                "SELECT COUNT(*) FROM feed_items" + where,
+                params,
+            ).fetchone()[0]
             rows = db.execute(
-                """SELECT source_id,item_id,title,url,summary,published_at,
-                          verification_status,first_seen_at,last_seen_at
-                   FROM feed_items""" + where + " ORDER BY first_seen_at DESC LIMIT ?",
-                (*params, limit),
+                "SELECT * FROM feed_items" + where + " ORDER BY first_seen_at DESC LIMIT ? OFFSET ?",
+                (*params, limit, offset),
             ).fetchall()
     except sqlite3.Error as exc:
         raise HTTPException(status_code=503, detail="Base de collecte indisponible") from exc
@@ -167,17 +171,26 @@ def opportunities(
         "schema_version": 1,
         "status": "ok",
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "total": total,
+        "limit": limit,
+        "offset": offset,
         "items": [
             {
+                **publication_metadata(str(row["source_id"])),
                 "id": f"{row['source_id']}:{row['item_id']}",
                 "title": row["title"],
-                "employer": "",
-                "country": "",
+                "employer": row["employer"] if "employer" in row.keys() else "",
+                "country": row["country"] if "country" in row.keys() else "",
+                "location": row["location"] if "location" in row.keys() else "",
                 "status": row["verification_status"],
                 "url": row["url"],
                 "summary": row["summary"],
                 "published_at": row["published_at"],
-                "collected_at": row["first_seen_at"],
+                "first_seen_at": row["first_seen_at"],
+                "last_seen_at": row["last_seen_at"],
+                "collected_at": row["last_seen_at"],
+                "last_verified_at": None,
+                "review_due_at": None,
                 "source_id": row["source_id"],
             } for row in rows
         ],
@@ -349,10 +362,15 @@ def register_employer(data: EmployerRegistration):
 def login_employer(data: EmployerLogin):
     email = _email(data.email)
     with employer_connect() as db:
-        row = db.execute("SELECT id,password_hash FROM employers WHERE email=?", (email,)).fetchone()
+        row = db.execute("SELECT id,password_hash,company_name FROM employers WHERE email=?", (email,)).fetchone()
     if row is None or not _password_matches(data.password, row["password_hash"]):
         raise HTTPException(status_code=401, detail="Identifiants incorrects")
-    return {"access_token": _issue_token(int(row["id"])), "token_type": "bearer", "expires_in": 43200}
+    return {
+        "access_token": _issue_token(int(row["id"])),
+        "token_type": "bearer",
+        "expires_in": 43200,
+        "company_name": row["company_name"],
+    }
 
 
 @app.post("/api/v1/employers/jobs", status_code=201)

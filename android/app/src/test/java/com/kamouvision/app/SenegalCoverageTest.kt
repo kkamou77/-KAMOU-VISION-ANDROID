@@ -38,6 +38,15 @@ class SenegalCoverageTest {
         assertEquals(null, SenegalCoverage.regionCode("Région inconnue"))
     }
     @Test
+    fun lastKnownPositionMustBeNoOlderThanTwoMinutesAndNotInTheFuture() {
+        val now = 1_000_000L
+        assertTrue(SenegalLocation.isFreshLocation(now, now))
+        assertTrue(SenegalLocation.isFreshLocation(now - 120_000L, now))
+        assertEquals(false, SenegalLocation.isFreshLocation(now - 120_001L, now))
+        assertEquals(false, SenegalLocation.isFreshLocation(now + 1L, now))
+    }
+
+    @Test
     fun prefersGpsThenNetworkWhenFinePermissionIsGranted() {
         assertEquals(
             listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER),
