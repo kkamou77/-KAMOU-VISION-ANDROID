@@ -349,10 +349,15 @@ def register_employer(data: EmployerRegistration):
 def login_employer(data: EmployerLogin):
     email = _email(data.email)
     with employer_connect() as db:
-        row = db.execute("SELECT id,password_hash FROM employers WHERE email=?", (email,)).fetchone()
+        row = db.execute("SELECT id,password_hash,company_name FROM employers WHERE email=?", (email,)).fetchone()
     if row is None or not _password_matches(data.password, row["password_hash"]):
         raise HTTPException(status_code=401, detail="Identifiants incorrects")
-    return {"access_token": _issue_token(int(row["id"])), "token_type": "bearer", "expires_in": 43200}
+    return {
+        "access_token": _issue_token(int(row["id"])),
+        "token_type": "bearer",
+        "expires_in": 43200,
+        "company_name": row["company_name"],
+    }
 
 
 @app.post("/api/v1/employers/jobs", status_code=201)
