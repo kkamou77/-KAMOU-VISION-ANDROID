@@ -2081,7 +2081,6 @@ class MainActivity : Activity() {
                         .setNegativeButton("Annuler", null)
                         .setPositiveButton("Rechercher") { _, _ ->
                             applyCountry(selection)
-                            scrollToOpportunityResults()
                         }
                         .show()
                 }
