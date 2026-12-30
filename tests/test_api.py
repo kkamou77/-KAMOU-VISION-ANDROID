@@ -91,6 +91,30 @@ def test_opportunities_returns_stored_location_and_registered_source_metadata(tm
     assert item["review_due_at"] is None
 
 
+
+def test_opportunities_support_offset_pagination_and_report_total(tmp_path, monkeypatch):
+    path = tmp_path / "collection.sqlite3"
+    with sqlite3.connect(path) as db:
+        db.executescript("""
+        CREATE TABLE feed_items (
+            source_id TEXT, item_id TEXT, title TEXT, url TEXT, summary TEXT,
+            published_at TEXT, verification_status TEXT, first_seen_at TEXT, last_seen_at TEXT
+        );
+        INSERT INTO feed_items VALUES
+            ('s', '1', 'Offre 1', 'https://jobs.example/1', 'Test', NULL, 'A_VERIFIER', '2026-12-03', '2026-12-03'),
+            ('s', '2', 'Offre 2', 'https://jobs.example/2', 'Test', NULL, 'A_VERIFIER', '2026-12-02', '2026-12-02'),
+            ('s', '3', 'Offre 3', 'https://jobs.example/3', 'Test', NULL, 'A_VERIFIER', '2026-12-01', '2026-12-01');
+        """)
+    monkeypatch.setenv("KAMOU_DATABASE", str(path))
+    response = TestClient(api.app).get("/api/v1/opportunities", params={"limit": 2, "offset": 1})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["total"] == 3
+    assert payload["limit"] == 2
+    assert payload["offset"] == 1
+    assert [item["id"] for item in payload["items"]] == ["s:2", "s:3"]
+
+
 def test_opportunities_support_status_and_literal_text_filters(tmp_path, monkeypatch):
     path = tmp_path / "collection.sqlite3"
     with sqlite3.connect(path) as db:
