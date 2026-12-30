@@ -2729,35 +2729,13 @@ class MainActivity : Activity() {
             .trim()
 
     // Estimation indicative basée uniquement sur le métier et les compétences renseignés.
-    private fun opportunityMatchScore(row: Opportunity): Int? {
-        val profession = prefs.getString("profile_profession", "").orEmpty().trim()
-        val skills = prefs.getString("profile_skills", "").orEmpty()
-            .split(",", ";", "\n")
-            .map { it.trim() }
-            .filter { it.length >= 3 }
-        if (profession.isBlank() && skills.isEmpty()) return null
+    private fun opportunityMatchScore(row: Opportunity): Int? =
+        PublicationInterestMatcher.compatibilityScore(
+            row,
+            prefs.getString("profile_profession", "").orEmpty(),
+            prefs.getString("profile_skills", "").orEmpty()
+        )
 
-        val offerText = normalizeMatchText("${row.title} ${row.summary}")
-        var earned = 0.0
-        var available = 0.0
-        if (profession.isNotBlank()) {
-            available += 60.0
-            val normalizedProfession = normalizeMatchText(profession)
-            val tokens = normalizedProfession.split(" ").filter { it.length >= 3 }.toSet()
-            val coverage = if (tokens.isEmpty()) 0.0 else tokens.count { offerText.contains(it) }.toDouble() / tokens.size
-            if (offerText.contains(normalizedProfession) || coverage >= 0.5) earned += 60.0 * maxOf(coverage, 0.75)
-        }
-        if (skills.isNotEmpty()) {
-            available += 40.0
-            val matched = skills.count { skill ->
-                val normalizedSkill = normalizeMatchText(skill)
-                normalizedSkill.isNotBlank() && offerText.contains(normalizedSkill)
-            }
-            earned += 40.0 * matched.toDouble() / skills.size
-        }
-        if (available == 0.0) return null
-        return (earned / available * 100.0).toInt().coerceIn(0, 100)
-    }
     private fun uniqueOpportunities(items: List<Opportunity>): List<Opportunity> {
         val seen = linkedSetOf<String>()
         return items.filter { row ->
