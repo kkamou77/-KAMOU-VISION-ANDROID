@@ -41,6 +41,7 @@ class MainActivity : Activity() {
     private val BORDER: Int get() = 0xFF37669B.toInt()
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
+    private var mainMenuAnchor: View? = null
     private lateinit var status: TextView
     private val dashboardValues = mutableListOf<TextView>()
     private lateinit var results: LinearLayout
@@ -1536,7 +1537,11 @@ class MainActivity : Activity() {
         }
         addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         addView(headerIconButton(R.drawable.ic_nav_bell, "Ouvrir le centre de notifications") { showNotificationCenter() }, params(dp(40), dp(44)))
-        addView(headerIconButton(R.drawable.ic_nav_menu, "Ouvrir le menu principal") { showMainMenu(this) }, params(dp(40), dp(44)))
+        val menuButton = headerIconButton(R.drawable.ic_nav_menu, "Ouvrir le menu principal") {
+            showMainMenu(mainMenuAnchor ?: this@MainActivity.root)
+        }
+        mainMenuAnchor = menuButton
+        addView(menuButton, params(dp(40), dp(44)))
     }
 
     private fun headerIconButton(icon: Int, description: String, action: () -> Unit): ImageView =
@@ -1578,7 +1583,9 @@ class MainActivity : Activity() {
     }
 
     private fun showMainMenu(anchor: View) {
-        val menu = PopupMenu(this, anchor)
+        // Ancrer les deux accès au menu sur le bouton supérieur : le menu
+        // reste entièrement visible même lorsqu'il est demandé depuis la barre basse.
+        val menu = PopupMenu(this, mainMenuAnchor ?: anchor)
         val labels = listOf(
             "Découvrir ensemble — Sénégal", "Emploi et opportunités", "Mes candidatures", "Mon profil",
             "Mobilité et visas", "Formation et informations", "Plus…"
@@ -1884,7 +1891,7 @@ class MainActivity : Activity() {
             showNotificationCenter()
         }, LinearLayout.LayoutParams(0, dp(56), 1f))
         addView(navButton(R.drawable.ic_nav_menu, "Menu") {
-            showMainMenu(this)
+            showMainMenu(mainMenuAnchor ?: this)
         }, LinearLayout.LayoutParams(0, dp(56), 1f))
     }
 
