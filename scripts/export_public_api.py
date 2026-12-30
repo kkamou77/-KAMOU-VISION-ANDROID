@@ -10,36 +10,12 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from kamou_vision.collection.store import CollectionStore
-from kamou_vision.collection.source_registry import complete_registry
+from kamou_vision.collection.source_registry import publication_metadata
 
 
 def _publication_metadata(source_id: str) -> dict:
-    """Classe une publication selon le registre de sa source, sans inférer sa fiabilité."""
-    entry = next((item for item in complete_registry() if item.source_id == source_id), None)
-    source_kind = entry.source_kind if entry else "general_information"
-    mapping = {
-        "job_board": ("EMPLOI", "Offres d'emploi"),
-        "job_board_api": ("EMPLOI", "Offres d'emploi"),
-        "international_job_board": ("EMPLOI", "Offres d'emploi"),
-        "government_directory": ("SERVICE_PUBLIC", "Services publics de l'emploi"),
-        "government_immigration": ("IMMIGRATION", "Immigration et visas"),
-        "government_news": ("ACTUALITE_OFFICIELLE", "Actualités officielles"),
-        "government_events": ("EVENEMENT_OFFICIEL", "Événements officiels"),
-        "government_program": ("PROGRAMME_GOUVERNEMENTAL", "Programmes gouvernementaux"),
-        "immigration_authority": ("IMMIGRATION", "Immigration et visas"),
-        "scholarship": ("BOURSE_FORMATION", "Bourses et formations"),
-        "general_information": ("INFORMATION", "Informations"),
-    }
-    publication_type, category = mapping.get(source_kind, ("INFORMATION", "Informations"))
-    if source_id == "ca_ircc_news_rss_fr":
-        publication_type, category = "IMMIGRATION", "Immigration et visas"
-    return {
-        "publication_type": publication_type,
-        "category": category,
-        "source_name": entry.publisher if entry else source_id,
-        "source_reference_url": entry.reference_url if entry else "",
-    }
-
+    """Compatibilité du script avec les métadonnées communes du registre."""
+    return publication_metadata(source_id)
 
 
 def _normalized_title(value: str) -> str:
