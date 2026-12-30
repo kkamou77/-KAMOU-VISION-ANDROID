@@ -181,7 +181,7 @@ PY
 
 # La grille de raccourcis est sous le grand visuel d'accueil : la faire défiler
 # avant de chercher le bouton, comme le ferait un utilisateur sur téléphone.
-adb shell input swipe 540 500 540 1450 500
+adb shell input swipe 540 1450 540 500 500
 sleep 1
 if ! dump_ui; then
   echo "Impossible de lire les raccourcis après défilement de l'accueil."
