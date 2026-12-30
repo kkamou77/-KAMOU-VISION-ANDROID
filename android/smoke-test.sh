@@ -145,6 +145,14 @@ fi
 
 tap_text() {
   TARGET_TEXT="$1"
+  # Toujours relire l'arbre après l'action précédente : une boîte de dialogue
+  # peut se fermer entre deux taps et rendre l'ancien XML obsolète.
+  sleep 1
+  if ! dump_ui; then
+    echo "Impossible d'actualiser l'écran avant le clic : $TARGET_TEXT"
+    dump_diagnostics
+    exit 1
+  fi
   BOUNDS=$(python - "$WINDOW_XML" "$TARGET_TEXT" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
