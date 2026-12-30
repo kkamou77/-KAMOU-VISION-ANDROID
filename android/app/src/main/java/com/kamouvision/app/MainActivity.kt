@@ -41,7 +41,6 @@ class MainActivity : Activity() {
     private val BORDER: Int get() = 0xFF37669B.toInt()
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
-    private var mainMenuAnchor: View? = null
     private lateinit var status: TextView
     private val dashboardValues = mutableListOf<TextView>()
     private lateinit var results: LinearLayout
@@ -1537,11 +1536,9 @@ class MainActivity : Activity() {
         }
         addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         addView(headerIconButton(R.drawable.ic_nav_bell, "Ouvrir le centre de notifications") { showNotificationCenter() }, params(dp(40), dp(44)))
-        val menuButton = headerIconButton(R.drawable.ic_nav_menu, "Ouvrir le menu principal") {
-            showMainMenu(mainMenuAnchor ?: this@MainActivity.root)
-        }
-        mainMenuAnchor = menuButton
-        addView(menuButton, params(dp(40), dp(44)))
+        addView(headerIconButton(R.drawable.ic_nav_menu, "Ouvrir le menu principal") {
+            showMainMenu()
+        }, params(dp(40), dp(44)))
     }
 
     private fun headerIconButton(icon: Int, description: String, action: () -> Unit): ImageView =
@@ -1582,58 +1579,78 @@ class MainActivity : Activity() {
         addView(ticker, LinearLayout.LayoutParams(0, -2, 1f))
     }
 
-    private fun showMainMenu(anchor: View) {
-        // Ancrer les deux accès au menu sur le bouton supérieur : le menu
-        // reste entièrement visible même lorsqu'il est demandé depuis la barre basse.
-        val menu = PopupMenu(this, mainMenuAnchor ?: anchor)
-        val labels = listOf(
-            "Découvrir ensemble — Sénégal", "Emploi et opportunités", "Mes candidatures", "Mon profil",
-            "Mobilité et visas", "Formation et informations", "Plus…"
+    private fun showMainMenu() {
+        val labels = arrayOf(
+            "Découvrir ensemble — Sénégal",
+            "Emploi et opportunités",
+            "Mes candidatures",
+            "Mon profil",
+            "Mobilité et visas",
+            "Formation et informations",
+            "Plus…"
         )
-        labels.forEachIndexed { index, label -> menu.menu.add(0, index, index, label) }
-        menu.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                0 -> showDiscoverTogether()
-                1 -> showGuidedSearch()
-                2 -> {
-                    showTrackedOnly = true; showFavoritesOnly = false
-                    selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
-                    searchField.setText(""); renderOpportunities(); scrollToOpportunityResults()
+        AlertDialog.Builder(this)
+            .setTitle("Menu principal")
+            .setItems(labels) { _, index ->
+                when (index) {
+                    0 -> showDiscoverTogether()
+                    1 -> showGuidedSearch()
+                    2 -> {
+                        showTrackedOnly = true
+                        showFavoritesOnly = false
+                        selectedJobTerms = emptyList()
+                        selectedCountryFilter = ""
+                        selectedContentCategory = ""
+                        searchField.setText("")
+                        renderOpportunities()
+                        scrollToOpportunityResults()
+                    }
+                    3 -> showProfileEditor()
+                    4 -> showVisaGuides()
+                    5 -> showLearningCenter()
+                    6 -> showMoreMenu()
                 }
-                3 -> showProfileEditor()
-                4 -> showVisaGuides()
-                5 -> showLearningCenter()
-                6 -> showMoreMenu(anchor)
             }
-            true
-        }
-        menu.show()
+            .setNegativeButton("Fermer", null)
+            .show()
     }
 
-    private fun showMoreMenu(anchor: View) {
-        val menu = PopupMenu(this, anchor)
-        val labels = listOf("Mes favoris", "Vérifier une offre", "Centre de notifications",
-            "Préparer mon projet de départ", "Aide", "Confidentialité", "Sauvegarde des données",
-            "Candidatures préparées hors ligne")
-        labels.forEachIndexed { index, label -> menu.menu.add(0, index, index, label) }
-        menu.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                0 -> {
-                    showFavoritesOnly = true; showTrackedOnly = false
-                    selectedJobTerms = emptyList(); selectedCountryFilter = ""; selectedContentCategory = ""
-                    searchField.setText(""); renderOpportunities(); scrollToOpportunityResults()
+    private fun showMoreMenu() {
+        val labels = arrayOf(
+            "Mes favoris",
+            "Vérifier une offre",
+            "Centre de notifications",
+            "Préparer mon projet de départ",
+            "Aide",
+            "Confidentialité",
+            "Sauvegarde des données",
+            "Candidatures préparées hors ligne"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Plus…")
+            .setItems(labels) { _, index ->
+                when (index) {
+                    0 -> {
+                        showFavoritesOnly = true
+                        showTrackedOnly = false
+                        selectedJobTerms = emptyList()
+                        selectedCountryFilter = ""
+                        selectedContentCategory = ""
+                        searchField.setText("")
+                        renderOpportunities()
+                        scrollToOpportunityResults()
+                    }
+                    1 -> showVerificationHelp()
+                    2 -> showNotificationCenter()
+                    3 -> showDepartureAssistant()
+                    4 -> showHelp()
+                    5 -> showPrivacyControls()
+                    6 -> showBackupOptions()
+                    7 -> showOfflineApplicationDrafts()
                 }
-                1 -> showVerificationHelp()
-                2 -> showNotificationCenter()
-                3 -> showDepartureAssistant()
-                4 -> showHelp()
-                5 -> showPrivacyControls()
-                6 -> showBackupOptions()
-                7 -> showOfflineApplicationDrafts()
             }
-            true
-        }
-        menu.show()
+            .setNegativeButton("Fermer", null)
+            .show()
     }
 
     private fun showCommunityGroupsDialog() {
@@ -1891,7 +1908,7 @@ class MainActivity : Activity() {
             showNotificationCenter()
         }, LinearLayout.LayoutParams(0, dp(56), 1f))
         addView(navButton(R.drawable.ic_nav_menu, "Menu") {
-            showMainMenu(mainMenuAnchor ?: this)
+            showMainMenu()
         }, LinearLayout.LayoutParams(0, dp(56), 1f))
     }
 
