@@ -175,6 +175,7 @@ x1,y1,x2,y2 = map(int,m.groups())
 print((x1+x2)//2, (y1+y2)//2)
 PY
 )
+  echo "Tap UI: $TARGET_TEXT at $1,$2"
   adb shell input tap "$1" "$2"
 }
 
@@ -209,8 +210,9 @@ if ! dump_ui || ! grep -q "Recherche prête" "$WINDOW_XML" || ! grep -q "Recherc
   exit 1
 fi
 # Aucun filtre ne doit être appliqué avant l'action explicite de l'utilisateur.
+sleep 1
 tap_text "android:id/button1"
-sleep 2
+sleep 5
 if ! dump_ui; then
   echo "L'interface ne répond plus après confirmation de la recherche."
   dump_diagnostics
