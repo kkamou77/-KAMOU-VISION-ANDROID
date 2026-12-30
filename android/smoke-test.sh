@@ -336,7 +336,9 @@ fi
 tap_text "Rechercher un pays ou une région…"
 adb shell input text "France"
 sleep 1
-tap_text "France"
+# Le champ EditText contient aussi « France » : cibler uniquement la ligne
+# de résultat Android, et non le premier texte identique dans la hiérarchie.
+tap_text "android:id/text1"
 sleep 1
 if ! dump_ui || ! grep -q "Guide — France" "$WINDOW_XML"; then
   echo "La fiche officielle France ne s'ouvre pas depuis le catalogue."
