@@ -229,6 +229,18 @@ tap_text "Navigation: Accueil"
 sleep 1
 tap_text "Navigation: Menu"
 sleep 1
+if ! dump_ui || ! grep -q "Découvrir ensemble — Sénégal" "$WINDOW_XML"; then
+  echo "Le menu inférieur n'a pas ouvert la liste; tentative via l'icône supérieure."
+  adb logcat -d -s KAMOU_NAV:D KAMOU_MENU:D
+  tap_text "Ouvrir le menu principal"
+  sleep 1
+fi
+if ! dump_ui || ! grep -q "Découvrir ensemble — Sénégal" "$WINDOW_XML"; then
+  echo "Le menu principal ne s'ouvre ni depuis la barre basse ni depuis l'icône supérieure."
+  adb logcat -d -s KAMOU_NAV:D KAMOU_MENU:D
+  dump_diagnostics
+  exit 1
+fi
 tap_text "Découvrir ensemble — Sénégal"
 sleep 1
 if ! dump_ui || ! grep -q "DÉCOUVRIR ENSEMBLE" "$WINDOW_XML"; then
