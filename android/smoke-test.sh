@@ -222,6 +222,132 @@ if grep -q "Recherche prête" "$WINDOW_XML" || grep -q "2 sur 2" "$WINDOW_XML"; 
   exit 1
 fi
 
+# Vérifier les fonctions communautaires qui existent localement et leur transparence.
+tap_text "Navigation: Groupes"
+sleep 1
+if ! dump_ui || ! grep -q "GROUPES COMMUNAUTAIRES" "$WINDOW_XML"; then
+  echo "La navigation vers les groupes communautaires ne fonctionne pas."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Découvrir les groupes"
+sleep 1
+if ! dump_ui || ! grep -qi "adhésion publique" "$WINDOW_XML"; then
+  echo "L'écran des groupes ne précise pas que l'adhésion en ligne n'est pas encore connectée."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Suivre ce groupe"
+sleep 1
+if ! dump_ui || ! grep -q "Suivi sur cet appareil" "$WINDOW_XML"; then
+  echo "Le suivi local d'un groupe ne fonctionne pas."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Fermer"
+
+# Vérifier que l'espace vidéo annonce clairement son état réel au lieu de simuler une lecture.
+tap_text "Navigation: Vidéos"
+sleep 1
+if ! dump_ui || ! grep -q "ESPACE VIDÉOS" "$WINDOW_XML"; then
+  echo "La navigation vers l'espace vidéos ne fonctionne pas."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Comprendre l'espace vidéos"
+sleep 1
+if ! dump_ui || ! grep -qi "service média" "$WINDOW_XML"; then
+  echo "L'espace vidéos ne signale pas que le service média reste à connecter."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "D'accord"
+
+# Vérifier le centre de notifications.
+tap_text "Navigation: Alertes"
+sleep 1
+if ! dump_ui || ! grep -q "Centre de notifications" "$WINDOW_XML"; then
+  echo "Le centre de notifications ne s'ouvre pas."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Fermer"
+
+# Vérifier la sauvegarde locale du profil après recréation de l'activité.
+tap_text "Navigation: Menu"
+sleep 1
+if ! dump_ui || ! grep -q "Mon profil" "$WINDOW_XML"; then
+  echo "Le menu principal ne présente pas l'accès au profil."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Mon profil"
+sleep 1
+if ! dump_ui || ! grep -q "Mon profil professionnel" "$WINDOW_XML"; then
+  echo "L'éditeur de profil ne s'ouvre pas."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Nom et prénom"
+adb shell input text "KAMOU_QA"
+tap_text "android:id/button1"
+sleep 3
+tap_text "Navigation: Menu"
+sleep 1
+tap_text "Mon profil"
+sleep 1
+if ! dump_ui || ! grep -q "KAMOU_QA" "$WINDOW_XML"; then
+  echo "Le profil enregistré n'est pas restauré après recréation de l'activité."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "android:id/button2"
+
+# Vérifier l'enregistrement et la relecture d'un brouillon employeur local.
+tap_text "Navigation: Accueil"
+sleep 1
+adb shell input swipe 540 1450 540 500 500
+sleep 1
+if ! dump_ui; then
+  echo "Impossible de lire les raccourcis avant le test des brouillons employeur."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Espace employeur"
+sleep 1
+if ! dump_ui || ! grep -q "Espace employeur" "$WINDOW_XML"; then
+  echo "L'espace employeur ne s'ouvre pas."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Mes brouillons locaux"
+sleep 1
+if ! dump_ui; then
+  echo "Le formulaire de brouillon employeur ne s'ouvre pas."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Nom de l'entreprise / employeur"
+adb shell input text "KAMOU_TEST"
+tap_text "Poste à pourvoir"
+adb shell input text "Macon_test"
+tap_text "Ville ou commune"
+adb shell input text "Dakar"
+tap_text "android:id/button1"
+sleep 1
+tap_text "Espace employeur"
+sleep 1
+tap_text "Mes brouillons locaux"
+sleep 1
+tap_text "Mes brouillons"
+sleep 1
+if ! dump_ui || ! grep -q "Macon_test" "$WINDOW_XML"; then
+  echo "Le brouillon employeur enregistré n'est pas retrouvé."
+  dump_diagnostics
+  exit 1
+fi
+tap_text "Fermer"
+
 adb shell input keyevent KEYCODE_HOME
 sleep 2
 adb shell dumpsys jobscheduler > "$JOBS_FILE"
