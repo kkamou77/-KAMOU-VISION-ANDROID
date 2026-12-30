@@ -66,6 +66,24 @@ object PublicationInterestMatcher {
         return terms.any(searchable::contains)
     }
 
+    /** Recherche guidée avec le même vocabulaire multilingue que les alertes. */
+    fun matchesSelectedTerms(publication: Opportunity, selectedTerms: Set<String>): Boolean {
+        val terms = selectedTerms.map(::normalize)
+            .filter { it.length >= 3 }
+            .toMutableSet()
+        if (terms.isEmpty()) return true
+        BTP_SYNONYMS.forEach { group ->
+            val normalizedGroup = group.map(::normalize)
+            if (normalizedGroup.any { it in terms }) terms.addAll(normalizedGroup)
+        }
+        val searchable = normalize(
+            listOf(publication.title, publication.summary, publication.category, publication.employer)
+                .filter { it.isNotBlank() }
+                .joinToString(" ")
+        )
+        return terms.any(searchable::contains)
+    }
+
     /**
      * Score de compatibilité indicatif cohérent avec le moteur d'alertes :
      * les synonymes BTP multilingues sont pris en compte et le score reflète
