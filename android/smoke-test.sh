@@ -306,21 +306,29 @@ if ! dump_ui || ! grep -q "VOIR LES FORMATIONS" "$WINDOW_XML"; then
   dump_diagnostics
   exit 1
 fi
-# Attendre la disparition effective de la fiche et le retour à la navigation.
-# Le titre de marque n'est pas visible lorsque le fil reste défilé.
+# Fermer la fiche une seule fois, puis attendre son retrait de l'arbre UI.
+# Le dialogue peut se fermer avec un délai : ne jamais retaper un bouton disparu.
 training_closed=0
-for attempt in 1 2 3; do
-  if dump_ui && ! grep -q "7. Trouver une formation ou un apprentissage" "$WINDOW_XML"; then
-    training_closed=1
-    break
-  fi
+if dump_ui && grep -q "7. Trouver une formation ou un apprentissage" "$WINDOW_XML"; then
   tap_text "android:id/button2"
-  sleep 2
+fi
+for attempt in 1 2 3 4 5 6; do
+  sleep 1
   if dump_ui && ! grep -q "7. Trouver une formation ou un apprentissage" "$WINDOW_XML"; then
     training_closed=1
     break
   fi
 done
+if [ "$training_closed" -ne 1 ]; then
+  adb shell input keyevent KEYCODE_BACK
+  for attempt in 1 2 3 4 5 6; do
+    sleep 1
+    if dump_ui && ! grep -q "7. Trouver une formation ou un apprentissage" "$WINDOW_XML"; then
+      training_closed=1
+      break
+    fi
+  done
+fi
 if [ "$training_closed" -ne 1 ] || ! grep -q "Navigation: Menu" "$WINDOW_XML"; then
   echo "La fiche formation ne se ferme pas ou la navigation principale ne réapparaît pas."
   dump_diagnostics
