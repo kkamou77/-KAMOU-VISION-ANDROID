@@ -897,12 +897,13 @@ class MainActivity : Activity() {
                             put("password", passwordValue)
                         })
                         val token = login.getString("access_token")
+                        val authenticatedCompany = login.optString("company_name").ifBlank { companyValue }
                         runOnUiThread {
                             employerAccessToken = token
                             SecureSessionStore.save(this@MainActivity, token)
                             prefs.edit()
                                 .putString("employer_email", emailValue)
-                                .putString("employer_company", companyValue)
+                                .putString("employer_company", authenticatedCompany)
                                 .apply()
                             Toast.makeText(this, if (register) "Compte créé et connexion établie." else "Connexion réussie.", Toast.LENGTH_LONG).show()
                             dialog.dismiss()
