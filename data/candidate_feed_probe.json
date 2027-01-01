@@ -1,5 +1,5 @@
 {
-  "checked_at": "2027-01-01T11:23:15.456777+00:00",
+  "checked_at": "2027-01-01T18:57:45.795373+00:00",
   "note": "Diagnostic only: aucune source n'est activée automatiquement.",
   "results": [
     {
@@ -170,6 +170,10 @@
       "status": "VALID_XML_FEED",
       "sample_items": [
         {
+          "title": "Celebrating the 80th Anniversary of the Canadian Citizenship Act",
+          "url": "https://www.canada.ca/en/immigration-refugees-citizenship/news/2026/12/celebrating-the-80th-anniversary-of-the-canadian-citizenship-act.html"
+        },
+        {
           "title": "Statement on International Migrants Day",
           "url": "https://www.canada.ca/en/immigration-refugees-citizenship/news/2026/12/statement-on-international-migrants-day.html"
         },
@@ -184,10 +188,6 @@
         {
           "title": "Canada refocusing Express Entry on top talent that drives economic growth",
           "url": "https://www.canada.ca/en/immigration-refugees-citizenship/news/2026/10/canada-refocusing-express-entry-on-top-talent-that-drives-economic-growth.html"
-        },
-        {
-          "title": "Changes to Express Entry for high-wage occupations",
-          "url": "https://www.canada.ca/en/immigration-refugees-citizenship/news/2026/10/changes-to-express-entry-for-high-wage-occupations.html"
         }
       ]
     },
@@ -204,6 +204,10 @@
       "status": "VALID_XML_FEED",
       "sample_items": [
         {
+          "title": "Célébration du 80e anniversaire de la Loi sur la citoyenneté canadienne",
+          "url": "https://www.canada.ca/fr/immigration-refugies-citoyennete/nouvelles/2026/12/celebration-du-80e-anniversaire-de-la-loi-sur-la-citoyennete-canadienne.html"
+        },
+        {
           "title": "Déclaration à l’occasion de la Journée internationale des migrants",
           "url": "https://www.canada.ca/fr/immigration-refugies-citoyennete/nouvelles/2026/12/declaration-a-loccasion-de-la-journee-internationale-des-migrants.html"
         },
@@ -218,10 +222,6 @@
         {
           "title": "La ministre Metlege Diab fera une annonce à Dieppe",
           "url": "https://www.canada.ca/fr/immigration-refugies-citoyennete/nouvelles/2026/11/la-ministre-metlege-diab-fera-une-annonce-a-dieppe.html"
-        },
-        {
-          "title": "Le secrétaire parlementaire Peter Fragiskatos fera une annonce soulignant les investissements du Budget 2026",
-          "url": "https://www.canada.ca/fr/immigration-refugies-citoyennete/nouvelles/2026/11/le-secretaire-parlementaire-peter-fragiskatos-fera-une-annonce-soulignant-les-investissements-du-budget-2026.html"
         }
       ]
     }
